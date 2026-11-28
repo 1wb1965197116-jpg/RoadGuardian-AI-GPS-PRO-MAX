@@ -11,6 +11,12 @@
 <header class="topbar"><div class="brand"><div class="brandmark">RG</div><div><strong>RoadGuardian</strong><small>AI GPS PRO MAX</small></div></div><div class="status"><span class="dot"></span><span id="gpsStatus">GPS not connected</span></div></header>
 <main>
 <section class="hero"><div><p class="eyebrow">YOUR SMART DRIVING COMPANION</p><h1>Drive safer. Know sooner.</h1><p>Navigation, road alerts, weather awareness and a personal driving log.</p></div><button id="locateBtn" class="primary">Enable GPS</button></section>
+<section class="panel voice-panel">
+<div class="panel-head"><div><h2>Talk to RoadGuardian</h2><p>Speak naturally to control parking, navigation, weather and nearby searches</p></div><span class="tag">Voice assistant</span></div>
+<div class="voice-controls"><button id="voiceAssistantBtn" class="primary voice-button" aria-label="Start talking to RoadGuardian">🎙️ Tap to talk</button><span id="voiceStatus" class="hint">Voice is ready. Tap the microphone and speak a command.</span></div>
+<div id="voiceTranscript" class="voice-transcript">You: —</div><div id="voiceReply" class="voice-reply">RoadGuardian: Hi. What would you like me to do?</div>
+<p class="voice-examples">Try: “Remember I parked at Bally’s, Level 2, Section B.” · “Take me back to my car.” · “Find gas stations.” · “What’s the weather?” · “Navigate to Atlantic City.”</p>
+</section>
 <section class="stats">
 <div class="stat"><span>Current speed</span><strong id="speed">--</strong><small>GPS estimate</small></div>
 <div class="stat"><span>Speed limit</span><strong><input id="limitInput" type="number" min="5" max="120" value="35" aria-label="Posted speed limit"> <em>MPH</em></strong><small>Set from posted sign</small></div>

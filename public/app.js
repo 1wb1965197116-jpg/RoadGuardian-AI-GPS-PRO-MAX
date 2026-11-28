@@ -110,7 +110,7 @@ async function scanUpcoming(force=false){
   $("upcomingResults").innerHTML=items.length?items.slice(0,12).map(x=>'<div class="result upcoming-result"><strong>'+x.icon+' '+escapeHtml(x.label)+'</strong><span>'+escapeHtml(x.type)+' · '+formatUpcomingDistance(x.distance)+' ahead</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lon+'">Directions</a></div>').join(""):"No matching mapped features found ahead in the next 2.2 km.";
   $("upcomingStatus").textContent="Updated "+new Date().toLocaleTimeString()+" · "+items.length+" mapped features in your forward corridor.";
   for(const item of items){
-   const stage=item.distance<=180?"500ft":item.distance<=1609?"1mi":null;
+   const stage=item.distance<=152.4?"500ft":item.distance<=1609?"1mi":null;
    if(!stage)continue;
    const key=item.id+":"+stage,last=announcedUpcoming.get(key)||0;
    if(now-last<600000)continue;

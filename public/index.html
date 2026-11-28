@@ -29,7 +29,13 @@
 <div class="panel"><div class="panel-head"><div><h2>Nearby stops</h2><p>Find places near your position</p></div></div><div class="nearby-actions"><button data-near="fuel">⛽ Gas</button><button data-near="restaurant">🍽 Restaurants</button><button data-near="cafe">☕ Coffee</button><button data-near="toilets">🚻 Restrooms</button></div><div id="nearbyResults" class="results">Choose a category to search nearby places.</div></div>
 </section>
 <section class="grid">
-<div class="panel"><div class="panel-head"><div><h2>Parking memory</h2><p>Save your vehicle's current location</p></div><span class="tag">On this device</span></div><button id="parkBtn" class="wide primary">📍 Remember where I parked</button><div id="parkingInfo" class="hint">No parking location saved yet.</div><button id="returnParkBtn" class="wide subtle">Navigate back to my car</button></div>
+<div class="panel"><div class="panel-head"><div><h2>Parking memory</h2><p>Save your vehicle's current location</p></div><span class="tag">On this device</span></div><button id="parkBtn" class="wide primary">📍 Remember where I parked</button><div id="parkingInfo" class="hint">No parking location saved yet.</div><button id="returnParkBtn" class="wide subtle">Navigate back to my car</button>
+<div class="divider"></div><div class="panel-head"><div><h2>Share location</h2><p>Send a one-time pin or trip starting point</p></div></div>
+<button id="sharePinBtn" class="wide">📍 Share my current pin</button>
+<button id="shareTripBtn" class="wide subtle">🧭 Share trip starting point</button>
+<button id="liveShareBtn" class="wide subtle">👨‍👩‍👧 Live family location sharing</button>
+<div id="shareStatus" class="hint">One-time pins can be shared from your phone. Live family tracking needs secure account and server setup before it can be enabled.</div>
+</div>
 <div class="panel"><div class="panel-head"><div><h2>AI ticket & statute assistant</h2><p>Ask about a ticket, statute, points or possible costs</p></div><span class="tag">Research preview</span></div><textarea id="ticketQuestion" rows="3" placeholder="Example: What does NJSA 39:4-98 mean and what is the fine for 10 MPH over?"></textarea><button id="askTicketBtn" class="wide">Ask RoadGuardian AI</button><div id="ticketAnswer" class="answer">Answers in this preview use cautious guidance and official-source lookup links. A verified legal-cost database and AI provider connection are not yet configured.</div></div>
 </section>
 <section class="panel"><div class="panel-head"><div><h2>Driving history</h2><p>Time-stamped local event log</p></div><div class="head-actions"><button id="exportBtn" class="subtle">Export CSV</button><button id="clearLogBtn" class="subtle">Clear</button></div></div><div id="eventLog" class="log"><p>No events recorded yet.</p></div></section>

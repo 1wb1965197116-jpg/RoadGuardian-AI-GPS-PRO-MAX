@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
+const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle").checked&&"speechSynthesis"in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));}}
 function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
@@ -6,7 +6,32 @@ function addEvent(type,details={},position=current){const e={id:Date.now()+Math.
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);}
-function updatePosition(pos){current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed};$("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";$("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);if(map){if(!marker)marker=L.marker([current.lat,current.lon]).addTo(map).bindPopup("Your current location");else marker.setLatLng([current.lat,current.lon]);map.setView([current.lat,current.lon],16);}const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
+function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI;const p1=toRad(a.lat),p2=toRad(b.lat),dl=toRad(b.lon-a.lon);const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (toDeg(Math.atan2(y,x))+360)%360;}
+function makeVehicleIcon(){return L.divIcon({className:"rg-vehicle-icon",html:'<div class="rg-car-marker" aria-label="Your vehicle">🚙</div>',iconSize:[42,42],iconAnchor:[21,21]});}
+function updateVehicleMarker(){
+  if(!map||!current)return;
+  if(!marker)marker=L.marker([current.lat,current.lon],{icon:makeVehicleIcon(),zIndexOffset:1000}).addTo(map).bindPopup("Your live vehicle position");
+  else marker.setLatLng([current.lat,current.lon]);
+  const el=marker.getElement()?.querySelector(".rg-car-marker");
+  if(el&&Number.isFinite(current.heading))el.style.transform="rotate("+current.heading+"deg)";
+}
+function updateMovementTrail(){
+  if(!map||!current)return;
+  const point=[current.lat,current.lon];
+  if(!lastTrailPoint||map.distance(lastTrailPoint,point)>3){
+    if(!movementTrail)movementTrail=L.polyline([point],{color:"#23d7a0",weight:5,opacity:.9,lineCap:"round"}).addTo(map);
+    else movementTrail.addLatLng(point);
+    lastTrailPoint=point;
+  }
+}
+function updatePosition(pos){
+  const previous=current;
+  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
+  if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
+  $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
+  $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
+  if(map){updateVehicleMarker();updateMovementTrail();map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
+  const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}

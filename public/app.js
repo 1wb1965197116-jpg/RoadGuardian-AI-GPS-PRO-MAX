@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
+const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle").checked&&"speechSynthesis"in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));}}
 function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
@@ -24,10 +24,39 @@ function updateMovementTrail(){
     lastTrailPoint=point;
   }
 }
+function compassDirection(degrees){
+  if(!Number.isFinite(degrees))return null;
+  return ["N","NE","E","SE","S","SW","W","NW"][Math.round(((degrees%360)+360)%360/45)%8];
+}
+function readableDirection(degrees){
+  if(!Number.isFinite(degrees))return "Direction unavailable";
+  return ["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(((degrees%360)+360)%360/45)%8];
+}
+async function refreshRoadName(force=false){
+  if(!current)return;
+  const now=Date.now();
+  const moved=lastRoadLookupPosition?Math.hypot((current.lat-lastRoadLookupPosition.lat)*111320,(current.lon-lastRoadLookupPosition.lon)*111320*Math.cos(current.lat*Math.PI/180)):Infinity;
+  if(!force&&(now-lastRoadLookup<20000||moved<100))return;
+  lastRoadLookup=now;lastRoadLookupPosition={lat:current.lat,lon:current.lon};
+  try{
+    const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat="+current.lat+"&lon="+current.lon);
+    if(!r.ok)throw Error("Road lookup unavailable");
+    const data=await r.json(),a=data.address||{};
+    currentRoad=a.road||a.pedestrian||a.highway||a.residential||a.footway||a.path||"Road name unavailable";
+    renderHeading();
+  }catch(e){$("headingText").textContent="Heading: "+(readableDirection(current?.heading)||"waiting")+" · Road: temporarily unavailable";}
+}
+function renderHeading(){
+  if(!current)return;
+  const direction=readableDirection(current.heading);
+  const road=currentRoad||"locating road";
+  $("headingText").textContent="Heading "+direction+" · "+road;
+}
 function updatePosition(pos){
   const previous=current;
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
+  renderHeading();refreshRoadName();
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
   if(map){updateVehicleMarker();updateMovementTrail();map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}

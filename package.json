@@ -1,0 +1,14 @@
+{
+  "name": "roadguardian-ai-gps-pro-max",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RoadGuardian AI GPS PRO MAX web MVP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

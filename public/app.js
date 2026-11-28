@@ -71,9 +71,14 @@ async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to s
 const announcedUpcoming=new Map();let lastUpcomingScan=0,lastUpcomingPosition=null;
 function distanceMeters(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));}
 function upcomingBearing(a,b){return bearingBetween(a,b);}
+function formatUpcomingDistance(m){
+ if(m<=180)return Math.max(1,Math.round(m*3.28084/50)*50)+" feet";
+ if(m<1609)return Math.max(1,Math.round(m/160.934)/10)+" miles";
+ return (m/1609.34).toFixed(1)+" miles";
+}
 function classifyUpcoming(x){
  const t=x.tags||{},name=t.name||"";
- if(t.enforcement==="maxspeed"||t.highway==="speed_camera"||/speed.?camera/i.test(name))return {type:"Speed camera",label:name||"Mapped speed camera",icon:"📷"};
+ if(t.enforcement==="maxspeed"||t.highway==="speed_camera"||/speed.?camera/i.test(name))return {type:"Mapped speed camera",label:name||"Mapped speed camera",icon:"📷"};
  if(t.traffic_calming&&/bump|hump|table|cushion/i.test(t.traffic_calming))return {type:"Speed bump",label:name||"Speed bump",icon:"⚠️"};
  if(t.amenity==="fuel")return {type:"Gas station",label:name||"Gas station",icon:"⛽"};
  if(t.amenity==="bank")return {type:"Bank",label:name||"Bank",icon:"🏦"};
@@ -83,9 +88,9 @@ function classifyUpcoming(x){
 async function scanUpcoming(force=false){
  if(!current){$("upcomingStatus").textContent="Enable GPS first.";return;}
  const now=Date.now();
- if(!force&&now-lastUpcomingScan<45000)return;
- if(!force&&current.speed!=null&&current.speed<2.2)return;
- if(!force&&lastUpcomingPosition&&distanceMeters(current,lastUpcomingPosition)<250)return;
+ if(!force&&now-lastUpcomingScan<15000)return;
+ if(!force&&current.speed!=null&&current.speed<1.5)return;
+ if(!force&&lastUpcomingPosition&&distanceMeters(current,lastUpcomingPosition)<100)return;
  lastUpcomingScan=now;lastUpcomingPosition={lat:current.lat,lon:current.lon};
  $("upcomingStatus").textContent="Checking mapped places and road features ahead…";
  const q='[out:json][timeout:20];(nwr(around:2200,'+current.lat+','+current.lon+')["amenity"~"^(fuel|bank|fast_food)$"];nwr(around:2200,'+current.lat+','+current.lon+')["traffic_calming"~"^(bump|hump|table|cushion)$"];nwr(around:2200,'+current.lat+','+current.lon+')["enforcement"="maxspeed"];nwr(around:2200,'+current.lat+','+current.lon+')["highway"="speed_camera"];nwr(around:2200,'+current.lat+','+current.lon+')["name"~"McDonald",i];);out center tags;';
@@ -102,13 +107,22 @@ async function scanUpcoming(force=false){
    items.push({...feature,lat,lon,distance,bearing,id:String(x.type)+":"+x.id});
   }
   items.sort((a,b)=>a.distance-b.distance);
-  $("upcomingResults").innerHTML=items.length?items.slice(0,12).map(x=>'<div class="result upcoming-result"><strong>'+x.icon+' '+escapeHtml(x.label)+'</strong><span>'+escapeHtml(x.type)+' · '+(x.distance<1000?Math.round(x.distance)+" m":(x.distance/1609.34).toFixed(1)+" mi")+' ahead</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lon+'">Directions</a></div>').join(""):"No matching mapped features found ahead in the next 2.2 km.";
+  $("upcomingResults").innerHTML=items.length?items.slice(0,12).map(x=>'<div class="result upcoming-result"><strong>'+x.icon+' '+escapeHtml(x.label)+'</strong><span>'+escapeHtml(x.type)+' · '+formatUpcomingDistance(x.distance)+' ahead</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lon+'">Directions</a></div>').join(""):"No matching mapped features found ahead in the next 2.2 km.";
   $("upcomingStatus").textContent="Updated "+new Date().toLocaleTimeString()+" · "+items.length+" mapped features in your forward corridor.";
-  const due=items.find(x=>x.distance<=850&&x.distance>=100&&(!announcedUpcoming.has(x.id)||now-announcedUpcoming.get(x.id)>600000));
-  if(due){announcedUpcoming.set(due.id,now);const msg=due.type+" ahead, approximately "+Math.max(1,Math.round(due.distance/100)*100)+" meters away. "+due.label+".";showAlert("Coming up: "+due.type,msg,"neutral");if($("upcomingVoiceToggle")?.checked)speak(msg);addEvent("Upcoming road/place alert",{summary:msg});}
+  for(const item of items){
+   const stage=item.distance<=180?"500ft":item.distance<=1609?"1mi":null;
+   if(!stage)continue;
+   const key=item.id+":"+stage,last=announcedUpcoming.get(key)||0;
+   if(now-last<600000)continue;
+   announcedUpcoming.set(key,now);
+   const msg=item.type+" ahead, about "+(stage==="500ft"?"500 feet":"1 mile")+" away. "+item.label+".";
+   showAlert("Coming up: "+item.type,msg,"neutral");
+   if($("upcomingVoiceToggle")?.checked)speak(msg);
+   addEvent("Upcoming road/place alert",{summary:msg});
+   break;
+  }
  }catch(e){$("upcomingStatus").textContent="Upcoming scan unavailable: "+e.message+" Try again in a moment.";}
 }
-
 function saveParking(noteOverride=null){if(!current){showAlert("GPS needed","Enable GPS before saving parking.","warning");return;}let note=noteOverride;if(note===null){note=prompt("Where did you park? Add the place/garage, level, section and space. Example: Bally’s Casino garage, Level 2, Section B, Space 214. You can leave this blank.");if(note===null)return;}parking={lat:current.lat,lon:current.lon,time:new Date().toISOString(),note:String(note).trim()};localStorage.setItem("rg_parking",JSON.stringify(parking));renderParking();addEvent("Parking saved",{summary:parking.note||"Vehicle location saved"});speak("Remembering parking now. Your parking location and garage details have been saved.");$("parkingDirections").textContent="Saved your GPS pin"+(parking.note?" · "+parking.note:"")+". Walking directions are ready when you need them.";}
 function askRememberParking(){const raw=$("parkingAsk").value.trim();if(!raw){$("parkingDirections").textContent="Type or say a request such as: Remember I parked at Bally’s Casino, Level 2, Section B.";return;}const command=raw.replace(/^hey\s+roadguardian[, ]*/i,"");if(!/park|parking|car|vehicle/i.test(command)){ $("parkingDirections").textContent="I can save a parking spot from a request like: Remember where I parked at Bally’s, Level 2, Section B.";return;}let note=command.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();if(!note)note="Parking spot";saveParking(note);$("parkingAsk").value="";}
 
@@ -227,4 +241,4 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>scanUpcoming(false),45000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>scanUpcoming(false),15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

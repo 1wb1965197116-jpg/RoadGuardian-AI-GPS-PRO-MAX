@@ -16,8 +16,29 @@ async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to s
 function saveParking(){if(!current){showAlert("GPS needed","Enable GPS before saving parking.","warning");return;}parking={lat:current.lat,lon:current.lon,time:new Date().toISOString(),note:prompt("Optional: garage floor, section or parking space")||""};localStorage.setItem("rg_parking",JSON.stringify(parking));renderParking();addEvent("Parking saved",{summary:parking.note||"Vehicle location saved"});speak("Remembering parking now. Parking location saved.");}
 function renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
 function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}if(map){map.setView([parking.lat,parking.lon],17);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup("Your saved parking location").openPopup();}window.open("https://www.google.com/maps/dir/?api=1&destination="+parking.lat+","+parking.lon,"_blank","noopener");}
+async function shareText(title,text){
+  try{
+    if(navigator.share){await navigator.share({title,text});return "Shared successfully.";}
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return "Share text copied. Paste it into a message.";}
+    throw Error("Sharing and clipboard are unavailable in this browser.");
+  }catch(e){if(e.name==="AbortError")return "Sharing cancelled.";throw e;}
+}
+async function shareCurrentPin(includeTrip=false){
+  if(!current){showAlert("GPS needed","Enable GPS before sharing your location.","warning");return;}
+  const mapUrl="https://www.google.com/maps?q="+current.lat+","+current.lon;
+  const destination=$("destination").value.trim();
+  const message=includeTrip
+    ? "My RoadGuardian trip starting point: "+mapUrl+(destination?"\nPlanned destination: "+destination:"")
+    : "My current RoadGuardian location: "+mapUrl;
+  try{$("shareStatus").textContent=await shareText(includeTrip?"Share trip starting point":"Share my location",message);addEvent(includeTrip?"Trip starting point shared":"Location pin shared",{summary:includeTrip?(destination||"No destination entered"):"One-time GPS pin"});}
+  catch(e){$("shareStatus").textContent="Could not share location: "+e.message;}
+}
+function explainLiveSharing(){
+  $("shareStatus").textContent="Live family tracking is not enabled yet. It requires secure user accounts, an encrypted location service, invitations, consent, expiry controls and a stop-sharing option. No one is being tracked or receiving your location right now.";
+  addEvent("Live sharing setup viewed",{summary:"Not enabled; no location shared"});
+}
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
-$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=saveParking;$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;
+$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=saveParking;$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));
 $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction, pothole, stop sign, ticket):");if(type)addEvent(type,{summary:"Manually recorded"});};

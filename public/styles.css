@@ -20,3 +20,7 @@
 .location-memory-actions input{flex:1;min-width:150px}
 .saved-location-open{margin-top:8px}
 @media(max-width:600px){.location-memory-actions{align-items:stretch}.location-memory-actions>*{width:100%}}
+
+/* Upcoming places and road-feature awareness */
+.upcoming-panel{border-color:#355c7a}.upcoming-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.upcoming-result{display:grid;gap:4px}.upcoming-result a{color:#78baff;font-size:12px}.upcoming-panel .voice-examples{margin-bottom:0}
+@media(max-width:600px){.upcoming-actions>*{width:100%}}

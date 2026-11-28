@@ -83,7 +83,7 @@ function initVoiceAssistant(){
  voiceRecognition.onerror=e=>{setVoiceStatus("Voice input issue: "+(e.error||"please try again"));};
  voiceRecognition.onend=()=>{voiceListening=false;$("voiceAssistantBtn").textContent="🎙️ Tap to talk";};
 }
-function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}if(voiceListening){voiceRecognition.stop();return;}try{speechSynthesis?.cancel();voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission.");}}
+function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}if(voiceListening){voiceRecognition.stop();return;}try{window.speechSynthesis?.cancel();voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission.");}}
 function handleVoiceCommand(raw){
  const q=raw.toLowerCase().trim();if(!q)return;
  const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);

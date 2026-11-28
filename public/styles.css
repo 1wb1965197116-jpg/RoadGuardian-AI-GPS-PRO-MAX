@@ -13,3 +13,10 @@
 .voice-reply{border-color:#28634f;color:#bff6dc}
 .voice-examples{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0}
 @media(max-width:600px){.voice-controls{align-items:stretch}.voice-button{width:100%}}
+
+/* AI location memory */
+.location-memory-panel{border-color:#28634f}
+.location-memory-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.location-memory-actions input{flex:1;min-width:150px}
+.saved-location-open{margin-top:8px}
+@media(max-width:600px){.location-memory-actions{align-items:stretch}.location-memory-actions>*{width:100%}}

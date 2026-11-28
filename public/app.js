@@ -70,7 +70,51 @@ async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to s
 function saveParking(noteOverride=null){if(!current){showAlert("GPS needed","Enable GPS before saving parking.","warning");return;}let note=noteOverride;if(note===null){note=prompt("Where did you park? Add the place/garage, level, section and space. Example: Bally’s Casino garage, Level 2, Section B, Space 214. You can leave this blank.");if(note===null)return;}parking={lat:current.lat,lon:current.lon,time:new Date().toISOString(),note:String(note).trim()};localStorage.setItem("rg_parking",JSON.stringify(parking));renderParking();addEvent("Parking saved",{summary:parking.note||"Vehicle location saved"});speak("Remembering parking now. Your parking location and garage details have been saved.");$("parkingDirections").textContent="Saved your GPS pin"+(parking.note?" · "+parking.note:"")+". Walking directions are ready when you need them.";}
 function askRememberParking(){const raw=$("parkingAsk").value.trim();if(!raw){$("parkingDirections").textContent="Type or say a request such as: Remember I parked at Bally’s Casino, Level 2, Section B.";return;}const command=raw.replace(/^hey\s+roadguardian[, ]*/i,"");if(!/park|parking|car|vehicle/i.test(command)){ $("parkingDirections").textContent="I can save a parking spot from a request like: Remember where I parked at Bally’s, Level 2, Section B.";return;}let note=command.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();if(!note)note="Parking spot";saveParking(note);$("parkingAsk").value="";}
 
-function renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
+
+let voiceRecognition=null,voiceListening=false;
+function voiceReply(message){$("voiceReply").textContent="RoadGuardian: "+message;speak(message);}
+function setVoiceStatus(message){$("voiceStatus").textContent=message;}
+function initVoiceAssistant(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){$("voiceAssistantBtn").disabled=true;$("voiceAssistantBtn").textContent="Voice unavailable";setVoiceStatus("This browser does not expose speech recognition. Use the text controls, or try a supported browser.");return;}
+ voiceRecognition=new SpeechRecognition();voiceRecognition.lang="en-US";voiceRecognition.interimResults=false;voiceRecognition.maxAlternatives=1;
+ voiceRecognition.onstart=()=>{voiceListening=true;$("voiceAssistantBtn").textContent="🔴 Listening…";setVoiceStatus("Listening. Speak your request.");};
+ voiceRecognition.onresult=e=>{const phrase=e.results?.[0]?.[0]?.transcript||"";$("voiceTranscript").textContent="You: "+phrase;handleVoiceCommand(phrase);};
+ voiceRecognition.onerror=e=>{setVoiceStatus("Voice input issue: "+(e.error||"please try again"));};
+ voiceRecognition.onend=()=>{voiceListening=false;$("voiceAssistantBtn").textContent="🎙️ Tap to talk";};
+}
+function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}if(voiceListening){voiceRecognition.stop();return;}try{speechSynthesis?.cancel();voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission.");}}
+function handleVoiceCommand(raw){
+ const q=raw.toLowerCase().trim();if(!q)return;
+ const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);
+ if(parkingIntent){
+   if(!current){startGPS();voiceReply("I need your current location to save the parking pin. Allow location access, then ask me to remember where you parked again.");return;}
+   let note=raw.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked|save\s+(?:my\s+)?parking|mark\s+(?:my\s+)?parking)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();
+   if(/^(where|my car|where i parked)$/i.test(note))note="";
+   saveParking(note);voiceReply("I've saved your current parking location"+(note?" with the details "+note:"")+". Ask me to take you back to your car whenever you need.");return;
+ }
+ if(/(take me|directions|navigate|guide).*(back|to).*(car|parked|parking)|back to my car|find my car/.test(q)){
+   if(!parking){voiceReply("I don't have a saved parking spot yet. Tell me, remember where I parked, while you're at your car.");return;}
+   voiceReply("Opening walking directions to your saved car location.");returnParking();return;
+ }
+ if(/where.*(did i park|is my car)|my parking spot/.test(q)){
+   if(!parking){voiceReply("You haven't saved a parking location on this device yet.");return;}
+   voiceReply("Your saved parking is "+(parking.note||"at the saved map pin")+". Saved "+new Date(parking.time).toLocaleString()+".");return;
+ }
+ if(/weather|rain|storm|forecast/.test(q)){if(!current){startGPS();voiceReply("I need your location first. Allow GPS and ask me for the weather again.");}else{voiceReply("Checking the latest local weather and official alerts.");getWeather();}return;}
+ if(/gas|fuel station|petrol/.test(q)){voiceReply("Looking for nearby gas stations.");nearby("fuel");return;}
+ if(/restaurant|food|places to eat/.test(q)){voiceReply("Looking for nearby restaurants.");nearby("restaurant");return;}
+ if(/coffee|cafe/.test(q)){voiceReply("Looking for nearby coffee shops.");nearby("cafe");return;}
+ if(/restroom|toilet|bathroom/.test(q)){voiceReply("Looking for nearby restrooms.");nearby("toilets");return;}
+ if(/share.*(location|pin)|send.*(location|pin)/.test(q)){voiceReply("Sharing your current location.");shareCurrentPin(false);return;}
+ const nav=q.match(/^(?:navigate|take me|directions to|find route to|go to)\s+(.+)$/i);
+ if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
+ if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
+ if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
+ if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I can open the ticket assistant, but its verified legal research connection is not set up yet. I'll place your question there.");$("ticketQuestion").scrollIntoView({behavior:"smooth",block:"center"});return;}
+ voiceReply("I heard you say: "+raw+". I can currently carry out parking, directions, nearby place searches, weather, location sharing and basic navigation commands. More open-ended AI conversation will need the secure AI service connection.");
+}
+\nfunction renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
 function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup("Your saved parking location"+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}const origin=current? "&origin="+current.lat+","+current.lon:"";const url="https://www.google.com/maps/dir/?api=1"+origin+"&destination="+parking.lat+","+parking.lon+"&travelmode=walking";$("parkingDirections").innerHTML="Opening walking directions"+(parking.note?" to <strong>"+escapeHtml(parking.note)+"</strong>":"")+".";window.open(url,"_blank","noopener");addEvent("Walking directions to parked car",{summary:parking.note||"Saved parking pin"});}
 async function shareText(title,text){
   try{
@@ -101,4 +145,4 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();initVoiceAssistant();$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

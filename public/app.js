@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
+const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",savedLocations=JSON.parse(localStorage.getItem("rg_saved_locations")||"[]"),events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0;
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle").checked&&"speechSynthesis"in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));}}
 function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
@@ -93,6 +93,10 @@ function handleVoiceCommand(raw){
    if(/^(where|my car|where i parked)$/i.test(note))note="";
    saveParking(note);voiceReply("I've saved your current parking location"+(note?" with the details "+note:"")+". Ask me to take you back to your car whenever you need.");return;
  }
+ if(/where am i|what is my current location|what street am i on|what town am i in/.test(q)){tellWhereAmI();return;}
+ const savePlace=q.match(/(?:save|remember|mark)\s+(?:this\s+)?(?:place|location)(?:\s+as)?\s+(.+)$/i)||q.match(/save\s+my\s+location\s+as\s+(.+)$/i);
+ if(savePlace){const m=raw.match(/(?:as)\s+(.+)$/i);saveNamedLocation((m?.[1]||savePlace[1]).replace(/[.!?]+$/,""));return;}
+ if(/show (?:my )?(?:saved )?locations|list (?:my )?saved places/.test(q)){voiceReply(savedLocations.length?"You have "+savedLocations.length+" saved locations. They are listed in Location Memory.":"You have no named locations saved yet.");$("locationMemoryStatus").scrollIntoView({behavior:"smooth",block:"center"});return;}
  if(/(take me|directions|navigate|guide).*(back|to).*(car|parked|parking)|back to my car|find my car/.test(q)){
    if(!parking){voiceReply("I don't have a saved parking spot yet. Tell me, remember where I parked, while you're at your car.");return;}
    voiceReply("Opening walking directions to your saved car location.");returnParking();return;
@@ -114,7 +118,42 @@ function handleVoiceCommand(raw){
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I can open the ticket assistant, but its verified legal research connection is not set up yet. I'll place your question there.");$("ticketQuestion").scrollIntoView({behavior:"smooth",block:"center"});return;}
  voiceReply("I heard you say: "+raw+". I can currently carry out parking, directions, nearby place searches, weather, location sharing and basic navigation commands. More open-ended AI conversation will need the secure AI service connection.");
 }
-\nfunction renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
+\n
+async function lookupCurrentAddress(){
+ if(!current)throw Error("GPS location is not available yet. Enable GPS and allow location access.");
+ const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat="+encodeURIComponent(current.lat)+"&lon="+encodeURIComponent(current.lon));
+ if(!r.ok)throw Error("Address lookup is temporarily unavailable.");
+ const data=await r.json(),ad=data.address||{};
+ const parts=[ad.house_number&&ad.road?ad.house_number+" "+ad.road:(ad.road||ad.pedestrian||ad.neighbourhood),ad.suburb||ad.village||ad.town||ad.city||ad.county,ad.state,ad.postcode].filter(Boolean);
+ currentAddress=parts.join(", ")||data.display_name||"Address unavailable";
+ return {address:currentAddress,display:data.display_name||currentAddress};
+}
+function renderSavedLocations(){
+ const el=$("savedLocations");if(!el)return;
+ el.innerHTML=savedLocations.length?savedLocations.map((p,i)=>'<div class="result"><strong>'+escapeHtml(p.name)+'</strong><span>'+escapeHtml(p.address||"Saved GPS pin")+' · '+new Date(p.time).toLocaleString()+'</span><button class="subtle saved-location-open" data-location-index="'+i+'">Show on map</button></div>').join(""):"<p>No named locations saved yet.</p>";
+ el.querySelectorAll("[data-location-index]").forEach(b=>b.onclick=()=>{const p=savedLocations[Number(b.dataset.locationIndex)];if(!p)return;if(map){map.setView([p.lat,p.lon],17);L.marker([p.lat,p.lon]).addTo(map).bindPopup(escapeHtml(p.name)+"<br>"+escapeHtml(p.address||"Saved location")).openPopup();} $("locationMemoryStatus").textContent=p.name+" is saved on this device.";});
+}
+async function tellWhereAmI(){
+ if(!current){startGPS();voiceReply("I need permission to use your phone GPS. Allow location access, then ask where you are again.");return;}
+ $("locationMemoryStatus").textContent="Looking up your current address…";
+ try{const info=await lookupCurrentAddress();$("locationMemoryStatus").textContent="You are near: "+info.address;addEvent("Current location identified",{summary:info.address});voiceReply("You are near "+info.address+". Your GPS pin is available on the map.");}
+ catch(e){$("locationMemoryStatus").textContent=e.message;voiceReply(e.message);}
+}
+async function saveNamedLocation(name){
+ if(!current){startGPS();voiceReply("I need your phone GPS permission first. Allow location access, then ask me to save this location as "+name+".");return;}
+ const clean=String(name||"Saved place").trim().slice(0,60)||"Saved place";
+ let address=currentAddress||"";
+ try{address=(await lookupCurrentAddress()).address;}catch(e){address=address||"Address lookup unavailable";}
+ const item={id:Date.now(),name:clean,lat:current.lat,lon:current.lon,accuracy:current.accuracy,address,time:new Date().toISOString()};
+ const idx=savedLocations.findIndex(x=>x.name.toLowerCase()===clean.toLowerCase());
+ if(idx>=0)savedLocations[idx]=item;else savedLocations.unshift(item);
+ localStorage.setItem("rg_saved_locations",JSON.stringify(savedLocations));renderSavedLocations();
+ $("locationMemoryStatus").textContent="Saved "+clean+" · "+address;
+ addEvent("Named location saved",{summary:clean+" · "+address});
+ voiceReply("I've saved this location as "+clean+". "+address+". It is stored on this device.");
+}
+
+function renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
 function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup("Your saved parking location"+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}const origin=current? "&origin="+current.lat+","+current.lon:"";const url="https://www.google.com/maps/dir/?api=1"+origin+"&destination="+parking.lat+","+parking.lon+"&travelmode=walking";$("parkingDirections").innerHTML="Opening walking directions"+(parking.note?" to <strong>"+escapeHtml(parking.note)+"</strong>":"")+".";window.open(url,"_blank","noopener");addEvent("Walking directions to parked car",{summary:parking.note||"Saved parking pin"});}
 async function shareText(title,text){
   try{
@@ -138,11 +177,11 @@ function explainLiveSharing(){
   addEvent("Live sharing setup viewed",{summary:"Not enabled; no location shared"});
 }
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
-$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
+$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));
 $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction, pothole, stop sign, ticket):");if(type)addEvent(type,{summary:"Manually recorded"});};
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();initVoiceAssistant();$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

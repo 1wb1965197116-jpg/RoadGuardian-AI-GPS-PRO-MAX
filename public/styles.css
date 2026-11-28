@@ -4,3 +4,12 @@
 .rg-car-marker{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#102b3c;border:2px solid #23d7a0;box-shadow:0 2px 12px #0009;font-size:24px;line-height:1;transform-origin:center;transition:transform .25s ease}
 
 .heading-readout{margin:5px 0 0;color:#35c58b!important;font-size:13px!important;font-weight:700;letter-spacing:.1px}
+
+/* Conversational voice assistant */
+.voice-panel{border-color:#28634f;background:linear-gradient(135deg,rgba(18,42,55,.98),rgba(18,30,49,.98))}
+.voice-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.voice-button{min-width:180px;min-height:52px;font-size:15px}
+.voice-transcript,.voice-reply{margin-top:12px;padding:12px 14px;border-radius:11px;background:#0b1627;border:1px solid var(--line);font-size:13px}
+.voice-reply{border-color:#28634f;color:#bff6dc}
+.voice-examples{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0}
+@media(max-width:600px){.voice-controls{align-items:stretch}.voice-button{width:100%}}

@@ -175,7 +175,7 @@ function handleVoiceCommand(raw){
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I can open the ticket assistant, but its verified legal research connection is not set up yet. I'll place your question there.");$("ticketQuestion").scrollIntoView({behavior:"smooth",block:"center"});return;}
  voiceReply("I heard you say: "+raw+". I can currently carry out parking, directions, nearby place searches, weather, location sharing and basic navigation commands. More open-ended AI conversation will need the secure AI service connection.");
 }
-\n
+
 async function lookupCurrentAddress(){
  if(!current)throw Error("GPS location is not available yet. Enable GPS and allow location access.");
  const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat="+encodeURIComponent(current.lat)+"&lon="+encodeURIComponent(current.lon));

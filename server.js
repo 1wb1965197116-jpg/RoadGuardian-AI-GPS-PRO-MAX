@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const crypto = require("node:crypto");
 const root = path.join(__dirname, "public");
 const types = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json"};
 const aiProviders = new Map();
@@ -56,7 +57,7 @@ async function safeFetch(url,options={}){
   if(text.length>MAX_RESPONSE)throw new Error("Remote response is too large.");
   return {response,text};
 }
-function publicProvider(p){return {id:p.id,name:p.name,endpoint:p.endpoint,model:p.model,kind:p.kind,connected:true};}
+function requireAdmin(req,res){\n  const expected=process.env.ROADGUARDIAN_ADMIN_TOKEN||"";\n  const supplied=String(req.headers["x-roadguardian-admin-token"]||"");\n  if(!expected){send(res,503,{ok:false,error:"AI Hub is locked until ROADGUARDIAN_ADMIN_TOKEN is configured in Render environment variables."});return false;}\n  const a=Buffer.from(expected),b=Buffer.from(supplied);\n  if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){send(res,401,{ok:false,error:"Invalid or missing RoadGuardian access token."});return false;}\n  return true;\n}\nfunction publicProvider(p){return {id:p.id,name:p.name,endpoint:p.endpoint,model:p.model,kind:p.kind,connected:true};}
 function completionUrl(base){
   const clean=base.replace(/\/$/,"");
   return clean.endsWith("/chat/completions")?clean:clean+"/chat/completions";
@@ -74,7 +75,7 @@ const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
   if(url.pathname.startsWith("/api/ai/")){
-    if(req.method==="GET"&&url.pathname==="/api/ai/providers")return send(res,200,{providers:[...aiProviders.values()].map(publicProvider),openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});
+    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:[...aiProviders.values()].map(publicProvider),openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){
       try{
         const body=await readBody(req),name=String(body.name||"").trim().slice(0,60),endpoint=await validatePublicHttps(String(body.endpoint||"")),model=String(body.model||"").trim().slice(0,160),apiKey=String(body.apiKey||"").trim();

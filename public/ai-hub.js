@@ -1,7 +1,8 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={providers:[],token:sessionStorage.getItem("rg_ai_admin_token")||""};\nconst tokenInput=$("aiAdminToken");if(tokenInput){tokenInput.value=state.token;tokenInput.addEventListener("input",()=>{state.token=tokenInput.value.trim();if(state.token)sessionStorage.setItem("rg_ai_admin_token",state.token);else sessionStorage.removeItem("rg_ai_admin_token");});}
+const state={providers:[],token:sessionStorage.getItem("rg_ai_admin_token")||""};
+const tokenInput=$("aiAdminToken");if(tokenInput){tokenInput.value=state.token;tokenInput.addEventListener("input",()=>{state.token=tokenInput.value.trim();if(state.token)sessionStorage.setItem("rg_ai_admin_token",state.token);else sessionStorage.removeItem("rg_ai_admin_token");});}
 const status=(msg)=>{const el=$("aiHubStatus");if(el)el.textContent=msg;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,body){

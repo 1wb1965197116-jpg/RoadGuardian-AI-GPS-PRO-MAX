@@ -1,11 +1,11 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={providers:[]};
+const state={providers:[],token:sessionStorage.getItem("rg_ai_admin_token")||""};\nconst tokenInput=$("aiAdminToken");if(tokenInput){tokenInput.value=state.token;tokenInput.addEventListener("input",()=>{state.token=tokenInput.value.trim();if(state.token)sessionStorage.setItem("rg_ai_admin_token",state.token);else sessionStorage.removeItem("rg_ai_admin_token");});}
 const status=(msg)=>{const el=$("aiHubStatus");if(el)el.textContent=msg;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,body){
- const r=await fetch(path,{method:body?"POST":"GET",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+ const r=await fetch(path,{method:body?"POST":"GET",headers:{"content-type":"application/json","x-roadguardian-admin-token":state.token},body:body?JSON.stringify(body):undefined});
  const data=await r.json().catch(()=>({error:"Server returned an invalid response."}));
  if(!r.ok||data.ok===false)throw new Error(data.error||"Request failed.");
  return data;
@@ -18,7 +18,7 @@ function renderProviders(){
 }
 async function loadProviders(){
  try{const d=await api("/api/ai/providers");state.providers=d.providers||[];renderProviders();$("openRouterEnvStatus").textContent=d.openRouterEnvConfigured?"OpenRouter server key detected ("+d.openRouterModel+"). It can be selected as a server default after deployment configuration.":"OpenRouter server key not configured. You can connect an OpenAI-compatible provider below.";status("AI connection manager ready.");}
- catch(e){status("AI service status unavailable: "+e.message);}
+ catch(e){status("AI service locked or unavailable: "+e.message+" Configure the Render access token, then enter it above.");}
 }
 async function connect(){
  const name=$("aiProviderName").value.trim(),endpoint=$("aiEndpoint").value.trim(),model=$("aiModel").value.trim(),apiKey=$("aiApiKey").value.trim();

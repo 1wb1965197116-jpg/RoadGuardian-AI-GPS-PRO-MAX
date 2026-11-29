@@ -75,7 +75,7 @@ const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
   if(url.pathname.startsWith("/api/ai/")){
-    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:[...aiProviders.values()].map(publicProvider),openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});
+    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:[...aiProviders.values()].map(publicProvider),openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});}
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){
       try{
         const body=await readBody(req),name=String(body.name||"").trim().slice(0,60),endpoint=await validatePublicHttps(String(body.endpoint||"")),model=String(body.model||"").trim().slice(0,160),apiKey=String(body.apiKey||"").trim();
@@ -87,10 +87,10 @@ const server = http.createServer(async(req,res)=>{
         return send(res,200,{ok:true,provider:publicProvider(provider),test:test.slice(0,180),notice:"Connection is held in server memory only and will need to be reconnected after a server restart."});
       }catch(e){return send(res,400,{ok:false,error:e.message||"Could not connect provider."});}
     }
-    if(req.method==="POST"&&url.pathname==="/api/ai/disconnect"){
+    if(req.method==="POST"&&url.pathname==="/api/ai/disconnect"){if(!requireAdmin(req,res))return;
       try{const body=await readBody(req);if(!aiProviders.delete(String(body.id||"")))throw new Error("Provider not found.");return send(res,200,{ok:true});}catch(e){return send(res,400,{ok:false,error:e.message});}
     }
-    if(req.method==="POST"&&url.pathname==="/api/ai/chat"){
+    if(req.method==="POST"&&url.pathname==="/api/ai/chat"){if(!requireAdmin(req,res))return;
       try{
         const body=await readBody(req),prompt=String(body.prompt||"").trim().slice(0,12000),ids=Array.isArray(body.providerIds)?body.providerIds.slice(0,5):[];
         if(!prompt)throw new Error("Enter a question first.");

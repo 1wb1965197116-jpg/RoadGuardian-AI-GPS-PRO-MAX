@@ -57,7 +57,15 @@ async function safeFetch(url,options={}){
   if(text.length>MAX_RESPONSE)throw new Error("Remote response is too large.");
   return {response,text};
 }
-function requireAdmin(req,res){\n  const expected=process.env.ROADGUARDIAN_ADMIN_TOKEN||"";\n  const supplied=String(req.headers["x-roadguardian-admin-token"]||"");\n  if(!expected){send(res,503,{ok:false,error:"AI Hub is locked until ROADGUARDIAN_ADMIN_TOKEN is configured in Render environment variables."});return false;}\n  const a=Buffer.from(expected),b=Buffer.from(supplied);\n  if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){send(res,401,{ok:false,error:"Invalid or missing RoadGuardian access token."});return false;}\n  return true;\n}\nfunction publicProvider(p){return {id:p.id,name:p.name,endpoint:p.endpoint,model:p.model,kind:p.kind,connected:true};}
+function requireAdmin(req,res){
+  const expected=process.env.ROADGUARDIAN_ADMIN_TOKEN||"";
+  const supplied=String(req.headers["x-roadguardian-admin-token"]||"");
+  if(!expected){send(res,503,{ok:false,error:"AI Hub is locked until ROADGUARDIAN_ADMIN_TOKEN is configured in Render environment variables."});return false;}
+  const a=Buffer.from(expected),b=Buffer.from(supplied);
+  if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){send(res,401,{ok:false,error:"Invalid or missing RoadGuardian access token."});return false;}
+  return true;
+}
+function publicProvider(p){return {id:p.id,name:p.name,endpoint:p.endpoint,model:p.model,kind:p.kind,connected:true};}
 function completionUrl(base){
   const clean=base.replace(/\/$/,"");
   return clean.endsWith("/chat/completions")?clean:clean+"/chat/completions";

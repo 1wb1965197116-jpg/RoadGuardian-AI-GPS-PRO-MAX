@@ -76,7 +76,7 @@ const server = http.createServer(async(req,res)=>{
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
   if(url.pathname.startsWith("/api/ai/")){
     if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:[...aiProviders.values()].map(publicProvider),openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});}
-    if(req.method==="POST"&&url.pathname==="/api/ai/connect"){
+    if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res))return;
       try{
         const body=await readBody(req),name=String(body.name||"").trim().slice(0,60),endpoint=await validatePublicHttps(String(body.endpoint||"")),model=String(body.model||"").trim().slice(0,160),apiKey=String(body.apiKey||"").trim();
         if(!name||!model||!apiKey)throw new Error("Provider name, model and API key are required.");

@@ -18,7 +18,7 @@ function renderProviders(){
  const select=$("aiProviderSelect");if(select){const previous=[...select.selectedOptions].map(o=>o.value);select.innerHTML=state.providers.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+" — "+esc(p.model)+"</option>").join("");for(const o of select.options)o.selected=previous.includes(o.value);}
 }
 async function loadProviders(){
- try{const d=await api("/api/ai/providers");state.providers=d.providers||[];renderProviders();$("openRouterEnvStatus").textContent=d.openRouterEnvConfigured?"OpenRouter server key detected ("+d.openRouterModel+"). It can be selected as a server default after deployment configuration.":"OpenRouter server key not configured. You can connect an OpenAI-compatible provider below.";status("AI connection manager ready.");}
+ try{const d=await api("/api/ai/providers");state.providers=d.providers||[];renderProviders();$("openRouterEnvStatus").textContent=(d.openAIEnvConfigured?"OpenAI PRIMARY ready ("+d.openAIModel+"). ":"OpenAI primary key not configured in Render. ")+(d.openRouterEnvConfigured?"OpenRouter optional provider ready ("+d.openRouterModel+").":"OpenRouter optional key not configured; you can add it later.");status("AI connection manager ready. OpenAI is primary when configured; OpenRouter is optional.");}
  catch(e){status("AI service locked or unavailable: "+e.message+" Configure the Render access token, then enter it above.");}
 }
 async function connect(){

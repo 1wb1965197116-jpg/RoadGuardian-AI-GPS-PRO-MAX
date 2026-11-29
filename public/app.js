@@ -140,6 +140,27 @@ function initVoiceAssistant(){
  voiceRecognition.onend=()=>{voiceListening=false;$("voiceAssistantBtn").textContent="🎙️ Tap to talk";};
 }
 function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}if(voiceListening){voiceRecognition.stop();return;}try{window.speechSynthesis?.cancel();voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission.");}}
+
+async function askRoadGuardianAI(question,voice=false){
+ const q=String(question||"").trim();if(!q)return;
+ const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
+ if(voice)voiceReply("Let me think about that and get you an answer.");
+ const token=sessionStorage.getItem("rg_ai_admin_token")||"";
+ if(!token){const msg="Open the AI Hub, enter your RoadGuardian access token, and connect an AI provider. Then I can answer general questions as well as driving requests.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
+ const selected=$("aiProviderSelect");
+ const providerIds=selected?[...selected.selectedOptions].map(o=>o.value):[];
+ try{
+  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token},body:JSON.stringify({prompt:q,providerIds})});
+  const data=await response.json().catch(()=>({error:"AI server returned an invalid response."}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"AI request failed.");
+  const successful=(data.results||[]).filter(x=>x.ok);
+  const answer=successful.map(x=>(successful.length>1?x.provider+": ":"")+x.answer).join("\n\n");
+  if(output)output.textContent=answer||"No AI provider returned an answer.";
+  if(voice){const spoken=successful.length===1?successful[0].answer:successful.length>1?"I received answers from "+successful.length+" AI providers. I've displayed their separate responses on screen.":"No provider returned an answer.";voiceReply(spoken.slice(0,900));}
+  if(typeof addEvent==="function")addEvent("General AI question",{summary:q.slice(0,180)});
+ }catch(e){if(output)output.textContent="AI could not answer: "+e.message;if(voice)voiceReply("I couldn't reach the AI service. "+e.message);}
+}
+
 function handleVoiceCommand(raw){
  const q=raw.toLowerCase().trim();if(!q)return;
  const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);
@@ -173,7 +194,7 @@ function handleVoiceCommand(raw){
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I can open the ticket assistant, but its verified legal research connection is not set up yet. I'll place your question there.");$("ticketQuestion").scrollIntoView({behavior:"smooth",block:"center"});return;}
- voiceReply("I heard you say: "+raw+". I can currently carry out parking, directions, nearby place searches, weather, location sharing and basic navigation commands. More open-ended AI conversation will need the secure AI service connection.");
+ askRoadGuardianAI(raw,true);
 }
 
 async function lookupCurrentAddress(){
@@ -234,7 +255,7 @@ function explainLiveSharing(){
   addEvent("Live sharing setup viewed",{summary:"Not enabled; no location shared"});
 }
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
-$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
+$("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,false);$("generalAiQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askRoadGuardianAI($("generalAiQuestion").value,false);}});$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn").onclick=startGPS;$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));
 $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction, pothole, stop sign, ticket):");if(type)addEvent(type,{summary:"Manually recorded"});};

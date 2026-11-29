@@ -52,16 +52,16 @@
 <div class="ai-grid">\n<label class="ai-field">RoadGuardian access token<input id="aiAdminToken" type="password" autocomplete="off" placeholder="Set ROADGUARDIAN_ADMIN_TOKEN in Render first"></label>
 <label class="ai-field">AI website / documentation URL<input id="aiWebsiteUrl" type="url" placeholder="https://openrouter.ai/"></label>
 <div class="ai-field"><span>Website inspection</span><button id="aiInspectBtn" type="button">Inspect website / API docs</button></div>
-<label class="ai-field">Provider name<input id="aiProviderName" placeholder="OpenRouter, LiteLLM, custom gateway"></label>
-<label class="ai-field">API endpoint (HTTPS)<input id="aiEndpoint" type="url" placeholder="https://openrouter.ai/api/v1"></label>
-<label class="ai-field">Model ID<input id="aiModel" placeholder="e.g. openai/gpt-4o-mini"></label>
+<label class="ai-field">Provider name<input id="aiProviderName" value="OpenRouter" placeholder="OpenRouter, LiteLLM, custom gateway"></label>
+<label class="ai-field">API endpoint (HTTPS)<input id="aiEndpoint" type="url" value="https://openrouter.ai/api/v1" placeholder="https://openrouter.ai/api/v1"></label>
+<label class="ai-field">Model ID<input id="aiModel" value="openai/gpt-4o-mini" placeholder="e.g. openai/gpt-4o-mini"></label>
 <label class="ai-field">API key<input id="aiApiKey" type="password" autocomplete="off" placeholder="Provider API key (not saved in browser)"></label>
 </div>
 <div class="ai-row" style="margin-top:10px"><button id="aiConnectBtn" class="primary" type="button">Test & connect AI</button><button id="aiRefreshBtn" type="button">Refresh connections</button></div>
 <div id="openRouterEnvStatus" class="ai-status">Checking server-side OpenRouter configuration…</div>
 <div id="aiInspectResult" class="ai-output" style="margin-top:10px">Paste an AI aggregator website or official API documentation URL to inspect its public page. Website inspection does not automatically grant API access or download executable code.</div>
 <h3 style="margin:18px 0 8px">Connected AI providers</h3><div id="aiProviderList" class="results">Loading providers…</div>
-<div class="divider"></div><h3>Collaborate across multiple AIs</h3><p class="hint">Select two or more connected providers to compare independent answers. Each provider receives the question separately.</p>
+<div class="divider"></div><h3>Collaborate across multiple AIs</h3><p class="hint">OpenAI is the primary assistant. Add OpenRouter optionally, then select one or more providers to compare independent answers.</p>
 <label class="ai-field">Select connected AI providers<select id="aiProviderSelect" multiple size="4"></select></label>
 <label class="ai-field" style="margin-top:10px">Ask the AI team<textarea id="aiCollabPrompt" rows="3" placeholder="Example: Compare the safest route options and estimate fuel costs. Clearly identify what data is not live or verified."></textarea></label>
 <button id="aiAskBtn" type="button" class="wide primary">Ask selected AIs together</button>

@@ -66,10 +66,8 @@ function requireAdmin(req,res){
   return true;
 }
 function envProviders(){
-  const list=[];
-  if(process.env.OPENAI_API_KEY)list.push({id:"openai-env",name:"OpenAI (Primary)",endpoint:"https://api.openai.com/v1",model:process.env.OPENAI_MODEL||"gpt-4o-mini",apiKey:process.env.OPENAI_API_KEY,kind:"server-environment",role:"primary"});
-  if(process.env.OPENROUTER_API_KEY)list.push({id:"openrouter-env",name:"OpenRouter (Optional)",endpoint:"https://openrouter.ai/api/v1",model:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini",apiKey:process.env.OPENROUTER_API_KEY,kind:"server-environment",role:"optional"});
-  return list;
+  if(!process.env.OPENAI_API_KEY)return [];
+  return [{id:"openai-env",name:"OpenAI (Primary)",endpoint:"https://api.openai.com/v1",model:process.env.OPENAI_MODEL||"gpt-4o-mini",apiKey:process.env.OPENAI_API_KEY,kind:"server-environment",role:"primary"}];
 }
 function allProviders(){return [...envProviders(),...aiProviders.values()];}
 function publicProvider(p){return {id:p.id,name:p.name,endpoint:p.endpoint,model:p.model,kind:p.kind,role:p.role||"additional",connected:true};}
@@ -90,7 +88,7 @@ const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
   if(url.pathname.startsWith("/api/ai/")){
-    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini",openRouterEnvConfigured:Boolean(process.env.OPENROUTER_API_KEY),openRouterModel:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini"});}
+    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini"});}
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res))return;
       try{
         const body=await readBody(req),name=String(body.name||"").trim().slice(0,60),endpoint=await validatePublicHttps(String(body.endpoint||"")),model=String(body.model||"").trim().slice(0,160),apiKey=String(body.apiKey||"").trim();

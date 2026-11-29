@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a2b"><meta name="description" content="RoadGuardian AI GPS PRO MAX — navigation, driving safety, weather and trip log.">
 <title>RoadGuardian AI GPS PRO MAX</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/ai-hub.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
@@ -47,9 +47,29 @@
 </div>
 <div class="panel"><div class="panel-head"><div><h2>AI ticket & statute assistant</h2><p>Ask about a ticket, statute, points or possible costs</p></div><span class="tag">Research preview</span></div><textarea id="ticketQuestion" rows="3" placeholder="Example: What does NJSA 39:4-98 mean and what is the fine for 10 MPH over?"></textarea><button id="askTicketBtn" class="wide">Ask RoadGuardian AI</button><div id="ticketAnswer" class="answer">Answers in this preview use cautious guidance and official-source lookup links. A verified legal-cost database and AI provider connection are not yet configured.</div></div>
 </section>
+<section class="panel ai-hub" id="aiHub"><div class="panel-head"><div><h2>External AI & Multi-AI Collaboration Hub</h2><p>Connect AI aggregators, model gateways and individual OpenAI-compatible APIs</p></div><span class="tag">Secure server proxy</span></div>
+<div class="ai-grid">
+<label class="ai-field">AI website / documentation URL<input id="aiWebsiteUrl" type="url" placeholder="https://openrouter.ai/"></label>
+<div class="ai-field"><span>Website inspection</span><button id="aiInspectBtn" type="button">Inspect website / API docs</button></div>
+<label class="ai-field">Provider name<input id="aiProviderName" placeholder="OpenRouter, LiteLLM, custom gateway"></label>
+<label class="ai-field">API endpoint (HTTPS)<input id="aiEndpoint" type="url" placeholder="https://openrouter.ai/api/v1"></label>
+<label class="ai-field">Model ID<input id="aiModel" placeholder="e.g. openai/gpt-4o-mini"></label>
+<label class="ai-field">API key<input id="aiApiKey" type="password" autocomplete="off" placeholder="Provider API key (not saved in browser)"></label>
+</div>
+<div class="ai-row" style="margin-top:10px"><button id="aiConnectBtn" class="primary" type="button">Test & connect AI</button><button id="aiRefreshBtn" type="button">Refresh connections</button></div>
+<div id="openRouterEnvStatus" class="ai-status">Checking server-side OpenRouter configuration…</div>
+<div id="aiInspectResult" class="ai-output" style="margin-top:10px">Paste an AI aggregator website or official API documentation URL to inspect its public page. Website inspection does not automatically grant API access or download executable code.</div>
+<h3 style="margin:18px 0 8px">Connected AI providers</h3><div id="aiProviderList" class="results">Loading providers…</div>
+<div class="divider"></div><h3>Collaborate across multiple AIs</h3><p class="hint">Select two or more connected providers to compare independent answers. Each provider receives the question separately.</p>
+<label class="ai-field">Select connected AI providers<select id="aiProviderSelect" multiple size="4"></select></label>
+<label class="ai-field" style="margin-top:10px">Ask the AI team<textarea id="aiCollabPrompt" rows="3" placeholder="Example: Compare the safest route options and estimate fuel costs. Clearly identify what data is not live or verified."></textarea></label>
+<button id="aiAskBtn" type="button" class="wide primary">Ask selected AIs together</button>
+<div id="aiCollabResults" class="results">AI responses will appear here, separately labeled by provider.</div>
+<p class="hint">Security: only HTTPS endpoints resolving to public internet addresses are accepted; redirects and private-network hosts are blocked. API keys are held in server memory for this running instance, are not written to browser storage or GitHub, and must be re-entered after a server restart. Use only trusted providers. This first integration supports OpenAI-compatible chat-completions APIs; a website URL alone is not an API connection.</p>
+</section>
 <section class="panel"><div class="panel-head"><div><h2>Driving history</h2><p>Time-stamped local event log</p></div><div class="head-actions"><button id="exportBtn" class="subtle">Export CSV</button><button id="clearLogBtn" class="subtle">Clear</button></div></div><div id="eventLog" class="log"><p>No events recorded yet.</p></div></section>
 <section class="disclaimer"><strong>Preview limitations:</strong> This first build is a working foundation, not a certified navigation or legal product. Posted speed limits, signs, cameras, toll prices, traffic signals and ticket penalties are not automatically verified in this version. GPS speed can be inaccurate. Do not interact with the screen while driving; set up your trip while parked. Live family tracking, crash detection, dashcam recording, AI legal advice and real-time traffic require additional secure services and integrations.</section>
 </main>
 <nav class="bottom-nav"><a href="#map">Navigate</a><a href="#nearbyResults">Explore</a><a href="#eventLog">Driving log</a><a href="#ticketQuestion">Ticket AI</a></nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js"></script><script src="/ai-hub.js"></script>
 </body></html>

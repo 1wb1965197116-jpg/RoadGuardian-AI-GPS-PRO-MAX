@@ -18,7 +18,7 @@ function renderProviders(){
  const select=$("aiProviderSelect");if(select){const previous=[...select.selectedOptions].map(o=>o.value);select.innerHTML=state.providers.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+" — "+esc(p.model)+"</option>").join("");for(const o of select.options)o.selected=previous.includes(o.value);}
 }
 async function loadProviders(){
- try{const d=await api("/api/ai/providers");state.providers=d.providers||[];renderProviders();$("openRouterEnvStatus").textContent=(d.openAIEnvConfigured?"OpenAI PRIMARY ready ("+d.openAIModel+"). ":"OpenAI primary key not configured in Render. ")+(d.openRouterEnvConfigured?"OpenRouter optional provider ready ("+d.openRouterModel+").":"OpenRouter optional key not configured; you can add it later.");status("AI connection manager ready. OpenAI is primary when configured; OpenRouter is optional.");}
+ try{const d=await api("/api/ai/providers");state.providers=d.providers||[];renderProviders();$("openRouterEnvStatus").textContent=d.openAIEnvConfigured?"OpenAI primary key detected ("+d.openAIModel+").":"OpenAI primary key is not configured in Render yet.";status("AI connection manager ready. Testing one provider: OpenAI.");}
  catch(e){status("AI service locked or unavailable: "+e.message+" Configure the Render access token, then enter it above.");}
 }
 async function connect(){

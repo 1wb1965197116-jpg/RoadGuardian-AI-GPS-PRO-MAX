@@ -193,7 +193,7 @@ function handleVoiceCommand(raw){
  if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
- if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I can open the ticket assistant, but its verified legal research connection is not set up yet. I'll place your question there.");$("ticketQuestion").scrollIntoView({behavior:"smooth",block:"center"});return;}
+ if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I will ask RoadGuardian AI to explain that. Current fines and penalties must be checked against official sources.");askRoadGuardianAI(raw,true);return;}
  askRoadGuardianAI(raw,true);
 }
 

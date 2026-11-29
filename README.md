@@ -27,3 +27,14 @@ Before production: select commercial map/routing/geocoding/traffic providers; ad
 
 ## Render
 Runtime: Node. Build command: `npm install`. Start command: `npm start`. Health path: `/health`.
+
+## External AI and multi-AI collaboration (v0.2.0)
+- Connect multiple OpenAI-compatible chat-completions endpoints, including AI aggregators and self-hosted gateways exposed over public HTTPS.
+- Test provider connectivity before adding it to the in-memory provider list.
+- Ask selected providers independently and compare their separate answers.
+- Inspect public HTTPS AI websites and API documentation landing pages before configuring an API endpoint.
+- API keys are kept in server memory only; they are not saved to browser storage or GitHub. Reconnect after a server restart.
+- Optional Render environment variables: `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (default model: `openai/gpt-4o-mini`).
+
+### API compatibility and safety
+The first connector supports OpenAI-compatible `/chat/completions` APIs. Anthropic, Gemini and other native APIs need provider-specific adapters unless the gateway exposes an OpenAI-compatible endpoint. The website inspector only reads a public page; it does not download or execute code. Endpoints must use HTTPS, standard port 443 and public DNS addresses. Provider responses are independent and are not guaranteed to agree or be correct. Never use the AI interface while driving.

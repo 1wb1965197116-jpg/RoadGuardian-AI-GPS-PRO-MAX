@@ -36,3 +36,17 @@
 .dashcam-consent input{margin-top:2px;flex:0 0 auto}
 .dashcam-analysis{padding:12px;background:#0d1b30;border:1px solid var(--line);border-radius:10px;margin-top:12px;font-size:13px;min-height:44px}
 @media(max-width:600px){.dashcam-controls>*{flex:1}.dashcam-preview-wrap{aspect-ratio:4/3}}
+
+/* RoadGuardian one-touch master control */
+.master-control{width:min(100%,390px);flex:0 0 390px;padding:16px;background:linear-gradient(145deg,#142943,#0d1a2b);border:2px solid #2e6382;border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.master-control-label{display:grid;gap:4px;margin-bottom:12px}
+.master-control-label strong{font-size:13px;letter-spacing:1.2px;color:#8bd8ff}
+.master-control-label span,.master-control-status{font-size:11px;line-height:1.4;color:#c0cee0}
+#aiMasterToggle.master-on{width:100%;min-height:76px;display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid #6de5ad;border-radius:14px;background:linear-gradient(135deg,#087c50,#12a66d);color:#fff;font-size:18px;font-weight:900;letter-spacing:.4px;box-shadow:0 0 0 3px rgba(53,197,139,.15),0 8px 22px rgba(0,0,0,.25)}
+#aiMasterToggle.master-on:before{content:"";position:absolute}
+#aiMasterToggle.master-on[aria-pressed="true"]{background:linear-gradient(135deg,#9b2e39,#d34b55);border-color:#ff9aa1}
+.master-light{width:13px;height:13px;flex:0 0 13px;border-radius:50%;background:#d8ffe9;box-shadow:0 0 12px #baffd8}
+#aiMasterToggle[aria-pressed="true"] .master-light{background:#fff0f0;box-shadow:0 0 12px #ffd0d0}
+.master-control-status{margin-top:10px;text-align:center;font-weight:700;letter-spacing:.3px}
+.gps-secondary{width:100%;margin-top:8px;font-size:11px}
+@media(max-width:760px){.hero{gap:14px}.master-control{width:100%;flex:1 1 auto;padding:14px}#aiMasterToggle.master-on{min-height:82px;font-size:19px}.hero-copy{width:100%}}

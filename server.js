@@ -92,7 +92,7 @@ const server = http.createServer(async(req,res)=>{
     if(!requireAdmin(req,res))return;
     try{
       const body=await readBody(req),image=String(body.image||"");
-      if(!/^data:image\\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(image))throw new Error("A valid JPEG, WebP or PNG frame is required.");
+      if(!/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(image))throw new Error("A valid JPEG, WebP or PNG frame is required.");
       if(image.length>1200000)throw new Error("Camera frame is too large. Reduce image quality and try again.");
       if(!process.env.OPENAI_API_KEY)throw new Error("OpenAI vision is not configured. Add OPENAI_API_KEY in Render environment variables.");
       const model=process.env.ROADGUARDIAN_VISION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini";

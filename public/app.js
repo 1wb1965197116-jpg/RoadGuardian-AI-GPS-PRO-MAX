@@ -36,7 +36,8 @@ function renderSavedPins(){
  pinMarkers.forEach(m=>map.removeLayer(m));pinMarkers=[];
  savedPins.forEach(pin=>{const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());pinMarkers.push(m);});
 }
-\nfunction saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
+
+function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -89,7 +90,8 @@ function renderHeading(){
 }
 function updatePosition(pos){
   const previous=current;
-  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};\n  if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
+  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
+  if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   renderHeading();refreshRoadName();
   if(pendingDestination){const target=pendingDestination;pendingDestination=null;drawRouteTo(target);}

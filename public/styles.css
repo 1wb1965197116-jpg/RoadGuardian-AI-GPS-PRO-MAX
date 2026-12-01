@@ -50,3 +50,14 @@
 .master-control-status{margin-top:10px;text-align:center;font-weight:700;letter-spacing:.3px}
 .gps-secondary{width:100%;margin-top:8px;font-size:11px}
 @media(max-width:760px){.hero{gap:14px}.master-control{width:100%;flex:1 1 auto;padding:14px}#aiMasterToggle.master-on{min-height:82px;font-size:19px}.hero-copy{width:100%}}
+
+/* Trip preview and review */
+.trip-review-panel{border-color:#355c7a}
+.trip-review-content{margin-top:12px}
+.trip-review-list{display:grid;gap:10px;margin-top:12px}
+.trip-review-item{padding:13px;background:#0d1b30;border:1px solid var(--line);border-radius:12px}
+.trip-review-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.trip-review-meta{display:grid;gap:5px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.trip-review-meta b{color:var(--text)}
+.trip-preview-one{width:100%;margin-top:11px}
+.trip-review-content[hidden]{display:none}

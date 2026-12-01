@@ -78,14 +78,15 @@ function formatUpcomingDistance(m){
  return (m/1609.34).toFixed(1)+" miles";
 }
 function classifyUpcoming(x){
- const t=x.tags||{},name=t.name||"";
+ const t=x.tags||{},name=t.name||"",stopSign=[t.traffic_sign,t["traffic_sign:forward"],t["traffic_sign:backward"]].some(v=>v&&/(^|[;| ])(?:US:)?stop(?:$|[;| ])/i.test(v));
  if(t.enforcement==="maxspeed"||t.highway==="speed_camera"||/speed.?camera/i.test(name))return {type:"Speed camera",label:name||"Mapped speed camera",icon:"📷"};
- if(t.highway==="stop"||t.traffic_sign==="stop"||t["traffic_sign:forward"]==="stop")return {type:"Stop sign",label:name||"Stop sign",icon:"🛑"};
- if(t.highway==="construction"||t.construction||t.road_works==="yes"||t.traffic_calming==="construction")return {type:"Construction",label:name||"Road construction",icon:"🚧"};
- if(t.highway==="motorway_junction"||t.junction==="motorway_junction"||t["motorway_junction"])return {type:"Highway exit",label:name||("Exit "+(t.ref||"")),icon:"↗️"};
+ if(t.highway==="stop"||stopSign)return {type:"Stop sign",label:name||"Stop sign",icon:"🛑"};
+ if(t.highway==="construction"||t.highway==="road_works"||t.construction||t.road_works==="yes"||t.traffic_calming==="construction")return {type:"Construction",label:name||"Road construction",icon:"🚧"};
+ if(t.highway==="motorway_junction"||t.junction==="motorway_junction"||t["motorway_junction"])return {type:"Highway exit",label:name||(t.ref?"Exit "+t.ref:"Highway exit"),icon:"↗️"};
  if(t.restriction==="no_u_turn"||t.restriction==="no_u_turn:conditional"||t["restriction:motorcar"]==="no_u_turn"||t["restriction:bus"]==="no_u_turn")return {type:"No U-turn restriction",label:name||"No U-turn",icon:"↩️"};
- if(t.hazard||t.road_hazard||t.highway==="road_works"||t.traffic_calming==="bump"||t.traffic_calming==="hump"||t.traffic_calming==="table"||t.traffic_calming==="cushion")return {type:"Road hazard",label:name||String(t.hazard||t.road_hazard||"Road hazard").replace(/_/g," "),icon:"⚠️"};
- if(t.traffic_calming)return {type:"Speed bump",label:name||"Traffic calming",icon:"⚠️"};
+ if(t.traffic_calming&&/^(bump|hump|table|cushion|chicane)$/i.test(t.traffic_calming))return {type:"Speed bump",label:name||"Speed bump",icon:"⚠️"};
+ if(t.hazard||t.road_hazard)return {type:"Road hazard",label:name||String(t.hazard||t.road_hazard).replace(/_/g," "),icon:"⚠️"};
+ if(t.traffic_calming)return {type:"Road hazard",label:name||"Traffic calming feature",icon:"⚠️"};
  if(t.amenity==="fuel")return {type:"Gas station",label:name||"Gas station",icon:"⛽"};
  if(t.amenity==="bank")return {type:"Bank",label:name||"Bank",icon:"🏦"};
  if(t.amenity==="fast_food"||/mcdonald/i.test(name))return {type:"Fast food",label:name||"Fast-food restaurant",icon:"🍔"};

@@ -22,9 +22,9 @@
 <section class="panel dashcam-panel" id="dashcamPanel">
  <div class="panel-head"><div><h2>RoadGuardian Dashcam + AI Vision</h2><p>Rear iPhone camera records the road ahead through your windshield</p></div><span class="tag">Front-road view</span></div>
  <div class="dashcam-preview-wrap"><video id="dashcamPreview" autoplay muted playsinline></video><div id="dashcamLiveBadge" class="dashcam-live-badge">CAMERA OFF</div></div>
- <div class="dashcam-controls"><button id="dashcamStart" class="primary" type="button">Start camera & recording</button><button id="dashcamStop" type="button" disabled>Stop & save video</button></div>
+ <div class="dashcam-controls"><button id="dashcamStart" class="primary" type="button">Enable camera & automatic recording</button><button id="dashcamStop" type="button" disabled>Disable camera & save video</button></div>
  <label class="dashcam-consent"><input id="dashcamAiConsent" type="checkbox"> Allow RoadGuardian to send occasional camera frames securely to OpenAI for AI road-feature analysis while recording</label>
- <div id="dashcamStatus" class="hint">Camera is off. Recording stays on this device until you save the video. AI frame analysis requires your permission and a configured OpenAI key.</div>
+ <div id="dashcamStatus" class="hint">Camera is off. Enable it while parked; recording will start automatically when GPS detects Driving Mode (5 MPH or faster). AI frame analysis requires your permission and a configured OpenAI key.</div>
  <div id="dashcamAnalysis" class="dashcam-analysis">AI camera observations will appear here when enabled.</div>
  <p class="voice-examples">Keep the phone securely mounted and do not handle it while driving. The camera may not identify every sign or hazard. Safari must remain open; background recording and locked-screen operation are not guaranteed. AI analysis sends selected still frames to OpenAI; video recordings are not uploaded by this feature.</p>
 </section>

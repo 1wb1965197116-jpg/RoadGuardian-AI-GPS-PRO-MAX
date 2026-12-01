@@ -149,6 +149,25 @@ function initVoiceAssistant(){
  voiceRecognition.onend=()=>{voiceListening=false;if(handsFreeMode&&!voiceSpeaking){$("voiceAssistantBtn").textContent="⏳ Reconnecting microphone…";scheduleVoiceRestart();}else if(!handsFreeMode){$("voiceAssistantBtn").textContent="🎙️ Start hands-free conversation";}};
 }
 function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}handsFreeMode=!handsFreeMode;if(handsFreeMode)startGPS();if(!handsFreeMode){clearTimeout(voiceRestartTimer);try{voiceRecognition.stop();}catch(e){}window.speechSynthesis?.cancel();voiceSpeaking=false;$("voiceAssistantBtn").textContent="🎙️ Start hands-free conversation";setVoiceStatus("Hands-free conversation stopped. Tap to start again.");return;}try{window.speechSynthesis?.cancel();voiceSpeaking=false;voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission and tap again.");}}
+window.RoadGuardianCore={
+ activate:()=>{
+  window.__roadguardianMasterOn=true;
+  startGPS();
+  if(!handsFreeMode)startVoiceAssistant();
+  if(current){scanUpcoming(true);getWeather();}
+  else setVoiceStatus("RoadGuardian is on. Waiting for GPS fix; weather and road scanning will start automatically.");
+  addEvent("RoadGuardian master system activated",{summary:"GPS, road monitoring, voice assistant and available AI/dashcam systems enabled"});
+ },
+ deactivate:()=>{
+  window.__roadguardianMasterOn=false;
+  if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+  if(handsFreeMode)startVoiceAssistant();
+  if(drivingModeActive){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));}
+  window.speechSynthesis?.cancel();
+  $("gpsStatus").textContent="GPS not connected";
+  addEvent("RoadGuardian master system deactivated",{summary:"GPS, voice listening and automatic driving monitoring stopped"});
+ }
+};
 
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
@@ -271,4 +290,4 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();startGPS();setInterval(()=>scanUpcoming(false),15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();startGPS();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

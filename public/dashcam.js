@@ -6,8 +6,8 @@ const status=message=>{const el=$("dashcamStatus");if(el)el.textContent=message;
 const token=()=>sessionStorage.getItem("rg_ai_admin_token")||"";
 function log(type,summary){if(typeof window.addEvent==="function")window.addEvent(type,{summary});}
 async function arm(){
- if(!navigator.mediaDevices?.getUserMedia){status("Camera access is unavailable in this browser. Open RoadGuardian in Safari over HTTPS.");return;}
- if(!window.MediaRecorder){status("This browser does not support video recording.");return;}
+ if(!navigator.mediaDevices?.getUserMedia){status("Camera access is unavailable in this browser. GPS and other RoadGuardian systems can still run.");return false;}
+ if(!window.MediaRecorder){status("This browser does not support video recording. GPS and other RoadGuardian systems can still run.");return false;}
  try{
   state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
   $("dashcamPreview").srcObject=state.stream;
@@ -100,10 +100,11 @@ master?.addEventListener("click",async()=>{
  }
  master.disabled=true;status("TURNING ON: requesting camera permission and starting all connected systems…");
  try{
-  const ok=await arm();if(!ok)return;
+  const cameraReady=await arm();
   master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
   window.RoadGuardianCore?.activate();
-  status(token()?"ALL SYSTEMS ON · GPS, road scanning, voice assistant, dashcam and AI vision are active where supported.":"SYSTEMS ON · GPS, road scanning, voice assistant and dashcam are active. Enter the access token in AI Hub for AI camera analysis.");
+  const aiReady=!!token();
+  status(cameraReady?(aiReady?"SYSTEMS ON · GPS, road scanning, voice assistant, dashcam and AI vision are running where supported.":"SYSTEMS ON · GPS, road scanning, voice assistant and dashcam are running. Enter the access token in AI Hub to enable AI camera analysis."):"SYSTEMS ON · GPS, road scanning and voice assistant are running. Camera unavailable or permission denied; the rest of the system remains ON.");
  }finally{master.disabled=false;}
 });
 window.addEventListener("pagehide",()=>{if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());});

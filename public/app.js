@@ -151,7 +151,40 @@ function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+ki
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
 const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q="+encodeURIComponent(q);
-async function drawRouteTo(d){if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return;}try{activeDestination=d;const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+current.lon+","+current.lat+";"+d.lon+","+d.lat+"?overview=full&geometries=geojson");if(!route.ok)throw Error("Routing service unavailable");const data=await route.json();if(!data.routes?.length)throw Error("No driving route returned");if(routeLayer&&map)map.removeLayer(routeLayer);routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});const miles=(data.routes[0].distance/1609.34).toFixed(1),mins=Math.round(data.routes[0].duration/60);$("routeStatus").textContent="Trip connected: "+d.display_name+" · "+miles+" miles · about "+mins+" min (routing estimate). Weather and mapped-ahead checks are refreshing. Verify signs and road conditions.";addEvent("Route planned",{summary:d.display_name+" · "+miles+" miles · "+mins+" min"});scanUpcoming(true);getWeather();}catch(e){$("routeStatus").textContent="Route unavailable: "+e.message;}}
+let routeStops=[];
+async function geocodeStop(query){
+ const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");
+ const found=await r.json();if(!found.length)throw Error("I couldn't find "+query);
+ const p=found[0];return {lat:Number(p.lat),lon:Number(p.lon),display_name:p.display_name};
+}
+async function addVerbalStop(query){
+ const name=String(query||"").trim().replace(/[.!?]+$/,"");if(!name)return;
+ try{voiceReply("Finding your stop at "+name+".");const stop=await geocodeStop(name);
+  routeStops.push(stop);await drawRouteTo(stop);
+  voiceReply("Added stop "+routeStops.length+": "+stop.display_name+". You can say add another stop at any time.");
+ }catch(e){voiceReply("I couldn't add that stop. "+e.message);}
+}
+async function drawRouteTo(d){
+ if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return;}
+ try{
+  activeDestination=d;
+  if(!routeStops.length)routeStops=[d];
+  else if(routeStops[routeStops.length-1].display_name!==d.display_name)routeStops.push(d);
+  if(routeStops.length>25)throw Error("This route has reached the 25-stop limit. Start a new route to add more.");
+  const coords=[current,...routeStops].map(p=>p.lon+","+p.lat).join(";");
+  const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson");
+  if(!route.ok)throw Error("Routing service unavailable");
+  const data=await route.json();if(!data.routes?.length)throw Error("No driving route returned");
+  if(routeLayer&&map)map.removeLayer(routeLayer);
+  routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);
+  routeStops.forEach((stop,i)=>L.marker([stop.lat,stop.lon]).addTo(map).bindPopup("Stop "+(i+1)+": "+escapeHtml(stop.display_name)));
+  map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});
+  const miles=(data.routes[0].distance/1609.34).toFixed(1),mins=Math.round(data.routes[0].duration/60);
+  $("routeStatus").textContent="Multi-stop route · "+routeStops.length+" stops · "+miles+" miles · about "+mins+" min. "+routeStops.map((s,i)=>"Stop "+(i+1)+": "+s.display_name).join(" → ");
+  addEvent("Multi-stop route planned",{summary:routeStops.length+" stops · "+miles+" miles · "+mins+" min"});
+  scanUpcoming(true);getWeather();
+ }catch(e){$("routeStatus").textContent="Route unavailable: "+e.message;}
+}
 async function searchDestination(){const q=$("destination").value.trim();if(!q)return;try{$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map){map.setView([d.lat,d.lon],14);L.marker([d.lat,d.lon]).addTo(map).bindPopup(escapeHtml(d.display_name)).openPopup();}addEvent("Destination selected",{summary:d.display_name});await drawRouteTo(d);}catch(e){$("routeStatus").textContent="Search/routing unavailable: "+e.message;}}
 async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon+'">Directions</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
 
@@ -309,8 +342,17 @@ function handleVoiceCommand(raw){
  if(/coffee|cafe/.test(q)){voiceReply("Looking for nearby coffee shops.");nearby("cafe");return;}
  if(/restroom|toilet|bathroom/.test(q)){voiceReply("Looking for nearby restrooms.");nearby("toilets");return;}
  if(/share.*(location|pin)|send.*(location|pin)/.test(q)){voiceReply("Sharing your current location.");shareCurrentPin(false);return;}
- const nav=q.match(/^(?:navigate|take me|directions to|find route to|go to)\s+(.+)$/i);
- if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
+ const addStop=q.match(/^(?:add|include|make)\\s+(?:another\\s+)?stop\\s+(?:at|to)\\s+(.+)$/i)||q.match(/^next\\s+stop\\s+(?:is\\s+)?(.+)$/i);
+ if(addStop){addVerbalStop(addStop[1]);return;}
+ const navSequence=q.match(/^(?:navigate|take me|drive|go)\\s+to\\s+(.+?)\\s+(?:then|and then|with stops at)\\s+(.+)$/i);
+ if(navSequence){
+  (async()=>{try{routeStops=[];const names=[navSequence[1],...navSequence[2].split(/\\s*,\\s*|\\s+then\\s+/i)].map(x=>x.trim()).filter(Boolean);
+   for(const name of names)routeStops.push(await geocodeStop(name));
+   await drawRouteTo(routeStops[routeStops.length-1]);voiceReply("Your route with "+routeStops.length+" stops is ready.");
+  }catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;
+ }
+  const nav=q.match(/^(?:navigate|take me|directions to|find route to|go to)\s+(.+)$/i);
+ if(nav){routeStops=[];$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I will ask RoadGuardian AI to explain that. Current fines and penalties must be checked against official sources.");askRoadGuardianAI(raw,true);return;}

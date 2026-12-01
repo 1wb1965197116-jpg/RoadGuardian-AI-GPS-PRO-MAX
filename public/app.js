@@ -41,7 +41,7 @@ function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));r
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);}
+function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);renderSavedPins();}
 function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI;const p1=toRad(a.lat),p2=toRad(b.lat),dl=toRad(b.lon-a.lon);const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (toDeg(Math.atan2(y,x))+360)%360;}
 function makeVehicleIcon(){return L.divIcon({className:"rg-vehicle-icon",html:'<div class="rg-car-marker" aria-label="Your vehicle">🚙</div>',iconSize:[42,42],iconAnchor:[21,21]});}
 function updateVehicleMarker(){
@@ -190,12 +190,14 @@ window.RoadGuardianCore={
  activate:()=>{
   window.__roadguardianMasterOn=true;
   startGPS();
+  if(current&&!tripActive)persistTripPoint("start",current);
   if(!handsFreeMode)startVoiceAssistant();
   if(current){scanUpcoming(true);getWeather();}
   else setVoiceStatus("RoadGuardian is on. Waiting for GPS fix; weather and road scanning will start automatically.");
   addEvent("RoadGuardian master system activated",{summary:"GPS, road monitoring, voice assistant and available AI/dashcam systems enabled"});
  },
  deactivate:()=>{
+  if(current)persistTripPoint("end",current);
   window.__roadguardianMasterOn=false;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
   if(handsFreeMode)startVoiceAssistant();

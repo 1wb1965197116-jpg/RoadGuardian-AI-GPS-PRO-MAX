@@ -41,6 +41,48 @@ function renderSavedPins(){
  savedPins.forEach(pin=>{const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());pinMarkers.push(m);});
 }
 
+
+let tripReviewLayer=null;
+function tripDistanceMeters(a,b){
+ const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+ const v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));
+}
+function renderTripReview(){
+ const list=$("tripReviewList"),summary=$("tripReviewSummary");if(!list||!summary)return;
+ const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]");
+ const all=trips.map((trip,index)=>({...trip,_index:index,_active:false}));
+ const active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
+ if(active?.start)all.unshift({...active,_index:-1,_active:true});
+ summary.textContent=all.length+" "+(all.length===1?"trip":"trips")+" available · "+(active?"One trip is currently active. ":"")+"Saved locally on this device.";
+ if(!all.length){list.innerHTML='<div class="result">No completed trips yet. Turn RoadGuardian AI ON, allow GPS to record a trip, then turn it OFF to save the ending location.</div>';return;}
+ list.innerHTML=all.map((t,i)=>{
+  const start=t.start||{},end=t.end||{},startDate=start.time?new Date(start.time):null,endDate=end.time?new Date(end.time):null;
+  const distance=end?((tripDistanceMeters(start,end)/1609.344).toFixed(2)+" mi straight-line"): "In progress · ending GPS not saved yet";
+  const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
+  const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
+  const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
+  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button></article>';
+ }).join("");
+ list.querySelectorAll("[data-trip-review-index]").forEach(button=>button.addEventListener("click",()=>{
+  const trip=all[Number(button.dataset.tripReviewIndex)];if(!trip)return;
+  const points=[trip.start,trip.end].filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+  if(!points.length){summary.textContent="This trip does not have valid GPS coordinates to preview.";return;}
+  if(!map){summary.textContent="The map is not available right now.";return;}
+  if(tripReviewLayer)map.removeLayer(tripReviewLayer);
+  const latlngs=points.map(p=>[Number(p.lat),Number(p.lon)]);
+  tripReviewLayer=L.layerGroup().addTo(map);
+  L.marker(latlngs[0]).addTo(tripReviewLayer).bindPopup("Trip start · "+(trip.start.time?new Date(trip.start.time).toLocaleString():"Time unavailable"));
+  if(latlngs.length>1){
+   L.marker(latlngs[1]).addTo(tripReviewLayer).bindPopup("Trip end · "+(trip.end.time?new Date(trip.end.time).toLocaleString():"Time unavailable"));
+   L.polyline(latlngs,{color:"#58a6ff",weight:5,dashArray:"8 7"}).addTo(tripReviewLayer);
+   map.fitBounds(L.latLngBounds(latlngs),{padding:[35,35],maxZoom:15});
+  }else{map.setView(latlngs[0],16);}
+  $("tripReviewPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  summary.textContent="Map preview shown for "+(trip._active?"your active trip":"the selected trip")+". The line connects recorded GPS endpoints; it does not reconstruct every road travelled.";
+ }));
+}
+
 function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
@@ -333,6 +375,7 @@ function explainLiveSharing(){
   addEvent("Live sharing setup viewed",{summary:"Not enabled; no location shared"});
 }
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
+$("tripReviewBtn").onclick=()=>{const content=$("tripReviewContent"),button=$("tripReviewBtn");const opening=content.hidden;content.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close trip review":"🧭 Preview & review trips";if(opening)renderTripReview();};
 $("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,true);$("generalAiQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askRoadGuardianAI($("generalAiQuestion").value,true);}});$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn")?.addEventListener("click",startGPS);$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));

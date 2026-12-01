@@ -79,8 +79,13 @@ function formatUpcomingDistance(m){
 }
 function classifyUpcoming(x){
  const t=x.tags||{},name=t.name||"";
- if(t.enforcement==="maxspeed"||t.highway==="speed_camera"||/speed.?camera/i.test(name))return {type:"Mapped speed camera",label:name||"Mapped speed camera",icon:"📷"};
- if(t.traffic_calming&&/bump|hump|table|cushion/i.test(t.traffic_calming))return {type:"Speed bump",label:name||"Speed bump",icon:"⚠️"};
+ if(t.enforcement==="maxspeed"||t.highway==="speed_camera"||/speed.?camera/i.test(name))return {type:"Speed camera",label:name||"Mapped speed camera",icon:"📷"};
+ if(t.highway==="stop"||t.traffic_sign==="stop"||t["traffic_sign:forward"]==="stop")return {type:"Stop sign",label:name||"Stop sign",icon:"🛑"};
+ if(t.highway==="construction"||t.construction||t.road_works==="yes"||t.traffic_calming==="construction")return {type:"Construction",label:name||"Road construction",icon:"🚧"};
+ if(t.highway==="motorway_junction"||t.junction==="motorway_junction"||t["motorway_junction"])return {type:"Highway exit",label:name||("Exit "+(t.ref||"")),icon:"↗️"};
+ if(t.restriction==="no_u_turn"||t.restriction==="no_u_turn:conditional"||t["restriction:motorcar"]==="no_u_turn"||t["restriction:bus"]==="no_u_turn")return {type:"No U-turn restriction",label:name||"No U-turn",icon:"↩️"};
+ if(t.hazard||t.road_hazard||t.highway==="road_works"||t.traffic_calming==="bump"||t.traffic_calming==="hump"||t.traffic_calming==="table"||t.traffic_calming==="cushion")return {type:"Road hazard",label:name||String(t.hazard||t.road_hazard||"Road hazard").replace(/_/g," "),icon:"⚠️"};
+ if(t.traffic_calming)return {type:"Speed bump",label:name||"Traffic calming",icon:"⚠️"};
  if(t.amenity==="fuel")return {type:"Gas station",label:name||"Gas station",icon:"⛽"};
  if(t.amenity==="bank")return {type:"Bank",label:name||"Bank",icon:"🏦"};
  if(t.amenity==="fast_food"||/mcdonald/i.test(name))return {type:"Fast food",label:name||"Fast-food restaurant",icon:"🍔"};
@@ -94,7 +99,7 @@ async function scanUpcoming(force=false){
  if(!force&&lastUpcomingPosition&&distanceMeters(current,lastUpcomingPosition)<100)return;
  lastUpcomingScan=now;lastUpcomingPosition={lat:current.lat,lon:current.lon};
  $("upcomingStatus").textContent="Checking mapped places and road features ahead…";
- const q='[out:json][timeout:20];(nwr(around:2200,'+current.lat+','+current.lon+')["amenity"~"^(fuel|bank|fast_food)$"];nwr(around:2200,'+current.lat+','+current.lon+')["traffic_calming"~"^(bump|hump|table|cushion)$"];nwr(around:2200,'+current.lat+','+current.lon+')["enforcement"="maxspeed"];nwr(around:2200,'+current.lat+','+current.lon+')["highway"="speed_camera"];nwr(around:2200,'+current.lat+','+current.lon+')["name"~"McDonald",i];);out center tags;';
+ const q='[out:json][timeout:25];(nwr(around:3000,'+current.lat+','+current.lon+')["amenity"~"^(fuel|bank|fast_food)$"];nwr(around:3000,'+current.lat+','+current.lon+')["traffic_calming"];nwr(around:3000,'+current.lat+','+current.lon+')["highway"~"^(stop|construction|road_works|motorway_junction|speed_camera)$"];nwr(around:3000,'+current.lat+','+current.lon+')["construction"];nwr(around:3000,'+current.lat+','+current.lon+')["road_works"];nwr(around:3000,'+current.lat+','+current.lon+')["hazard"];nwr(around:3000,'+current.lat+','+current.lon+')["road_hazard"];nwr(around:3000,'+current.lat+','+current.lon+')["enforcement"="maxspeed"];nwr(around:3000,'+current.lat+','+current.lon+')["junction"="motorway_junction"];nwr(around:3000,'+current.lat+','+current.lon+')["restriction"~"no_u_turn"];nwr(around:3000,'+current.lat+','+current.lon+')["name"~"McDonald",i];);out center tags;';
  try{
   const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:q});
   if(!response.ok)throw Error("Map data service returned "+response.status);
@@ -118,7 +123,7 @@ async function scanUpcoming(force=false){
    announcedUpcoming.set(key,now);
    const msg=item.type+" ahead, about "+(stage==="500ft"?"500 feet":"1 mile")+" away. "+item.label+".";
    showAlert("Coming up: "+item.type,msg,"neutral");
-   if($("upcomingVoiceToggle")?.checked)speak(msg);
+   speak(msg);
    addEvent("Upcoming road/place alert",{summary:msg});
    break;
   }
@@ -264,4 +269,4 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>scanUpcoming(false),15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();startGPS();setInterval(()=>scanUpcoming(false),15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

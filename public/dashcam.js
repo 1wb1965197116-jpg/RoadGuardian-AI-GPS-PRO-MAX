@@ -8,22 +8,22 @@ function log(type,summary){if(typeof window.addEvent==="function")window.addEven
 async function arm(){
  if(!navigator.mediaDevices?.getUserMedia){status("Camera access is unavailable in this browser. Open RoadGuardian in Safari over HTTPS.");return;}
  if(!window.MediaRecorder){status("This browser does not support video recording.");return;}
- $("dashcamStart").disabled=true;
  try{
   state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
   $("dashcamPreview").srcObject=state.stream;
   state.armed=true;
-  $("dashcamStop").disabled=false;
   $("dashcamLiveBadge").textContent="CAMERA READY";
   $("dashcamLiveBadge").classList.remove("recording");
   status("Camera is armed. Recording will begin automatically when GPS activates Driving Mode at 5 MPH or faster. Keep Safari open and the phone securely mounted.");
   log("Dashcam armed","Rear camera ready for automatic recording");
-  if($("dashcamAiConsent").checked&&!token())$("dashcamAnalysis").textContent="AI vision needs the RoadGuardian access token entered in the AI Connection Hub.";
+  if(!token())$("dashcamAnalysis").textContent="AI vision needs the RoadGuardian access token entered in the AI Connection Hub.";
   if(window.__roadguardianDrivingMode===true)beginRecording();
+  return true;
  }catch(e){
   status("Could not enable camera: "+e.message+". Check Safari camera permission in iPhone Settings.");
   if(state.stream)state.stream.getTracks().forEach(t=>t.stop());
-  state.stream=null;$("dashcamStart").disabled=false;
+  state.stream=null;
+  return false;
  }
 }
 function beginRecording(){
@@ -40,10 +40,8 @@ function beginRecording(){
   $("dashcamLiveBadge").classList.add("recording");
   status("Driving Mode is active. Recording the road ahead locally on this device.");
   log("Dashcam recording started","Automatic recording triggered by GPS Driving Mode");
-  if($("dashcamAiConsent").checked){
-   if(!token()){$("dashcamAnalysis").textContent="AI vision paused: enter the access token in AI Connection Hub."; }
-   else{analyzeFrame();state.timer=setInterval(analyzeFrame,8000);}
-  }
+  if(!token()){$("dashcamAnalysis").textContent="AI vision paused: enter the access token in AI Connection Hub."; }
+  else{analyzeFrame();state.timer=setInterval(analyzeFrame,8000);}
  }catch(e){status("Automatic recording could not start: "+e.message);}
 }
 function endRecording(){
@@ -56,7 +54,7 @@ function endRecording(){
  }else if(state.armed){$("dashcamLiveBadge").textContent="CAMERA READY";}
 }
 async function analyzeFrame(){
- if(state.analysisBusy||!state.stream||!state.recorder||state.recorder.state!=="recording"||!$("dashcamAiConsent").checked||!token())return;
+ if(state.analysisBusy||!state.stream||!state.recorder||state.recorder.state!=="recording"||!token())return;
  const video=$("dashcamPreview");if(video.readyState<2||!video.videoWidth)return;
  state.analysisBusy=true;
  try{
@@ -88,14 +86,25 @@ function disarm(){
  endRecording();state.armed=false;
  if(state.stream){state.stream.getTracks().forEach(t=>t.stop());state.stream=null;}
  $("dashcamPreview").srcObject=null;$("dashcamLiveBadge").textContent="CAMERA OFF";$("dashcamLiveBadge").classList.remove("recording");
- $("dashcamStart").disabled=false;$("dashcamStop").disabled=true;
- status("Camera disabled. Any active driving segment is being saved.");
+ status("RoadGuardian AI is off. Camera disabled; any active driving segment is being saved.");
 }
 window.addEventListener("roadguardian:driving-mode",e=>{
  window.__roadguardianDrivingMode=!!e.detail?.active;
  if(window.__roadguardianDrivingMode)beginRecording();else endRecording();
 });
-$("dashcamStart")?.addEventListener("click",arm);
-$("dashcamStop")?.addEventListener("click",disarm);
+window.RoadGuardianDashcam={activateFromAI:async()=>{if(state.armed)return true;return await arm();},deactivateFromAI:()=>disarm(),isArmed:()=>state.armed};
+const master=$("aiMasterToggle");
+master?.addEventListener("click",async()=>{
+ if(master.getAttribute("aria-pressed")==="true"){
+  disarm();master.setAttribute("aria-pressed","false");master.textContent="Turn RoadGuardian AI ON";master.classList.remove("active");return;
+ }
+ master.disabled=true;status("Turning on RoadGuardian AI and requesting camera permission…");
+ try{
+  const ok=await arm();if(!ok)return;
+  master.setAttribute("aria-pressed","true");master.textContent="Turn RoadGuardian AI OFF";master.classList.add("active");
+  $("locateBtn")?.click();
+  status("RoadGuardian AI is ON. GPS, mapped road alerts and dashcam are armed together. Recording starts at 5 MPH. Keep Safari open.");
+ }finally{master.disabled=false;}
+});
 window.addEventListener("pagehide",()=>{if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());});
 })();

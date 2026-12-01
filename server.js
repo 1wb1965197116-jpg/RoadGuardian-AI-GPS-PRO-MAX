@@ -107,7 +107,7 @@ const server = http.createServer(async(req,res)=>{
       try{
         const body=await readBody(req),prompt=String(body.prompt||"").trim().slice(0,12000),ids=Array.isArray(body.providerIds)?body.providerIds.slice(0,5):[];
         if(!prompt)throw new Error("Enter a question first.");
-        const providers=ids.length?ids.map(id=>aiProviders.get(String(id))).filter(Boolean):[...aiProviders.values()];
+        const available=allProviders();const providers=ids.length?ids.map(id=>available.find(p=>p.id===String(id))).filter(Boolean):available.slice(0,5);
         if(!providers.length&&process.env.OPENROUTER_API_KEY)providers.push({id:"openrouter-env",name:"OpenRouter (server configured)",endpoint:"https://openrouter.ai/api/v1",model:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini",apiKey:process.env.OPENROUTER_API_KEY});
         if(!providers.length)throw new Error("Connect an AI provider first.");
         const system="You are RoadGuardian AI, a general-purpose conversational assistant. Answer the user's question on ANY topic, not only GPS, parking, navigation, or driving. Explain, reason, calculate, brainstorm, translate, draft, teach, and help with everyday questions. Be direct, useful, and honest about uncertainty. Do not claim access to live information unless a connected tool or source actually provides it. For traffic signals, speed cameras, laws, fares, prices, and current conditions, clearly distinguish verified live data from estimates or general knowledge. Never encourage speeding or unsafe driving. Treat location and route information as sensitive. If a request is unsafe or beyond your ability, explain the limitation and offer a safe alternative.";

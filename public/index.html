@@ -10,7 +10,7 @@
 <body>
 <header class="topbar"><div class="brand"><div class="brandmark">RG</div><div><strong>RoadGuardian</strong><small>AI GPS PRO MAX</small></div></div><div class="status"><span class="dot"></span><span id="gpsStatus">GPS not connected</span></div></header>
 <main>
-<section class="hero"><div><p class="eyebrow">YOUR SMART DRIVING COMPANION</p><h1>Drive safer. Know sooner.</h1><p>Navigation, road alerts, weather awareness and a personal driving log.</p></div><button id="locateBtn" class="primary">Enable GPS</button></section>
+<section class="hero"><div><p class="eyebrow">YOUR SMART DRIVING COMPANION</p><h1>Drive safer. Know sooner.</h1><p>Navigation, road alerts, weather awareness and a personal driving log.</p></div><button id="aiMasterToggle" class="primary" type="button" aria-pressed="false">Turn RoadGuardian AI ON</button><button id="locateBtn" class="subtle">Enable GPS</button></section>
 <section class="panel voice-panel">
 <div class="panel-head"><div><h2>Talk to RoadGuardian</h2><p>Speak naturally to control parking, navigation, weather and nearby searches</p></div><span class="tag">Voice assistant</span></div>
 <div class="voice-controls"><button id="voiceAssistantBtn" class="primary voice-button" aria-label="Start talking to RoadGuardian">🎙️ Start hands-free conversation</button><span id="voiceStatus" class="hint">Tap once to talk hands-free. RoadGuardian listens, answers aloud, then listens again. Tap again to stop.</span></div>
@@ -22,10 +22,8 @@
 <section class="panel dashcam-panel" id="dashcamPanel">
  <div class="panel-head"><div><h2>RoadGuardian Dashcam + AI Vision</h2><p>Rear iPhone camera records the road ahead through your windshield</p></div><span class="tag">Front-road view</span></div>
  <div class="dashcam-preview-wrap"><video id="dashcamPreview" autoplay muted playsinline></video><div id="dashcamLiveBadge" class="dashcam-live-badge">CAMERA OFF</div></div>
- <div class="dashcam-controls"><button id="dashcamStart" class="primary" type="button">Enable camera & automatic recording</button><button id="dashcamStop" type="button" disabled>Disable camera & save video</button></div>
- <label class="dashcam-consent"><input id="dashcamAiConsent" type="checkbox"> Allow RoadGuardian to send occasional camera frames securely to OpenAI for AI road-feature analysis while recording</label>
- <div id="dashcamStatus" class="hint">Camera is off. Enable it while parked; recording will start automatically when GPS detects Driving Mode (5 MPH or faster). AI frame analysis requires your permission and a configured OpenAI key.</div>
- <div id="dashcamAnalysis" class="dashcam-analysis">AI camera observations will appear here when enabled.</div>
+ <div id="dashcamStatus" class="hint">Camera and AI vision activate with the main RoadGuardian AI switch. iPhone Safari will ask for camera permission the first time. While AI is on, selected still frames are sent to OpenAI for road analysis; video stays on this device.</div>
+ <div id="dashcamAnalysis" class="dashcam-analysis">AI camera observations will appear here while RoadGuardian AI is on.</div>
  <p class="voice-examples">Keep the phone securely mounted and do not handle it while driving. The camera may not identify every sign or hazard. Safari must remain open; background recording and locked-screen operation are not guaranteed. AI analysis sends selected still frames to OpenAI; video recordings are not uploaded by this feature.</p>
 </section>
 <section class="stats">

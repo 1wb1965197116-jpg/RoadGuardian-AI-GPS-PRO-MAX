@@ -96,14 +96,14 @@ window.RoadGuardianDashcam={activateFromAI:async()=>{if(state.armed)return true;
 const master=$("aiMasterToggle");
 master?.addEventListener("click",async()=>{
  if(master.getAttribute("aria-pressed")==="true"){
-  disarm();master.setAttribute("aria-pressed","false");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI ON";master.classList.remove("active");return;
+  disarm();window.RoadGuardianCore?.deactivate();master.setAttribute("aria-pressed","false");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI ON";master.classList.remove("active");status("SYSTEMS OFF · GPS, voice listening and camera monitoring stopped.");return;
  }
  master.disabled=true;status("TURNING ON: requesting camera permission and starting all connected systems…");
  try{
   const ok=await arm();if(!ok)return;
   master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
-  $("locateBtn")?.click();
-  status("RoadGuardian AI is ON. GPS, mapped road alerts and dashcam are armed together. Recording starts at 5 MPH. Keep Safari open.");
+  window.RoadGuardianCore?.activate();
+  status(token()?"ALL SYSTEMS ON · GPS, road scanning, voice assistant, dashcam and AI vision are active where supported.":"SYSTEMS ON · GPS, road scanning, voice assistant and dashcam are active. Enter the access token in AI Hub for AI camera analysis.");
  }finally{master.disabled=false;}
 });
 window.addEventListener("pagehide",()=>{if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());});

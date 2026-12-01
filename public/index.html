@@ -15,7 +15,7 @@
 <div class="panel-head"><div><h2>Talk to RoadGuardian</h2><p>Speak naturally to control parking, navigation, weather and nearby searches</p></div><span class="tag">Voice assistant</span></div>
 <div class="voice-controls"><button id="voiceAssistantBtn" class="primary voice-button" aria-label="Start talking to RoadGuardian">🎙️ Tap to talk</button><span id="voiceStatus" class="hint">Voice is ready. Tap the microphone and speak a command.</span></div>
 <div id="voiceTranscript" class="voice-transcript">You: —</div><div id="voiceReply" class="voice-reply">RoadGuardian: Hi. What would you like me to do?</div>
-<div class="general-ai-ask"><label for="generalAiQuestion">Ask RoadGuardian anything</label><textarea id="generalAiQuestion" rows="3" placeholder="Ask any question — not just driving or parking. Example: explain something, calculate a cost, plan a trip, translate text, or help me write a letter."></textarea><button id="generalAiAskBtn" class="primary" type="button">Ask AI</button><div id="generalAiAnswer" class="answer" aria-live="polite">Connect an AI provider in the AI Hub and enter your RoadGuardian access token to enable open-ended AI answers.</div></div>
+<div class="general-ai-ask"><label for="generalAiQuestion">Ask RoadGuardian anything</label><textarea id="generalAiQuestion" rows="3" placeholder="Ask any question — not just driving or parking. Example: explain something, calculate a cost, plan a trip, translate text, or help me write a letter."></textarea><button id="generalAiAskBtn" class="primary" type="button">Ask AI</button><div id="generalAiAnswer" class="answer" aria-live="polite">Enter your RoadGuardian access token. OpenAI will answer once its server-side API key is configured in Render.</div></div>
 <p class="voice-examples">Try: “Remember I parked at Bally’s, Level 2, Section B.” · “Take me back to my car.” · “Find gas stations.” · “What’s the weather?” · “Navigate to Atlantic City.”</p>
 </section>
 <section class="stats">
@@ -48,20 +48,20 @@
 </div>
 <div class="panel"><div class="panel-head"><div><h2>AI ticket & statute assistant</h2><p>Ask about a ticket, statute, points or possible costs</p></div><span class="tag">Research preview</span></div><textarea id="ticketQuestion" rows="3" placeholder="Example: What does NJSA 39:4-98 mean and what is the fine for 10 MPH over?"></textarea><button id="askTicketBtn" class="wide">Ask RoadGuardian AI</button><div id="ticketAnswer" class="answer">Answers in this preview use cautious guidance and official-source lookup links. A verified legal-cost database and AI provider connection are not yet configured.</div></div>
 </section>
-<section class="panel ai-hub" id="aiHub"><div class="panel-head"><div><h2>External AI & Multi-AI Collaboration Hub</h2><p>Connect AI aggregators, model gateways and individual OpenAI-compatible APIs</p></div><span class="tag">Secure server proxy</span></div>
+<section class="panel ai-hub" id="aiHub"><div class="panel-head"><div><h2>AI Connection Hub</h2><p>OpenAI is the primary assistant. Additional AI providers will be added after OpenAI is tested.</p></div><span class="tag">Secure server proxy</span></div>
 <div class="ai-grid">\n<label class="ai-field">RoadGuardian access token<input id="aiAdminToken" type="password" autocomplete="off" placeholder="Set ROADGUARDIAN_ADMIN_TOKEN in Render first"></label>
-<label class="ai-field">AI website / documentation URL<input id="aiWebsiteUrl" type="url" placeholder="https://openrouter.ai/"></label>
+<label class="ai-field">AI website / documentation URL<input id="aiWebsiteUrl" type="url" placeholder="https://platform.openai.com/docs"></label>
 <div class="ai-field"><span>Website inspection</span><button id="aiInspectBtn" type="button">Inspect website / API docs</button></div>
-<label class="ai-field">Provider name<input id="aiProviderName" value="OpenRouter" placeholder="OpenRouter, LiteLLM, custom gateway"></label>
-<label class="ai-field">API endpoint (HTTPS)<input id="aiEndpoint" type="url" value="https://openrouter.ai/api/v1" placeholder="https://openrouter.ai/api/v1"></label>
-<label class="ai-field">Model ID<input id="aiModel" value="openai/gpt-4o-mini" placeholder="e.g. openai/gpt-4o-mini"></label>
+<label class="ai-field">Provider name<input id="aiProviderName" value="OpenAI" placeholder="OpenAI"></label>
+<label class="ai-field">API endpoint (HTTPS)<input id="aiEndpoint" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></label>
+<label class="ai-field">Model ID<input id="aiModel" value="gpt-4o-mini" placeholder="gpt-4o-mini"></label>
 <label class="ai-field">API key<input id="aiApiKey" type="password" autocomplete="off" placeholder="Provider API key (not saved in browser)"></label>
 </div>
 <div class="ai-row" style="margin-top:10px"><button id="aiConnectBtn" class="primary" type="button">Test & connect AI</button><button id="aiRefreshBtn" type="button">Refresh connections</button></div>
-<div id="openRouterEnvStatus" class="ai-status">Checking server-side OpenRouter configuration…</div>
+<div id="openRouterEnvStatus" class="ai-status">Checking server-side OpenAI configuration…</div>
 <div id="aiInspectResult" class="ai-output" style="margin-top:10px">Paste an AI aggregator website or official API documentation URL to inspect its public page. Website inspection does not automatically grant API access or download executable code.</div>
 <h3 style="margin:18px 0 8px">Connected AI providers</h3><div id="aiProviderList" class="results">Loading providers…</div>
-<div class="divider"></div><h3>Collaborate across multiple AIs</h3><p class="hint">OpenAI is the primary assistant. Add OpenRouter optionally, then select one or more providers to compare independent answers.</p>
+<div class="divider"></div><h3>Multi-AI collaboration (coming after primary test)</h3><p class="hint">First verify that OpenAI answers correctly. Then we can add OpenRouter and other providers without disturbing the working primary connection.</p>
 <label class="ai-field">Select connected AI providers<select id="aiProviderSelect" multiple size="4"></select></label>
 <label class="ai-field" style="margin-top:10px">Ask the AI team<textarea id="aiCollabPrompt" rows="3" placeholder="Example: Compare the safest route options and estimate fuel costs. Clearly identify what data is not live or verified."></textarea></label>
 <button id="aiAskBtn" type="button" class="wide primary">Ask selected AIs together</button>

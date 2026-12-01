@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/app.js && node --check public/ai-hub.js"
+    "check": "node --check server.js && node --check public/app.js && node --check public/dashcam.js && node --check public/ai-hub.js"
   },
   "engines": {
     "node": ">=20"

@@ -125,7 +125,6 @@ async function scanUpcoming(force=false){
    showAlert("Coming up: "+item.type,msg,"neutral");
    speak(msg);
    addEvent("Upcoming road/place alert",{summary:msg});
-   break;
   }
  }catch(e){$("upcomingStatus").textContent="Upcoming scan unavailable: "+e.message+" Try again in a moment.";}
 }

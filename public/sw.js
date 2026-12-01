@@ -1,1 +1,17 @@
-const CACHE="roadguardian-shell-v2";const FILES=["/","/styles.css","/app.js","/dashcam.js","/manifest.webmanifest"];self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy));return r;}).catch(()=>caches.match("/"))));});
+const CACHE="roadguardian-shell-v3";
+const FILES=["/","/styles.css","/app.js","/dashcam.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest"];
+self.addEventListener("install",event=>{
+ event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();})());
+});
+self.addEventListener("activate",event=>{
+ event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("roadguardian-shell-")&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());
+});
+self.addEventListener("fetch",event=>{
+ if(event.request.method!=="GET"||new URL(event.request.url).origin!==location.origin)return;
+ const requestURL=new URL(event.request.url);
+ if(event.request.mode==="navigate"||requestURL.pathname==="/"){
+  event.respondWith((async()=>{try{const fresh=await fetch(event.request,{cache:"no-store"});const cache=await caches.open(CACHE);cache.put("/",fresh.clone());return fresh;}catch(error){return (await caches.match("/"))||Response.error();}})());
+  return;
+ }
+ event.respondWith((async()=>{try{const fresh=await fetch(event.request,{cache:"no-cache"});if(fresh.ok){const cache=await caches.open(CACHE);cache.put(event.request,fresh.clone());}return fresh;}catch(error){return (await caches.match(event.request))||Response.error();}})());
+});

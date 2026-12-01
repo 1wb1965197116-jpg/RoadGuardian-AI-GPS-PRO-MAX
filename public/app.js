@@ -8,6 +8,7 @@ function persistTripPoint(kind,position=current){
  if(kind==="start"){
   if(tripActive)return tripActive;
   tripActive={id:Date.now(),start:point,end:null};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
   return tripActive;
@@ -17,8 +18,11 @@ function persistTripPoint(kind,position=current){
   tripActive.end=point;const completed=tripActive;tripActive=null;
   localStorage.removeItem("rg_trip_active");
   localStorage.setItem("rg_last_trip",JSON.stringify(completed));
+  const history=JSON.parse(localStorage.getItem("rg_trips")||"[]");
+  history.unshift(completed);localStorage.setItem("rg_trips",JSON.stringify(history.slice(0,200)));
+  addPin("Trip end",position);
   addEvent("Trip GPS end saved",{summary:"Ending GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
-  addEvent("Trip ended",{summary:"GPS ending location recorded; start and end saved on this device"},position);
+  addEvent("Trip ended",{summary:"Trip start and end GPS locations saved on this device"},position);
   return completed;
  }
 }
@@ -93,6 +97,7 @@ function updatePosition(pos){
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
+  if(window.__roadguardianMasterOn&&!previous){scanUpcoming(true);getWeather();}
   renderHeading();refreshRoadName();
   if(pendingDestination){const target=pendingDestination;pendingDestination=null;drawRouteTo(target);}
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
@@ -335,4 +340,4 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();startGPS();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));

@@ -230,7 +230,7 @@ async function askRoadGuardianAI(question,voice=false){
 
 function handleVoiceCommand(raw){
  const q=raw.toLowerCase().trim();if(!q)return;
- const dropPin=q.match(/^(?:hey\\s+roadguardian[, ]*)?(?:drop|place|mark|save)\\s+(?:a\\s+)?pin(?:\\s+(?:here|at\\s+this\\s+location))?(?:\\s+(?:called|named|as)\\s+(.+))?$/i);
+ const dropPin=q.match(/^(?:hey\s+roadguardian[, ]*)?(?:drop|place|mark|save)\s+(?:a\s+)?pin(?:\s+(?:here|at\s+this\s+location))?(?:\s+(?:called|named|as)\s+(.+))?$/i);
  if(dropPin||/^(?:pin|drop a pin|mark this spot|mark here)$/.test(q)){
   if(!current){startGPS();voiceReply("Getting your GPS location. Once it appears, ask me to drop the pin again.");return;}
   const label=(dropPin?.[1]||"Dropped pin").replace(/[.!?]+$/,"").trim()||"Dropped pin";

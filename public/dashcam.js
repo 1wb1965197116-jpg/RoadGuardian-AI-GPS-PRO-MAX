@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const state={stream:null,recorder:null,chunks:[],timer:null,analysisBusy:false,lastAlert:"",startedAt:0,armed:false};
-const status=message=>{const el=$("dashcamStatus");if(el)el.textContent=message;};
+const status=message=>{const el=$("dashcamStatus");if(el)el.textContent=message;const masterStatus=$("masterControlStatus");if(masterStatus&&message){masterStatus.textContent=message;}};
 const token=()=>sessionStorage.getItem("rg_ai_admin_token")||"";
 function log(type,summary){if(typeof window.addEvent==="function")window.addEvent(type,{summary});}
 async function arm(){
@@ -96,12 +96,12 @@ window.RoadGuardianDashcam={activateFromAI:async()=>{if(state.armed)return true;
 const master=$("aiMasterToggle");
 master?.addEventListener("click",async()=>{
  if(master.getAttribute("aria-pressed")==="true"){
-  disarm();master.setAttribute("aria-pressed","false");master.textContent="Turn RoadGuardian AI ON";master.classList.remove("active");return;
+  disarm();master.setAttribute("aria-pressed","false");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI ON";master.classList.remove("active");return;
  }
- master.disabled=true;status("Turning on RoadGuardian AI and requesting camera permission…");
+ master.disabled=true;status("TURNING ON: requesting camera permission and starting all connected systems…");
  try{
   const ok=await arm();if(!ok)return;
-  master.setAttribute("aria-pressed","true");master.textContent="Turn RoadGuardian AI OFF";master.classList.add("active");
+  master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
   $("locateBtn")?.click();
   status("RoadGuardian AI is ON. GPS, mapped road alerts and dashcam are armed together. Recording starts at 5 MPH. Keep Safari open.");
  }finally{master.disabled=false;}

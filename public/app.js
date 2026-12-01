@@ -172,7 +172,7 @@ function handleVoiceCommand(raw){
    if(/^(where|my car|where i parked)$/i.test(note))note="";
    saveParking(note);voiceReply("I've saved your current parking location"+(note?" with the details "+note:"")+". Ask me to take you back to your car whenever you need.");return;
  }
- if(/where am i|what is my current location|what street am i on|what town am i in/.test(q)){tellWhereAmI();return;}
+ if(/where am i|what(?:\s+is|\x27s) my location|what is my current location|what street am i on|what town am i in|where am i located/.test(q)){tellWhereAmI();return;}
  const savePlace=q.match(/(?:save|remember|mark)\s+(?:this\s+)?(?:place|location)(?:\s+as)?\s+(.+)$/i)||q.match(/save\s+my\s+location\s+as\s+(.+)$/i);
  if(savePlace){const m=raw.match(/(?:as)\s+(.+)$/i);saveNamedLocation((m?.[1]||savePlace[1]).replace(/[.!?]+$/,""));return;}
  if(/show (?:my )?(?:saved )?locations|list (?:my )?saved places/.test(q)){voiceReply(savedLocations.length?"You have "+savedLocations.length+" saved locations. They are listed in Location Memory.":"You have no named locations saved yet.");$("locationMemoryStatus").scrollIntoView({behavior:"smooth",block:"center"});return;}

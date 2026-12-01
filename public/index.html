@@ -18,6 +18,16 @@
 <div class="general-ai-ask"><label for="generalAiQuestion">Ask RoadGuardian anything</label><textarea id="generalAiQuestion" rows="3" placeholder="Ask any question — not just driving or parking. Example: explain something, calculate a cost, plan a trip, translate text, or help me write a letter."></textarea><button id="generalAiAskBtn" class="primary" type="button">Ask AI</button><div id="generalAiAnswer" class="answer" aria-live="polite">Enter your RoadGuardian access token. OpenAI will answer once its server-side API key is configured in Render.</div></div>
 <p class="voice-examples">Try: “Remember I parked at Bally’s, Level 2, Section B.” · “Take me back to my car.” · “Find gas stations.” · “What’s the weather?” · “Navigate to Atlantic City.”</p>
 </section>
+
+<section class="panel dashcam-panel" id="dashcamPanel">
+ <div class="panel-head"><div><h2>RoadGuardian Dashcam + AI Vision</h2><p>Rear iPhone camera records the road ahead through your windshield</p></div><span class="tag">Front-road view</span></div>
+ <div class="dashcam-preview-wrap"><video id="dashcamPreview" autoplay muted playsinline></video><div id="dashcamLiveBadge" class="dashcam-live-badge">CAMERA OFF</div></div>
+ <div class="dashcam-controls"><button id="dashcamStart" class="primary" type="button">Start camera & recording</button><button id="dashcamStop" type="button" disabled>Stop & save video</button></div>
+ <label class="dashcam-consent"><input id="dashcamAiConsent" type="checkbox"> Allow RoadGuardian to send occasional camera frames securely to OpenAI for AI road-feature analysis while recording</label>
+ <div id="dashcamStatus" class="hint">Camera is off. Recording stays on this device until you save the video. AI frame analysis requires your permission and a configured OpenAI key.</div>
+ <div id="dashcamAnalysis" class="dashcam-analysis">AI camera observations will appear here when enabled.</div>
+ <p class="voice-examples">Keep the phone securely mounted and do not handle it while driving. The camera may not identify every sign or hazard. Safari must remain open; background recording and locked-screen operation are not guaranteed. AI analysis sends selected still frames to OpenAI; video recordings are not uploaded by this feature.</p>
+</section>
 <section class="stats">
 <div class="stat"><span>Current speed</span><strong id="speed">--</strong><small>GPS estimate</small></div>
 <div class="stat"><span>Speed limit</span><strong><input id="limitInput" type="number" min="5" max="120" value="35" aria-label="Posted speed limit"> <em>MPH</em></strong><small>Set from posted sign</small></div>
@@ -72,5 +82,5 @@
 <section class="disclaimer"><strong>Preview limitations:</strong> This first build is a working foundation, not a certified navigation or legal product. Posted speed limits, signs, cameras, toll prices, traffic signals and ticket penalties are not automatically verified in this version. GPS speed can be inaccurate. Do not interact with the screen while driving; set up your trip while parked. Live family tracking, crash detection, dashcam recording, AI legal advice and real-time traffic require additional secure services and integrations.</section>
 </main>
 <nav class="bottom-nav"><a href="#map">Navigate</a><a href="#nearbyResults">Explore</a><a href="#eventLog">Driving log</a><a href="#ticketQuestion">Ticket AI</a></nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js"></script><script src="/ai-hub.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js"></script><script src="/dashcam.js"></script><script src="/ai-hub.js"></script>
 </body></html>

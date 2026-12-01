@@ -8,7 +8,7 @@ const crypto = require("node:crypto");
 const root = path.join(__dirname, "public");
 const types = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json"};
 const aiProviders = new Map();
-const MAX_BODY = 64 * 1024;
+const MAX_BODY = 2 * 1024 * 1024;
 const MAX_RESPONSE = 1024 * 1024;
 
 function send(res,status,data){
@@ -87,6 +87,24 @@ async function callProvider(provider,prompt,system){
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
+
+  if(req.method==="POST"&&url.pathname==="/api/vision/analyze"){
+    if(!requireAdmin(req,res))return;
+    try{
+      const body=await readBody(req),image=String(body.image||"");
+      if(!/^data:image\\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(image))throw new Error("A valid JPEG, WebP or PNG frame is required.");
+      if(image.length>1200000)throw new Error("Camera frame is too large. Reduce image quality and try again.");
+      if(!process.env.OPENAI_API_KEY)throw new Error("OpenAI vision is not configured. Add OPENAI_API_KEY in Render environment variables.");
+      const model=process.env.ROADGUARDIAN_VISION_MODEL||process.env.OPENAI_MODEL||"gpt-4o-mini";
+      const prompt="You are RoadGuardian's cautious forward-road camera observer. Analyze ONLY what is visibly clear in this single image. Identify immediate or upcoming road-safety features visible ahead such as stop signs, traffic signals, speed-limit signs, speed bumps, potholes, debris, pedestrians, cyclists, animals, lane closures, construction, emergency vehicles, and collision hazards. Never infer a posted speed limit from road type. Never claim a sign or hazard exists if uncertain. Return concise JSON only with keys: observation (one short sentence), hazard (true or false), alert (short spoken warning or empty string), confidence (low, medium, high). Set hazard true only for a clearly visible, relevant hazard or control that merits driver attention. If image is blurry, obstructed, or shows no clear hazard, say so and set hazard false. This is supplemental assistance, not a substitute for watching the road.";
+      const {response,text}=await safeFetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+process.env.OPENAI_API_KEY},body:JSON.stringify({model,messages:[{role:"user",content:[{type:"text",text:prompt},{type:"image_url",image_url:{url:image,detail:"low"}}]}],temperature:0.1,max_tokens:180})});
+      let data;try{data=JSON.parse(text);}catch{throw new Error("OpenAI vision returned an unreadable response.");}
+      if(!response.ok)throw new Error(data.error?.message||("Vision provider HTTP "+response.status));
+      const raw=data.choices?.[0]?.message?.content||"";
+      let result;try{result=JSON.parse(raw.replace(/^\`\`\`(?:json)?/i,"").replace(/\`\`\`$/,"").trim());}catch{result={observation:String(raw).slice(0,350),hazard:false,alert:"",confidence:"low"};}
+      return send(res,200,{ok:true,observation:String(result.observation||"No clear road feature identified.").slice(0,350),hazard:result.hazard===true,alert:String(result.alert||"").slice(0,180),confidence:["low","medium","high"].includes(result.confidence)?result.confidence:"low"});
+    }catch(e){return send(res,400,{ok:false,error:e.message||"Camera analysis failed."});}
+  }
   if(url.pathname.startsWith("/api/ai/")){
     if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini"});}
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res))return;

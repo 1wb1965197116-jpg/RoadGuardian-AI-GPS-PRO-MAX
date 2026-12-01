@@ -1,7 +1,42 @@
-const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",pendingDestination=null,activeDestination=null,savedLocations=JSON.parse(localStorage.getItem("rg_saved_locations")||"[]"),events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0,handsFreeMode=false,voiceSpeaking=false,voiceRestartTimer=null,drivingModeActive=false,drivingIdleSince=0,lastAutoWeather=0;
+const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",pendingDestination=null,activeDestination=null,savedLocations=JSON.parse(localStorage.getItem("rg_saved_locations")||"[]"),events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0,handsFreeMode=false,voiceSpeaking=false,voiceRestartTimer=null,drivingModeActive=false,drivingIdleSince=0,lastAutoWeather=0,tripActive=JSON.parse(localStorage.getItem("rg_trip_active")||"null"),savedPins=JSON.parse(localStorage.getItem("rg_saved_pins")||"[]"),pinMarkers=[];
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){voiceSpeaking=true;if(voiceRecognition&&voiceListening){try{voiceRecognition.stop();}catch(e){}}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text));utterance.onend=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};utterance.onerror=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};speechSynthesis.speak(utterance);}}
-function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
+
+function persistTripPoint(kind,position=current){
+ if(!position)return null;
+ const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
+ if(kind==="start"){
+  if(tripActive)return tripActive;
+  tripActive={id:Date.now(),start:point,end:null};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
+  addEvent("Trip started",{summary:"GPS start location recorded"},position);
+  return tripActive;
+ }
+ if(kind==="end"){
+  if(!tripActive)return null;
+  tripActive.end=point;const completed=tripActive;tripActive=null;
+  localStorage.removeItem("rg_trip_active");
+  localStorage.setItem("rg_last_trip",JSON.stringify(completed));
+  addEvent("Trip GPS end saved",{summary:"Ending GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
+  addEvent("Trip ended",{summary:"GPS ending location recorded; start and end saved on this device"},position);
+  return completed;
+ }
+}
+function addPin(label="Dropped pin",position=current){
+ if(!position){showAlert("GPS needed","Wait for GPS to find your location, then ask me to drop a pin.","warning");return null;}
+ const pin={id:Date.now(),label:String(label||"Dropped pin").trim().slice(0,70),lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
+ savedPins.unshift(pin);localStorage.setItem("rg_saved_pins",JSON.stringify(savedPins));
+ if(map){const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());m.openPopup();pinMarkers.push(m);map.setView([pin.lat,pin.lon],17);}
+ addEvent("GPS pin dropped",{summary:pin.label},position);
+ $("locationMemoryStatus").textContent=pin.label+" saved at "+pin.lat.toFixed(5)+", "+pin.lon.toFixed(5);
+ return pin;
+}
+function renderSavedPins(){
+ if(!map||!window.L)return;
+ pinMarkers.forEach(m=>map.removeLayer(m));pinMarkers=[];
+ savedPins.forEach(pin=>{const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());pinMarkers.push(m);});
+}
+\nfunction saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -54,7 +89,7 @@ function renderHeading(){
 }
 function updatePosition(pos){
   const previous=current;
-  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
+  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};\n  if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   renderHeading();refreshRoadName();
   if(pendingDestination){const target=pendingDestination;pendingDestination=null;drawRouteTo(target);}
@@ -191,7 +226,13 @@ async function askRoadGuardianAI(question,voice=false){
 
 function handleVoiceCommand(raw){
  const q=raw.toLowerCase().trim();if(!q)return;
- const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);
+ const dropPin=q.match(/^(?:hey\\s+roadguardian[, ]*)?(?:drop|place|mark|save)\\s+(?:a\\s+)?pin(?:\\s+(?:here|at\\s+this\\s+location))?(?:\\s+(?:called|named|as)\\s+(.+))?$/i);
+ if(dropPin||/^(?:pin|drop a pin|mark this spot|mark here)$/.test(q)){
+  if(!current){startGPS();voiceReply("Getting your GPS location. Once it appears, ask me to drop the pin again.");return;}
+  const label=(dropPin?.[1]||"Dropped pin").replace(/[.!?]+$/,"").trim()||"Dropped pin";
+  const pin=addPin(label);if(pin)voiceReply("Pin dropped. I saved "+label+" at your current GPS location.");return;
+ }
+  const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);
  if(parkingIntent){
    if(!current){startGPS();voiceReply("I need your current location to save the parking pin. Allow location access, then ask me to remember where you parked again.");return;}
    let note=raw.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked|save\s+(?:my\s+)?parking|mark\s+(?:my\s+)?parking)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();

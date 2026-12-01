@@ -24,3 +24,15 @@
 /* Upcoming places and road-feature awareness */
 .upcoming-panel{border-color:#355c7a}.upcoming-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.upcoming-result{display:grid;gap:4px}.upcoming-result a{color:#78baff;font-size:12px}.upcoming-panel .voice-examples{margin-bottom:0}
 @media(max-width:600px){.upcoming-actions>*{width:100%}}
+
+/* RoadGuardian forward dashcam */
+.dashcam-panel{border-color:#28634f}
+.dashcam-preview-wrap{position:relative;background:#05090f;border:1px solid var(--line);border-radius:13px;overflow:hidden;aspect-ratio:16/9;max-height:430px}
+#dashcamPreview{display:block;width:100%;height:100%;object-fit:cover;background:#05090f}
+.dashcam-live-badge{position:absolute;top:10px;left:10px;background:#263344;color:#dce8f5;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:900;letter-spacing:1px}
+.dashcam-live-badge.recording{background:#a52231;color:#fff}
+.dashcam-controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.dashcam-consent{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;color:var(--muted)}
+.dashcam-consent input{margin-top:2px;flex:0 0 auto}
+.dashcam-analysis{padding:12px;background:#0d1b30;border:1px solid var(--line);border-radius:10px;margin-top:12px;font-size:13px;min-height:44px}
+@media(max-width:600px){.dashcam-controls>*{flex:1}.dashcam-preview-wrap{aspect-ratio:4/3}}

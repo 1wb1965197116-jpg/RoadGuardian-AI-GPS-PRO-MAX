@@ -2,12 +2,24 @@ const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,m
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){voiceSpeaking=true;if(voiceRecognition&&voiceListening){try{voiceRecognition.stop();}catch(e){}}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text));utterance.onend=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};utterance.onerror=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};speechSynthesis.speak(utterance);}}
 
+function recordTripTrack(position=current){
+ if(!window.__roadguardianMasterOn||!tripActive||!position)return;
+ if(!Array.isArray(tripActive.track))tripActive.track=tripActive.start?[tripActive.start]:[];
+ const last=tripActive.track[tripActive.track.length-1];
+ if(last&&tripDistanceMeters(last,position)<8)return;
+ if(tripActive.track.length>=12000)return;
+ const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
+ tripActive.track.push(point);
+ try{localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));}
+ catch(e){tripActive.track.pop();if(!tripTrackStorageWarned){tripTrackStorageWarned=true;showAlert("Trip history storage full","RoadGuardian could not save more GPS path points on this device. Free browser storage before continuing.","warning");}}
+}
+let tripTrackStorageWarned=false;
 function persistTripPoint(kind,position=current){
  if(!position)return null;
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),start:point,end:null};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
@@ -15,6 +27,7 @@ function persistTripPoint(kind,position=current){
  }
  if(kind==="end"){
   if(!tripActive)return null;
+  recordTripTrack(position);
   tripActive.end=point;const completed=tripActive;tripActive=null;
   localStorage.removeItem("rg_trip_active");
   localStorage.setItem("rg_last_trip",JSON.stringify(completed));
@@ -58,7 +71,9 @@ function renderTripReview(){
  if(!all.length){list.innerHTML='<div class="result">No completed trips yet. Turn RoadGuardian AI ON, allow GPS to record a trip, then turn it OFF to save the ending location.</div>';return;}
  list.innerHTML=all.map((t,i)=>{
   const start=t.start||{},end=t.end||{},startDate=start.time?new Date(start.time):null,endDate=end.time?new Date(end.time):null;
-  const distance=end?((tripDistanceMeters(start,end)/1609.344).toFixed(2)+" mi straight-line"): "In progress · ending GPS not saved yet";
+  const path=Array.isArray(t.track)&&t.track.length?t.track:[start,...(end?[end]:[])].filter(Boolean);
+  const traveled=path.slice(1).reduce((sum,p,i)=>sum+tripDistanceMeters(path[i],p),0);
+  const distance=path.length>1?(traveled/1609.344).toFixed(2)+" mi GPS path estimate": "Waiting for more GPS points";
   const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
   const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
   const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
@@ -66,20 +81,23 @@ function renderTripReview(){
  }).join("");
  list.querySelectorAll("[data-trip-review-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripReviewIndex)];if(!trip)return;
-  const points=[trip.start,trip.end].filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
+  const recorded=Array.isArray(trip.track)&&trip.track.length?trip.track:[trip.start,trip.end].filter(Boolean);
+  const points=recorded.filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
   if(!points.length){summary.textContent="This trip does not have valid GPS coordinates to preview.";return;}
   if(!map){summary.textContent="The map is not available right now.";return;}
   if(tripReviewLayer)map.removeLayer(tripReviewLayer);
   const latlngs=points.map(p=>[Number(p.lat),Number(p.lon)]);
   tripReviewLayer=L.layerGroup().addTo(map);
-  L.marker(latlngs[0]).addTo(tripReviewLayer).bindPopup("Trip start · "+(trip.start.time?new Date(trip.start.time).toLocaleString():"Time unavailable"));
+  L.marker([Number(trip.start.lat),Number(trip.start.lon)]).addTo(tripReviewLayer).bindPopup("Trip start · "+(trip.start.time?new Date(trip.start.time).toLocaleString():"Time unavailable"));
+  if(trip.end&&Number.isFinite(Number(trip.end.lat))&&Number.isFinite(Number(trip.end.lon))){
+   L.marker([Number(trip.end.lat),Number(trip.end.lon)]).addTo(tripReviewLayer).bindPopup("Trip end · "+(trip.end.time?new Date(trip.end.time).toLocaleString():"Time unavailable"));
+  }
   if(latlngs.length>1){
-   L.marker(latlngs[1]).addTo(tripReviewLayer).bindPopup("Trip end · "+(trip.end.time?new Date(trip.end.time).toLocaleString():"Time unavailable"));
-   L.polyline(latlngs,{color:"#58a6ff",weight:5,dashArray:"8 7"}).addTo(tripReviewLayer);
+   L.polyline(latlngs,{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);
    map.fitBounds(L.latLngBounds(latlngs),{padding:[35,35],maxZoom:15});
   }else{map.setView(latlngs[0],16);}
   $("tripReviewPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  summary.textContent="Map preview shown for "+(trip._active?"your active trip":"the selected trip")+". The line connects recorded GPS endpoints; it does not reconstruct every road travelled.";
+  summary.textContent="Map preview shown for "+(trip._active?"your active trip":"the selected trip")+". The solid line follows GPS points recorded by this device; gaps may occur if GPS or the browser was unavailable.";
  }));
 }
 
@@ -138,6 +156,7 @@ function updatePosition(pos){
   const previous=current;
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
+  if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   if(window.__roadguardianMasterOn&&!previous){scanUpcoming(true);getWeather();}
   renderHeading();refreshRoadName();

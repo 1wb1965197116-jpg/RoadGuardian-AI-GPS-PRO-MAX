@@ -8,7 +8,7 @@ function recordTripTrack(position=current){
  const last=tripActive.track[tripActive.track.length-1];
  if(last&&tripDistanceMeters(last,position)<8)return;
  if(tripActive.track.length>=12000)return;
- const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
+ const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,speedMph:mph(position.speed),time:new Date().toISOString()};
  tripActive.track.push(point);
  try{localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));}
  catch(e){tripActive.track.pop();if(!tripTrackStorageWarned){tripTrackStorageWarned=true;showAlert("Trip history storage full","RoadGuardian could not save more GPS path points on this device. Free browser storage before continuing.","warning");}}
@@ -74,11 +74,25 @@ function renderTripReview(){
   const path=Array.isArray(t.track)&&t.track.length?t.track:[start,...(end?[end]:[])].filter(Boolean);
   const traveled=path.slice(1).reduce((sum,p,i)=>sum+tripDistanceMeters(path[i],p),0);
   const distance=path.length>1?(traveled/1609.344).toFixed(2)+" mi GPS path estimate": "Waiting for more GPS points";
+  const startMs=startDate&&!Number.isNaN(startDate.getTime())?startDate.getTime():null,endMs=endDate&&!Number.isNaN(endDate.getTime())?endDate.getTime():Date.now();
+  const elapsed=startMs==null?null:Math.max(0,endMs-startMs),duration=elapsed==null?"Unavailable":Math.floor(elapsed/3600000)+"h "+Math.floor(elapsed%3600000/60000)+"m";
+  const speeds=path.map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
+  const moving=speeds.filter(v=>v>=2),avg=moving.length?(moving.reduce((a,b)=>a+b,0)/moving.length).toFixed(1)+" MPH":"Unavailable",max=moving.length?Math.max(...moving).toFixed(0)+" MPH":"Unavailable";
+  let possibleStoppedMs=0;for(let j=1;j<path.length;j++){const gap=new Date(path[j].time||0)-new Date(path[j-1].time||0);if(gap>120000)possibleStoppedMs+=gap;}
+  const stopped=possibleStoppedMs?Math.round(possibleStoppedMs/60000)+" min possible stop/GPS gap":"No long gaps detected";
   const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
   const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
   const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
-  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button></article>';
+  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
  }).join("");
+ list.querySelectorAll("[data-trip-export-index]").forEach(button=>button.addEventListener("click",()=>{
+  const trip=all[Number(button.dataset.tripExportIndex)];if(!trip)return;
+  const path=Array.isArray(trip.track)&&trip.track.length?trip.track:[trip.start,trip.end].filter(Boolean);
+  const rows=[["trip_id","point_number","time","latitude","longitude","accuracy_m","speed_mph"],...path.map((p,n)=>[trip.id||"",n+1,p.time||"",p.lat??"",p.lon??"",p.accuracy??"",p.speedMph??""])];
+  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(10));
+  const blob=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+  a.href=blob;a.download="roadguardian-trip-"+(trip.id||Date.now())+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(blob),1000);
+ }));
  list.querySelectorAll("[data-trip-review-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripReviewIndex)];if(!trip)return;
   const recorded=Array.isArray(trip.track)&&trip.track.length?trip.track:[trip.start,trip.end].filter(Boolean);

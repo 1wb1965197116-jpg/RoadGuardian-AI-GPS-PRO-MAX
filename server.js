@@ -66,14 +66,7 @@ async function validatePublicHttps(raw){
   u.hash="";
   return u;
 }
-async function safeFetch(url,options={}){
-  const response=await fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
-  const length=Number(response.headers.get("content-length")||0);
-  if(length>MAX_RESPONSE)throw new Error("Remote response is too large.");
-  const text=await response.text();
-  if(text.length>MAX_RESPONSE)throw new Error("Remote response is too large.");
-  return {response,text};
-}
+const safeFetch = require("./pinned-fetch").createPinnedFetch();
 function requireAdmin(req,res){
   const expected=process.env.ROADGUARDIAN_ADMIN_TOKEN||"";
   const supplied=String(req.headers["x-roadguardian-admin-token"]||"");

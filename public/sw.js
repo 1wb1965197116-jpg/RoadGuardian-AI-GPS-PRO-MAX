@@ -1,5 +1,5 @@
-const CACHE="roadguardian-shell-v17";
-const FILES=["/","/styles.css","/app.js","/dashcam.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest"];
+const CACHE="roadguardian-shell-v18";
+const FILES=["/","/styles.css","/app.js","/dashcam.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();})());
 });

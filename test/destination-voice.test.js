@@ -1,0 +1,20 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('public/app.js','utf8');
+const code=source.slice(source.indexOf('function navigationIntent(raw)'),source.indexOf('async function askRoadGuardianAI'));
+const messages=[],opens=[],fields={destination:{}};let results=[];
+const controls={link:{classList:{add(){}},style:{}},fallback:{style:{}},status:{}};
+const ctx={console,Number,encodeURIComponent,$:id=>fields[id],voiceReply:m=>messages.push(m),ensureWazeControls:()=>controls,fetch:async()=>({ok:true,json:async()=>results}),searchUrl:q=>q,requestAnimationFrame:f=>f(),setTimeout:f=>f(),window:{open:u=>opens.push(u)},routeStops:[],drawRouteTo:()=>{},stopNumber:w=>({one:1,two:2,first:1,second:2})[w]||Number(w)};
+vm.createContext(ctx);vm.runInContext(code,ctx);ctx.ensureWazeControls=()=>controls;
+const tick=()=>new Promise(r=>setImmediate(r));
+const nj={lat:'40.1',lon:'-74.3',display_name:'Jackson, New Jersey, USA',address:{town:'Jackson',state:'New Jersey'}};
+const ms={lat:'32.3',lon:'-90.2',display_name:'Jackson, Mississippi, USA',address:{city:'Jackson',state:'Mississippi'}};
+(async()=>{
+ results=[nj,ms];assert(ctx.handoffNavigation('navigate to Jackson'));await tick();assert.equal(opens.length,0);assert(messages.at(-1).includes('1, Jackson, New Jersey; 2, Jackson, Mississippi'));
+ ctx.handleDestinationChoice('number nine');assert.equal(opens.length,0);ctx.handleDestinationChoice('repeat');assert(messages.at(-1).includes('Mississippi'));ctx.handleDestinationChoice('second');assert(opens.at(-1).includes('ll=32.3%2C-90.2'));
+ results=[nj];ctx.handoffNavigation('take me to Jackson');await tick();assert(opens.at(-1).includes('ll=40.1%2C-74.3'));
+ const count=opens.length;results=[];ctx.handoffNavigation('go to missing');await tick();assert.equal(opens.length,count);assert(messages.at(-1).includes('No matching place'));
+ results=[nj,ms];ctx.handoffNavigation('navigate to Jackson');await tick();ctx.handleDestinationChoice('cancel');assert.equal(opens.length,count);assert.equal(ctx.handleDestinationChoice('one'),false);
+ results=[{...nj,lat:'bad'}];ctx.handoffNavigation('go to broken');await tick();assert.equal(opens.length,count);
+ let resolve;ctx.fetch=()=>new Promise(r=>{resolve=r});ctx.handoffNavigation('go to old');ctx.fetch=async()=>({ok:true,json:async()=>[ms]});ctx.handoffNavigation('go to new');await tick();resolve({ok:true,json:async()=>[nj]});await tick();assert(opens.at(-1).includes('ll=32.3%2C-90.2'));assert.equal(opens.length,count+1);
+ console.log('destination voice tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

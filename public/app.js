@@ -268,7 +268,7 @@ function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5)
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
-const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q="+encodeURIComponent(q);
+const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q);
 let routeStops=[],routeStopMarkers=[];
 async function geocodeStop(query){
  const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");
@@ -471,19 +471,52 @@ function ensureWazeControls(){
  if(!fallback){fallback=document.createElement("button");fallback.id="wazeFallbackBtn";fallback.type="button";fallback.textContent="Use RoadGuardian routing instead";host.appendChild(fallback);}
  return {link,fallback,status};
 }
-function handoffNavigation(raw){
- const destination=navigationIntent(raw);if(!destination)return false;
- const url="https://waze.com/ul?q="+encodeURIComponent(destination)+"&navigate=yes";
+let destinationChoices=null,destinationSearchVersion=0;
+function destinationLabel(place){
+ const a=place.address||{}, town=a.city||a.town||a.village||a.municipality||a.hamlet||a.county||place.name||place.display_name.split(",")[0];
+ return [town,a.state||a.country].filter(Boolean).join(", ");
+}
+function announceDestinationChoices(){
+ const labels=destinationChoices.map((p,i)=>(i+1)+", "+p.label).join("; ");
+ voiceReply("I found multiple places. "+labels+". Say a number, repeat, or cancel.");
+}
+function openWazeDestination(place){
+ const destination=place.display_name, url="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";
  const {link,fallback,status}=ensureWazeControls();
  const field=$("destination");if(field)field.value=destination;
  link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
  link.style.display="inline-block";fallback.style.display="inline-block";
- fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead. Check the selected destination.";try{voiceReply("Using RoadGuardian routing instead. Check the selected destination.");}catch(e){}if(field)field.value=destination;searchDestination(false,true);};
+ fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
  status.textContent="Trying to open Waze. If it does not open, use Open Waze or, while parked, choose RoadGuardian routing. Waze launch cannot be confirmed here.";
- try{voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");}catch(e){status.textContent="Waze is ready to open. If it does not open, use either control while parked.";}
- // Let the browser paint controls before the optional, potentially blocked handoff.
+ voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");
  requestAnimationFrame(()=>setTimeout(()=>{try{window.open(url,"_blank","noopener,noreferrer");}catch(e){status.textContent="Waze launch could not be started. While parked, tap Open Waze or choose RoadGuardian routing.";}},0));
+}
+function handoffNavigation(raw){
+ const destination=navigationIntent(raw);if(!destination)return false;
+ const version=++destinationSearchVersion;destinationChoices=null;
+ (async()=>{try{
+  const r=await fetch(searchUrl(destination));if(!r.ok)throw Error("Place search service unavailable");
+  const found=await r.json();if(version!==destinationSearchVersion)return;
+  if(!Array.isArray(found))throw Error("Invalid place search response");
+  const places=found.filter(p=>p.display_name&&p.lat!=null&&p.lon!=null&&p.lat!==""&&p.lon!==""&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Math.abs(Number(p.lat))<=90&&Math.abs(Number(p.lon))<=180).map(p=>({...p,lat:Number(p.lat),lon:Number(p.lon),label:destinationLabel(p)}));
+  if(!places.length)throw Error("No matching place found");
+  if(places.length===1){openWazeDestination(places[0]);return;}
+  const labels=places.map(p=>p.label);
+  for(let i=0;i<places.length;i++)if(labels.filter(x=>x===labels[i]).length>1)places[i].label=places[i].display_name;
+  destinationChoices=places;announceDestinationChoices();
+ }catch(e){if(version===destinationSearchVersion)voiceReply("Destination search failed. "+e.message+". Please try again.");}})();
  return true;
+}
+function handleDestinationChoice(raw){
+ if(!destinationChoices)return false;
+ const q=String(raw).toLowerCase().trim().replace(/[.!?]+$/,"");
+ if(navigationIntent(raw))return false;
+ if(/^(?:cancel|never mind|nevermind)$/.test(q)){destinationChoices=null;++destinationSearchVersion;voiceReply("Destination selection cancelled.");return true;}
+ if(/^(?:repeat|repeat choices|say that again)$/.test(q)){announceDestinationChoices();return true;}
+ const m=q.match(/^(?:(?:choose|option|number|choice)\s+)?(\d+|one|two|three|four|five|first|second|third|fourth|fifth)(?:\s+(?:please|one))?$/);
+ const n=m?stopNumber(m[1]):NaN;
+ if(!Number.isInteger(n)||n<1||n>destinationChoices.length){voiceReply("Please say a listed number, repeat, or cancel.");return true;}
+ const place=destinationChoices[n-1];destinationChoices=null;++destinationSearchVersion;openWazeDestination(place);return true;
 }
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
@@ -507,7 +540,7 @@ async function askRoadGuardianAI(question,voice=false){
 }
 
 function handleVoiceCommand(raw){
- const q=raw.toLowerCase().trim();if(!q)return;
+ const q=raw.toLowerCase().trim();if(!q)return; if(handleDestinationChoice(raw))return;
  const dropPin=q.match(/^(?:hey\s+roadguardian[, ]*)?(?:drop|place|mark|save)\s+(?:a\s+)?pin(?:\s+(?:here|at\s+this\s+location))?(?:\s+(?:called|named|as)\s+(.+))?$/i);
  if(dropPin||/^(?:pin|drop a pin|mark this spot|mark here)$/.test(q)){
   if(!current){startGPS();voiceReply("Getting your GPS location. Once it appears, ask me to drop the pin again.");return;}

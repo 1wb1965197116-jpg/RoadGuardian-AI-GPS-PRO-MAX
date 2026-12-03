@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a2b"><meta name="description" content="RoadGuardian AI GPS PRO MAX — navigation, driving safety, weather and trip log.">
 <title>RoadGuardian AI GPS PRO MAX</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261203-vehiclecenter2"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261202-fuelcost1">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261203-vehiclecenter3"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261202-fuelcost1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
@@ -90,6 +90,7 @@
 <label class="vehicle-field">Fuel price per gallon ($)<input id="vehiclePriceInput" type="number" min="0.01" max="30" step="0.01" inputmode="decimal" placeholder="e.g. 3.25"></label>
 <label class="vehicle-field">Maintenance interval (miles)<input id="maintenanceIntervalInput" type="number" min="100" max="100000" step="100" placeholder="5000"></label>
 <label class="vehicle-field">Last service odometer<input id="lastServiceOdometerInput" type="number" min="0" step="1" placeholder="e.g. 85000"></label>
+<label class="vehicle-field">Current odometer<input id="currentOdometerInput" type="number" min="0" step="1" placeholder="e.g. 87500"></label>
 </div>
 <div class="vehicle-actions"><button id="saveVehicleBtn" class="primary" type="button">Save vehicle</button><button id="addVehicleBtn" type="button">＋ Add vehicle</button></div>
 <div id="vehicleSummary" class="hint"></div><div id="vehicleStatus" class="hint" role="status">Choose or add a vehicle, then save its details.</div>

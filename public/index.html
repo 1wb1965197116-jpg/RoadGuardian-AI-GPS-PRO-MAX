@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a2b"><meta name="description" content="RoadGuardian AI GPS PRO MAX — navigation, driving safety, weather and trip log.">
 <title>RoadGuardian AI GPS PRO MAX</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261202-fuelcost1"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261202-fuelcost1">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261203-vehiclecenter1"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261202-fuelcost1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
@@ -80,6 +80,20 @@
 <div class="panel-head"><div><h2>Trip Preview &amp; Review</h2><p>Review trip distance, elapsed time, speed estimates and GPS path</p></div><span class="tag">Saved on this device</span></div>
 <button id="tripReviewBtn" class="wide primary" type="button" aria-expanded="false" aria-controls="tripReviewContent">🧭 Preview &amp; review trips</button>
 <div id="tripReviewContent" class="trip-review-content" hidden>
+<section class="vehicle-center">
+<strong>Vehicle &amp; Fleet Center</strong>
+<p class="hint">Create a vehicle profile and assign it to trips. Vehicle profiles and estimates are saved locally on this device.</p>
+<label class="vehicle-field">Selected vehicle<select id="vehicleSelect"></select></label>
+<div class="form-grid">
+<label class="vehicle-field">Vehicle name<input id="vehicleNameInput" type="text" placeholder="2018 Subaru Outback"></label>
+<label class="vehicle-field">Fuel economy (MPG)<input id="vehicleMpgInput" type="number" min="1" max="200" step="0.1" inputmode="decimal" placeholder="e.g. 25"></label>
+<label class="vehicle-field">Fuel price per gallon ($)<input id="vehiclePriceInput" type="number" min="0.01" max="30" step="0.01" inputmode="decimal" placeholder="e.g. 3.25"></label>
+<label class="vehicle-field">Maintenance interval (miles)<input id="maintenanceIntervalInput" type="number" min="100" max="100000" step="100" placeholder="5000"></label>
+<label class="vehicle-field">Last service odometer<input id="lastServiceOdometerInput" type="number" min="0" step="1" placeholder="e.g. 85000"></label>
+</div>
+<div class="vehicle-actions"><button id="saveVehicleBtn" class="primary" type="button">Save vehicle</button><button id="addVehicleBtn" type="button">＋ Add vehicle</button></div>
+<div id="vehicleSummary" class="hint"></div><div id="vehicleStatus" class="hint" role="status">Choose or add a vehicle, then save its details.</div>
+</section>
 <div class="fuel-estimator">
 <strong>Fuel cost estimate settings</strong>
 <p class="hint">Enter your vehicle's typical MPG and the price you pay per gallon. Estimates use GPS distance and your entries; they are not measured fuel consumption.</p>
@@ -90,7 +104,7 @@
 </div>
 <div id="tripReviewSummary" class="hint">Your saved trips will appear here.</div>
 <div id="tripReviewList" class="trip-review-list"></div>
-<p class="voice-examples">Trip history is stored locally on this device. Distance follows recorded GPS points and is an estimate. Speed metrics require usable GPS speed readings. Long gaps may represent stops or lost GPS/browser updates, so stopped time is only an estimate. Fuel cost uses your entered MPG and price per gallon, not live fuel prices or measured consumption. Export saves the recorded GPS points as CSV.</p>
+<p class="voice-examples">Trip history is stored locally on this device. Distance follows recorded GPS points and is an estimate. Speed metrics require usable GPS speed readings. Long gaps may represent stops or lost GPS/browser updates, so stopped time is only an estimate. Fuel cost uses each assigned vehicle’s entered MPG and price per gallon, not live fuel prices or measured consumption. Maintenance reminders use recorded GPS miles and are estimates, not odometer readings. Export saves the recorded GPS points as CSV.</p>
 </div>
 </section>
 <section class="panel"><div class="panel-head"><div><h2>Driving history</h2><p>Time-stamped local event log</p></div><div class="head-actions"><button id="exportBtn" class="subtle">Export CSV</button><button id="clearLogBtn" class="subtle">Clear</button></div></div><div id="eventLog" class="log"><p>No events recorded yet.</p></div></section>

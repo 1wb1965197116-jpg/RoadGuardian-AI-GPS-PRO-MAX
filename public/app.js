@@ -148,7 +148,7 @@ function selectedVehicleId(){
 function renderVehicleCenter(){
  const vehicles=getVehicles(),select=$("vehicleSelect"),chosen=vehicles.find(v=>v.id===selectedVehicleId())||vehicles[0];
  if(select){select.innerHTML=vehicles.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name||"Vehicle")+'</option>').join("");select.value=chosen.id;}
- const fields={vehicleNameInput:chosen.name,vehicleMpgInput:chosen.mpg,vehiclePriceInput:chosen.pricePerGallon,maintenanceIntervalInput:chosen.maintenanceInterval,lastServiceOdometerInput:chosen.lastServiceOdometer};
+ const fields={vehicleNameInput:chosen.name,vehicleMpgInput:chosen.mpg,vehiclePriceInput:chosen.pricePerGallon,maintenanceIntervalInput:chosen.maintenanceInterval,lastServiceOdometerInput:chosen.lastServiceOdometer,currentOdometerInput:chosen.currentOdometer};
  Object.entries(fields).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=value??"";});
  const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]"),active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
  const assigned=[...trips,...(active?[active]:[])].filter(t=>t.vehicleId===chosen.id);
@@ -163,7 +163,7 @@ function renderVehicleCenter(){
 function saveVehicle(){
  const vehicles=getVehicles(),id=selectedVehicleId(),v=vehicles.find(x=>x.id===id);if(!v)return;
  const name=$("vehicleNameInput").value.trim();
- const mpg=Number($("vehicleMpgInput").value),price=Number($("vehiclePriceInput").value),interval=Number($("maintenanceIntervalInput").value),last=Number($("lastServiceOdometerInput").value);
+ const mpg=Number($("vehicleMpgInput").value),price=Number($("vehiclePriceInput").value),interval=Number($("maintenanceIntervalInput").value),last=Number($("lastServiceOdometerInput").value),currentOdo=Number($("currentOdometerInput").value);
  if(!name){$("vehicleStatus").textContent="Enter a vehicle name.";return;}
  if($("vehicleMpgInput").value&&(mpg<=0||mpg>200)){$("vehicleStatus").textContent="MPG must be between 0 and 200.";return;}
  if($("vehiclePriceInput").value&&(price<=0||price>30)){$("vehicleStatus").textContent="Fuel price must be between $0 and $30.";return;}
@@ -532,3 +532,42 @@ $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","lo
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+// Vehicle maintenance and repair ledger; records are stored locally per vehicle.
+function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}
+function renderMaintenanceRecords(){
+ const box=$("maintenanceRecordList");if(!box)return;
+ const vehicleId=selectedVehicleId(),records=getMaintenanceRecords().filter(r=>r.vehicleId===vehicleId).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+ const total=records.reduce((sum,r)=>sum+Number(r.cost||0),0);
+ const totalEl=$("maintenanceTotal");if(totalEl)totalEl.textContent=records.length+" record(s) · Total recorded spend $"+total.toFixed(2);
+ box.innerHTML=records.length?records.map(r=>'<article class="maintenance-record"><div class="maintenance-record-head"><strong>'+escapeHtml(r.type)+'</strong><span>$'+Number(r.cost||0).toFixed(2)+'</span></div><div class="hint">'+escapeHtml(r.date||"Date not set")+' · '+(r.odometer==null?"Odometer not entered":Number(r.odometer).toLocaleString()+" mi")+'</div>'+(r.shop?'<div class="hint">Shop / provider: '+escapeHtml(r.shop)+'</div>':'')+(r.notes?'<p>'+escapeHtml(r.notes)+'</p>':'')+'</article>').join(""):'<div class="result">No maintenance or repair records for this vehicle yet.</div>';
+}
+function saveMaintenanceRecord(){
+ const vehicleId=selectedVehicleId(),type=$("maintenanceTypeInput").value,date=$("maintenanceDateInput").value,costRaw=$("maintenanceCostInput").value,odoRaw=$("maintenanceOdometerInput").value;
+ const cost=Number(costRaw),odo=Number(odoRaw),shop=$("maintenanceShopInput").value.trim(),notes=$("maintenanceNotesInput").value.trim();
+ if(!date){$("maintenanceStatus").textContent="Choose the service date.";return;}
+ if(costRaw===""||!Number.isFinite(cost)||cost<0||cost>1000000){$("maintenanceStatus").textContent="Enter a valid cost from $0 to $1,000,000.";return;}
+ if(odoRaw!==""&&(!Number.isFinite(odo)||odo<0)){$("maintenanceStatus").textContent="Enter a valid non-negative odometer reading.";return;}
+ const records=getMaintenanceRecords();records.push({id:"maint-"+Date.now(),vehicleId,type,date,cost,odometer:odoRaw===""?null:odo,shop,notes,createdAt:new Date().toISOString()});
+ localStorage.setItem("rg_maintenance_records",JSON.stringify(records));
+ if(odoRaw!==""){
+  const vehicles=getVehicles(),v=vehicles.find(x=>x.id===vehicleId);
+  if(v&&odo>=Number(v.currentOdometer||0)){v.currentOdometer=odo;localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));$("currentOdometerInput").value=odo;}
+ }
+ if($("resetServiceIntervalInput").checked&&odoRaw!==""){
+  const vehicles=getVehicles(),v=vehicles.find(x=>x.id===vehicleId);if(v){v.lastServiceOdometer=odo;localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));$("lastServiceOdometerInput").value=odo;}
+ }
+ $("maintenanceCostInput").value="";$("maintenanceOdometerInput").value="";$("maintenanceShopInput").value="";$("maintenanceNotesInput").value="";$("resetServiceIntervalInput").checked=false;
+ $("maintenanceStatus").textContent="Maintenance record saved for the selected vehicle.";
+ addEvent("Vehicle maintenance recorded",{summary:type+" · $"+cost.toFixed(2)+(odoRaw!==""?" · "+odo.toLocaleString()+" mi":"")});
+ renderMaintenanceRecords();renderVehicleCenter();
+}
+function exportMaintenanceRecords(){
+ const vehicleId=selectedVehicleId(),v=getVehicles().find(x=>x.id===vehicleId),records=getMaintenanceRecords().filter(r=>r.vehicleId===vehicleId);
+ if(!records.length){$("maintenanceStatus").textContent="There are no records to export for this vehicle.";return;}
+ const rows=[["vehicle","date","type","cost","odometer_miles","shop","notes"],...records.map(r=>[v?.name||"",r.date,r.type,r.cost,r.odometer??"",r.shop||"",r.notes||""])];
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(10));
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="roadguardian-maintenance-"+(v?.name||"vehicle").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("saveMaintenanceBtn")?.addEventListener("click",saveMaintenanceRecord);
+$("exportMaintenanceBtn")?.addEventListener("click",exportMaintenanceRecords);
+if($("maintenanceDateInput")&&!$("maintenanceDateInput").value)$("maintenanceDateInput").value=new Date().toISOString().slice(0,10);

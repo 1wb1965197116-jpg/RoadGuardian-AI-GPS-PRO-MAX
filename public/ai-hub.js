@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const rememberToken=$("rememberAiAdminToken");
 const savedToken=localStorage.getItem("rg_ai_admin_token")||"";
 const state={providers:[],token:savedToken||sessionStorage.getItem("rg_ai_admin_token")||""};
+if(savedToken)sessionStorage.setItem("rg_ai_admin_token",savedToken);
 const tokenInput=$("aiAdminToken");
 if(tokenInput){tokenInput.value=state.token;if(rememberToken)rememberToken.checked=Boolean(savedToken);tokenInput.addEventListener("input",()=>{state.token=tokenInput.value.trim();if(rememberToken?.checked&&state.token)localStorage.setItem("rg_ai_admin_token",state.token);else localStorage.removeItem("rg_ai_admin_token");if(state.token)sessionStorage.setItem("rg_ai_admin_token",state.token);else sessionStorage.removeItem("rg_ai_admin_token");});}
 rememberToken?.addEventListener("change",()=>{if(rememberToken.checked&&state.token){localStorage.setItem("rg_ai_admin_token",state.token);status("Access token will be remembered on this device.");}else{localStorage.removeItem("rg_ai_admin_token");status("Access token will only remain for this browser session.");}});

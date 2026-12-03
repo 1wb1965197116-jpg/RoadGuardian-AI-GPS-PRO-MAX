@@ -90,7 +90,7 @@ function renderTripReview(){
   const costPerMile=tripFuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/mi":"Unavailable";
   const startMs=startDate&&!Number.isNaN(startDate.getTime())?startDate.getTime():null,endMs=endDate&&!Number.isNaN(endDate.getTime())?endDate.getTime():Date.now();
   const elapsed=startMs==null?null:Math.max(0,endMs-startMs),duration=elapsed==null?"Unavailable":Math.floor(elapsed/3600000)+"h "+Math.floor(elapsed%3600000/60000)+"m";
-  const speeds=path.map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
+  const speeds=path.filter(p=>p.speedMph!=null).map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
   const moving=speeds.filter(v=>v>=2),avg=moving.length?(moving.reduce((a,b)=>a+b,0)/moving.length).toFixed(1)+" MPH":"Unavailable",max=moving.length?Math.max(...moving).toFixed(0)+" MPH":"Unavailable";
   let possibleStoppedMs=0;for(let j=1;j<path.length;j++){const gap=new Date(path[j].time||0)-new Date(path[j-1].time||0);if(gap>120000)possibleStoppedMs+=gap;}
   const stopped=possibleStoppedMs?Math.round(possibleStoppedMs/60000)+" min possible stop/GPS gap":"No long gaps detected";
@@ -307,8 +307,7 @@ async function navigateNearestPlace(query){
   const d=candidates[0];routeStops=[];$("destination").value=d.display_name;
   voiceReply("I found the nearest mapped McDonald's: "+d.display_name+". Calculating driving directions.");await drawRouteTo(d);return;
  }
- const d=await geocodeStop(target+" near my current location");routeStops=[];$("destination").value=d.display_name;
- voiceReply("I found "+d.display_name+". Calculating directions.");await drawRouteTo(d);
+ throw Error("Nearest-place routing is not available for that category yet. Ask for a specific address or destination.");
 }
 async function searchDestination(){const q=$("destination").value.trim();if(!q)return;try{routeStops=[];routeStopMarkers.forEach(m=>map?.removeLayer(m));routeStopMarkers=[];$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);addEvent("Destination selected",{summary:d.display_name});await drawRouteTo(d);}catch(e){$("routeStatus").textContent="Search/routing unavailable: "+e.message;}}
 async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon+'">Directions</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
@@ -467,11 +466,11 @@ function handleVoiceCommand(raw){
  if(/coffee|cafe/.test(q)){voiceReply("Looking for nearby coffee shops.");nearby("cafe");return;}
  if(/restroom|toilet|bathroom/.test(q)){voiceReply("Looking for nearby restrooms.");nearby("toilets");return;}
  if(/share.*(location|pin)|send.*(location|pin)/.test(q)){voiceReply("Sharing your current location.");shareCurrentPin(false);return;}
- const addStop=q.match(/^(?:add|include|make)\\s+(?:another\\s+)?stop\\s+(?:at|to)\\s+(.+)$/i)||q.match(/^next\\s+stop\\s+(?:is\\s+)?(.+)$/i);
+ const addStop=q.match(/^(?:add|include|make)\s+(?:another\s+)?stop\s+(?:at|to)\s+(.+)$/i)||q.match(/^next\s+stop\s+(?:is\s+)?(.+)$/i);
  if(addStop){addVerbalStop(addStop[1]);return;}
- const navSequence=q.match(/^(?:navigate|take me|drive|go)\\s+to\\s+(.+?)\\s+(?:then|and then|with stops at)\\s+(.+)$/i);
+ const navSequence=q.match(/^(?:navigate|take me|drive|go)\s+to\s+(.+?)\s+(?:then|and then|with stops at)\s+(.+)$/i);
  if(navSequence){
-  (async()=>{try{routeStops=[];const names=[navSequence[1],...navSequence[2].split(/\\s*,\\s*|\\s+then\\s+/i)].map(x=>x.trim()).filter(Boolean);
+  (async()=>{try{routeStops=[];const names=[navSequence[1],...navSequence[2].split(/\s*,\s*|\s+then\s+/i)].map(x=>x.trim()).filter(Boolean);
    for(const name of names)routeStops.push(await geocodeStop(name));
    await drawRouteTo(routeStops[routeStops.length-1]);voiceReply("Your route with "+routeStops.length+" stops is ready.");
   }catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;

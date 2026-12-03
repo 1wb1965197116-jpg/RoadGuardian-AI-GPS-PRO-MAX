@@ -41,7 +41,8 @@ function beginRecording(){
   status("Driving Mode is active. Recording the road ahead locally on this device.");
   log("Dashcam recording started","Automatic recording triggered by GPS Driving Mode");
   if(!token()){$("dashcamAnalysis").textContent="AI vision paused: enter the access token in AI Connection Hub."; }
-  else{analyzeFrame();state.timer=setInterval(analyzeFrame,8000);}
+  if(token())analyzeFrame();
+  state.timer=setInterval(analyzeFrame,8000);
  }catch(e){status("Automatic recording could not start: "+e.message);}
 }
 function endRecording(){
@@ -104,7 +105,7 @@ master?.addEventListener("click",async()=>{
   master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
   window.RoadGuardianCore?.activate();
   const aiReady=!!token();
-  status(cameraReady?(aiReady?"SYSTEMS ON · GPS, road scanning, voice assistant, dashcam and AI vision are running where supported.":"SYSTEMS ON · GPS, road scanning, voice assistant and dashcam are running. Enter the access token in AI Hub to enable AI camera analysis."):"SYSTEMS ON · GPS, road scanning and voice assistant are running. Camera unavailable or permission denied; the rest of the system remains ON.");
+  status(cameraReady?(aiReady?"SYSTEMS ON · Camera ready. Check GPS, voice and AI vision status below; recording and analysis require Driving Mode.":"SYSTEMS ON · Camera ready. Check GPS and voice status below. Enter the access token in AI Hub to enable AI camera analysis."):"SYSTEMS ON · Camera unavailable or permission denied. Check GPS and voice status below.");
  }finally{master.disabled=false;}
 });
 window.addEventListener("pagehide",()=>{if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());});

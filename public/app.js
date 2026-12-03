@@ -514,6 +514,10 @@ function handleVoiceCommand(raw){
  if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, navigate to a place, add a stop, list stops, remove stop one, or move stop one to two.");return;}
+ if(window.RGNJLookup && /39\s*[:\-–—\s]\s*(?:3|4|6b)\s*[:\-–—\s]/i.test(raw)){
+  const hit=window.RGNJLookup.lookup(raw);$("ticketQuestion").value=raw;askTicket();window.RGNJLookup.render($("ticketAnswer"),raw);
+  voiceReply(hit ? "New Jersey statute "+hit.citation+": "+hit.name+". Points: "+(hit.points||"not verified; do not assume zero")+". Check the cited official sources." : "I could not identify one supported New Jersey citation. Please check the exact number.");return;
+ }
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I will ask RoadGuardian AI to explain that. Current fines and penalties must be checked against official sources.");askRoadGuardianAI(raw,true);return;}
  askRoadGuardianAI(raw,true);
 }

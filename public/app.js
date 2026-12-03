@@ -63,6 +63,12 @@ function tripDistanceMeters(a,b){
 }
 function renderTripReview(){
  const list=$("tripReviewList"),summary=$("tripReviewSummary");if(!list||!summary)return;
+ const fuelSettings=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
+ const mpgInput=$("fuelMpgInput"),priceInput=$("fuelPriceInput");
+ if(mpgInput&&document.activeElement!==mpgInput)mpgInput.value=fuelSettings.mpg??"";
+ if(priceInput&&document.activeElement!==priceInput)priceInput.value=fuelSettings.pricePerGallon??"";
+ const mpg=Number(fuelSettings.mpg),fuelPrice=Number(fuelSettings.pricePerGallon);
+ const fuelReady=Number.isFinite(mpg)&&mpg>0&&Number.isFinite(fuelPrice)&&fuelPrice>0;
  const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]");
  const all=trips.map((trip,index)=>({...trip,_index:index,_active:false}));
  const active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
@@ -73,7 +79,11 @@ function renderTripReview(){
   const start=t.start||{},end=t.end||{},startDate=start.time?new Date(start.time):null,endDate=end.time?new Date(end.time):null;
   const path=Array.isArray(t.track)&&t.track.length?t.track:[start,...(end?[end]:[])].filter(Boolean);
   const traveled=path.slice(1).reduce((sum,p,i)=>sum+tripDistanceMeters(path[i],p),0);
-  const distance=path.length>1?(traveled/1609.344).toFixed(2)+" mi GPS path estimate": "Waiting for more GPS points";
+  const miles=traveled/1609.344;
+  const distance=path.length>1?miles.toFixed(2)+" mi GPS path estimate": "Waiting for more GPS points";
+  const gallons=fuelReady?miles/mpg:null,estimatedFuelCost=fuelReady?gallons*fuelPrice:null;
+  const fuelText=fuelReady&&path.length>1?"~"+gallons.toFixed(2)+" gal · ~$"+estimatedFuelCost.toFixed(2):"Enter MPG and fuel price";
+  const costPerMile=fuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/mi":"Unavailable";
   const startMs=startDate&&!Number.isNaN(startDate.getTime())?startDate.getTime():null,endMs=endDate&&!Number.isNaN(endDate.getTime())?endDate.getTime():Date.now();
   const elapsed=startMs==null?null:Math.max(0,endMs-startMs),duration=elapsed==null?"Unavailable":Math.floor(elapsed/3600000)+"h "+Math.floor(elapsed%3600000/60000)+"m";
   const speeds=path.map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
@@ -83,7 +93,7 @@ function renderTripReview(){
   const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
   const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
   const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
-  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
+  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Estimated fuel:</b> '+escapeHtml(fuelText)+'</span><span><b>Fuel cost per mile:</b> '+escapeHtml(costPerMile)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
  }).join("");
  list.querySelectorAll("[data-trip-export-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripExportIndex)];if(!trip)return;
@@ -451,6 +461,14 @@ function explainLiveSharing(){
   addEvent("Live sharing setup viewed",{summary:"Not enabled; no location shared"});
 }
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
+function saveFuelSettings(){
+ const mpg=Number($("fuelMpgInput")?.value),pricePerGallon=Number($("fuelPriceInput")?.value);
+ const settings={mpg:Number.isFinite(mpg)&&mpg>0&&mpg<=200?mpg:null,pricePerGallon:Number.isFinite(pricePerGallon)&&pricePerGallon>0&&pricePerGallon<=30?pricePerGallon:null};
+ localStorage.setItem("rg_fuel_settings",JSON.stringify(settings));
+ renderTripReview();
+}
+$("fuelMpgInput")?.addEventListener("change",saveFuelSettings);
+$("fuelPriceInput")?.addEventListener("change",saveFuelSettings);
 $("tripReviewBtn").onclick=()=>{const content=$("tripReviewContent"),button=$("tripReviewBtn");const opening=content.hidden;content.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close trip review":"🧭 Preview & review trips";if(opening)renderTripReview();};
 $("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,true);$("generalAiQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askRoadGuardianAI($("generalAiQuestion").value,true);}});$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn")?.addEventListener("click",startGPS);$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});

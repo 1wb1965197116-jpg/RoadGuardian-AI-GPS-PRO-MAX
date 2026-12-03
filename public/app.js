@@ -135,7 +135,7 @@ function getVehicles(){
  let vehicles=JSON.parse(localStorage.getItem("rg_vehicles")||"[]");
  if(!vehicles.length){
   const legacy=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
-  vehicles=[{id:"vehicle-"+Date.now(),name:"My vehicle",mpg:legacy.mpg||"",pricePerGallon:legacy.pricePerGallon||"",maintenanceInterval:5000,lastServiceOdometer:0,notes:""}];
+  vehicles=[{id:"vehicle-"+Date.now(),name:"My vehicle",mpg:legacy.mpg||"",pricePerGallon:legacy.pricePerGallon||"",maintenanceInterval:5000,lastServiceOdometer:0,currentOdometer:"",notes:""}];
   localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));
  }
  return vehicles;
@@ -154,9 +154,11 @@ function renderVehicleCenter(){
  const assigned=[...trips,...(active?[active]:[])].filter(t=>t.vehicleId===chosen.id);
  const meters=assigned.reduce((sum,t)=>{const p=Array.isArray(t.track)&&t.track.length?t.track:[t.start,t.end].filter(Boolean);return sum+p.slice(1).reduce((n,x,i)=>n+tripDistanceMeters(p[i],x),0);},0);
  const miles=meters/1609.344,interval=Number(chosen.maintenanceInterval)||0,last=Number(chosen.lastServiceOdometer)||0;
- const until=interval>0?Math.max(0,interval-(miles%interval)):null;
+ const currentOdo=Number(chosen.currentOdometer),lastService=Number(chosen.lastServiceOdometer);
+ const odoReady=chosen.currentOdometer!==""&&chosen.lastServiceOdometer!==""&&Number.isFinite(currentOdo)&&Number.isFinite(lastService)&&currentOdo>=lastService;
+ const until=interval>0&&odoReady?Math.max(0,interval-((currentOdo-lastService)%interval)):null;
  const summary=$("vehicleSummary");
- if(summary)summary.textContent=assigned.length+" trip(s) assigned · "+miles.toFixed(1)+" GPS miles recorded for this vehicle"+(until===null?" · Set a maintenance interval to estimate service reminders.":" · Approx. "+until.toFixed(0)+" miles until next interval (GPS-only estimate).");
+ if(summary)summary.textContent=assigned.length+" trip(s) assigned · "+miles.toFixed(1)+" GPS miles recorded for this vehicle"+(until===null?" · Enter current and last-service odometer readings for a service reminder.":" · Approx. "+until.toFixed(0)+" odometer miles until next interval.");
 }
 function saveVehicle(){
  const vehicles=getVehicles(),id=selectedVehicleId(),v=vehicles.find(x=>x.id===id);if(!v)return;
@@ -167,7 +169,8 @@ function saveVehicle(){
  if($("vehiclePriceInput").value&&(price<=0||price>30)){$("vehicleStatus").textContent="Fuel price must be between $0 and $30.";return;}
  if($("maintenanceIntervalInput").value&&(interval<100||interval>100000)){$("vehicleStatus").textContent="Maintenance interval must be 100–100,000 miles.";return;}
  if($("lastServiceOdometerInput").value&&last<0){$("vehicleStatus").textContent="Last service mileage cannot be negative.";return;}
- Object.assign(v,{name,mpg:$("vehicleMpgInput").value?mpg:"",pricePerGallon:$("vehiclePriceInput").value?price:"",maintenanceInterval:$("maintenanceIntervalInput").value?interval:"",lastServiceOdometer:$("lastServiceOdometerInput").value?last:0});
+ if($("currentOdometerInput").value&&currentOdo<last){$("vehicleStatus").textContent="Current odometer must be at least the last-service odometer.";return;}
+ Object.assign(v,{name,mpg:$("vehicleMpgInput").value?mpg:"",pricePerGallon:$("vehiclePriceInput").value?price:"",maintenanceInterval:$("maintenanceIntervalInput").value?interval:"",lastServiceOdometer:$("lastServiceOdometerInput").value?last:"",currentOdometer:$("currentOdometerInput").value?currentOdo:""});
  localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));
  localStorage.setItem("rg_fuel_settings",JSON.stringify({mpg:v.mpg,pricePerGallon:v.pricePerGallon}));
  $("vehicleStatus").textContent="Saved "+name+". New trips will use this vehicle.";

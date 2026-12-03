@@ -263,13 +263,15 @@ async function geocodeStop(query){
  const found=await r.json();if(!found.length)throw Error("I couldn't find "+query);
  const p=found[0];return {lat:Number(p.lat),lon:Number(p.lon),display_name:p.display_name};
 }
+function renderStops(){const el=$("routeStopList");if(el)el.textContent=(routeStops.length?routeStops.map((s,i)=>(i+1)+". "+s.display_name).join(" → "):"No intermediate stops")+(activeDestination?" → Destination: "+activeDestination.display_name:"");}
 async function addVerbalStop(query){
  const name=String(query||"").trim().replace(/[.!?]+$/,"");if(!name)return;
- try{voiceReply("Finding your stop at "+name+".");const stop=await geocodeStop(name);
-  routeStops.push(stop);await drawRouteTo(stop);
-  voiceReply("Added stop "+routeStops.length+": "+stop.display_name+". You can say add another stop at any time.");
- }catch(e){voiceReply("I couldn't add that stop. "+e.message);}
+ if(!activeDestination){voiceReply("Choose a destination first, then add a stop.");return;}
+ if(routeStops.length>=24){voiceReply("The route has reached its waypoint limit.");return;}
+ try{voiceReply("Finding your stop at "+name+".");const destination=activeDestination,stop=await geocodeStop(name);if(destination!==activeDestination){voiceReply("The destination changed. Please add the stop again.");return;}routeStops.push(stop);renderStops();const ok=await drawRouteTo(destination);voiceReply("Added stop "+routeStops.length+": "+stop.display_name+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}catch(e){voiceReply("I couldn't add that stop. "+e.message);}
 }
+function stopNumber(w){return ({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10})[w]||Number(w);}
+async function editStop(from,to){if(!Number.isInteger(from)||from<1||from>routeStops.length||to!==null&&(!Number.isInteger(to)||to<1||to>routeStops.length)){voiceReply("That stop number is not in the list. Say list stops to hear the order.");return;}const item=routeStops.splice(from-1,1)[0];if(to!==null)routeStops.splice(to-1,0,item);renderStops();const ok=await drawRouteTo(activeDestination);voiceReply((to===null?"Removed "+item.display_name:"Moved "+item.display_name+" to stop "+to)+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}
 let navigationSteps=[],navigationIndex=0,navigationPrompts=new Set(),navigationPreviousDistance=null,navigationFinished=false,navigationRerouting=false,navigationGeometry=[];
 function turnText(step){const m=step.maneuver||{},type=m.type||"turn",modifier=m.modifier||"",road=step.name?" onto "+step.name:"";if(type==="arrive")return "Arrive at "+(step.name||"your destination");if(type==="roundabout"||type==="rotary")return "Enter the roundabout"+(m.exit?" and take exit "+m.exit:"")+road;if(type==="merge")return "Merge"+(modifier?" "+modifier:"")+road;if(type==="fork")return "At the fork, keep "+(modifier||"along the route")+road;if(type==="continue"||type==="new name"||type==="notification")return "Continue"+(modifier?" "+modifier:"")+road;return "Turn "+(modifier||"as shown")+road;}
 function distanceToRoute(point,vertices){
@@ -283,7 +285,7 @@ function updateTurnInstruction(){
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  let step=navigationSteps[navigationIndex],distance=tripDistanceMeters(current,step.point);
- if(step.maneuver.type==="arrive"&&distance<=12){navigationFinished=true;el.textContent="Arrived at "+(step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
+ if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
  if(navigationPreviousDistance!==null&&navigationPreviousDistance>12&&distance>navigationPreviousDistance+20){
   el.textContent="Navigation position uncertain. Recalculating. Follow posted signs.";
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
@@ -296,31 +298,30 @@ function updateTurnInstruction(){
  const stage=distance<=150?"near":distance<=800?"ahead":null,key=navigationIndex+":"+stage;
  if(stage&&!navigationPrompts.has(key)){navigationPrompts.add(key);speak("In about "+rounded+", "+text+".");}
 }
+let routeRequestVersion=0;
 async function drawRouteTo(d){
- if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return;}
+ if(!d)return false;activeDestination=d;renderStops();const requestVersion=++routeRequestVersion;
+ if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return null;}
  try{
-  activeDestination=d;
-  if(!routeStops.length)routeStops=[d];
-  else if(routeStops[routeStops.length-1].display_name!==d.display_name)routeStops.push(d);
-  if(routeStops.length>25)throw Error("This route has reached the 25-stop limit. Start a new route to add more.");
-  const coords=[current,...routeStops].map(p=>p.lon+","+p.lat).join(";");
+  const waypoints=[...routeStops,d];
+  if(waypoints.length>25)throw Error("This route has reached the waypoint limit.");
+  const coords=[current,...waypoints].map(p=>p.lon+","+p.lat).join(";");
   const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=true");
   if(!route.ok)throw Error("Routing service unavailable");
-  const data=await route.json();if(!data.routes?.length)throw Error("No driving route returned");
-  navigationSteps=(data.routes[0].legs||[]).flatMap((leg,legIndex,legs)=>(leg.steps||[]).filter(step=>step.maneuver?.type!=="depart"&&(step.maneuver?.type!=="arrive"||legIndex===legs.length-1))).filter(step=>Array.isArray(step.maneuver?.location)).map(step=>({...step,point:{lon:Number(step.maneuver.location[0]),lat:Number(step.maneuver.location[1])}})).filter(step=>Number.isFinite(step.point.lat)&&Number.isFinite(step.point.lon));
+  const data=await route.json();if(requestVersion!==routeRequestVersion)return false;if(!data.routes?.length)throw Error("No driving route returned");
+  navigationSteps=(data.routes[0].legs||[]).flatMap((leg,legIndex,legs)=>(leg.steps||[]).filter(step=>step.maneuver?.type!=="depart").map(step=>({...step,intermediate:step.maneuver?.type==="arrive"&&legIndex<legs.length-1,stopName:waypoints[legIndex]?.display_name}))).filter(step=>Array.isArray(step.maneuver?.location)).map(step=>({...step,point:{lon:Number(step.maneuver.location[0]),lat:Number(step.maneuver.location[1])}})).filter(step=>Number.isFinite(step.point.lat)&&Number.isFinite(step.point.lon));
   navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false;navigationGeometry=(data.routes[0].geometry.coordinates||[]).map(([lon,lat])=>({lon,lat}));
   $("turnInstruction").hidden=false;if(navigationSteps.length)updateTurnInstruction();else $("turnInstruction").textContent="Turn instructions unavailable for this route. Follow posted signs.";
 
   if(routeLayer&&map)map.removeLayer(routeLayer);
-  routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);
+  if(map)routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);
   routeStopMarkers.forEach(m=>map.removeLayer(m));routeStopMarkers=[];
-  routeStops.forEach((stop,i)=>{const m=L.marker([stop.lat,stop.lon]).addTo(map).bindPopup("Stop "+(i+1)+": "+escapeHtml(stop.display_name));routeStopMarkers.push(m);});
-  map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});
+  if(map){waypoints.forEach((stop,i)=>{const m=L.marker([stop.lat,stop.lon]).addTo(map).bindPopup((i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+escapeHtml(stop.display_name));routeStopMarkers.push(m);});map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}
   const miles=(data.routes[0].distance/1609.34).toFixed(1),mins=Math.round(data.routes[0].duration/60);
-  $("routeStatus").textContent="Multi-stop route · "+routeStops.length+" stops · "+miles+" miles · about "+mins+" min. "+routeStops.map((s,i)=>"Stop "+(i+1)+": "+s.display_name).join(" → ");
+  $("routeStatus").textContent="Route · "+routeStops.length+" intermediate stops · "+miles+" miles · about "+mins+" min. "+waypoints.map((s,i)=>(i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+s.display_name).join(" → ");
   addEvent("Multi-stop route planned",{summary:routeStops.length+" stops · "+miles+" miles · "+mins+" min"});
-  scanUpcoming(true);getWeather();
- }catch(e){$("routeStatus").textContent="Route unavailable: "+e.message;}
+  scanUpcoming(true);getWeather();return true;
+ }catch(e){if(requestVersion===routeRequestVersion){navigationSteps=[];navigationGeometry=[];$("turnInstruction").textContent="Route unavailable. Follow posted signs.";$("routeStatus").textContent="Route unavailable: "+e.message;}return false;}
 }
 
 async function navigateNearestPlace(query){
@@ -339,7 +340,7 @@ async function navigateNearestPlace(query){
  }
  throw Error("Nearest-place routing is not available for that category yet. Ask for a specific address or destination.");
 }
-async function searchDestination(){const q=$("destination").value.trim();if(!q)return;try{routeStops=[];routeStopMarkers.forEach(m=>map?.removeLayer(m));routeStopMarkers=[];$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);addEvent("Destination selected",{summary:d.display_name});await drawRouteTo(d);}catch(e){$("routeStatus").textContent="Search/routing unavailable: "+e.message;}}
+async function searchDestination(asStop=false){const q=$("destination").value.trim();if(!q)return;if(asStop){await addVerbalStop(q);return;}try{$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);routeStops=[];addEvent("Destination selected",{summary:d.display_name});await drawRouteTo(d);}catch(e){$("routeStatus").textContent="Search/routing unavailable: "+e.message;}}
 async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon+'">Directions</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
 
 const announcedUpcoming=new Map();let lastUpcomingScan=0,lastUpcomingPosition=null;
@@ -491,26 +492,28 @@ function handleVoiceCommand(raw){
  }
  if(/what.?s coming up|what is coming up|what.?s ahead|anything ahead|scan ahead/.test(q)){voiceReply("Checking mapped places and road features ahead.");scanUpcoming(true);return;}
  if(/weather|rain|storm|forecast/.test(q)){if(!current){startGPS();voiceReply("I need your location first. Allow GPS and ask me for the weather again.");}else{voiceReply("Checking the latest local weather and official alerts.");getWeather();}return;}
+ const addStop=q.match(/^(?:hey\s+roadguardian[, ]*)?(?:add|include|make)\s+(?:another\s+)?stop\s+(?:at|to)\s+(.+)$/i)||q.match(/^next\s+stop\s+(?:is\s+)?(.+)$/i);
+ if(addStop){addVerbalStop(addStop[1]);return;}
+ if(/^(?:list|show|read|what are) (?:my |the )?stops[.!?]*$/.test(q)){voiceReply(routeStops.length?"Your stops in order: "+routeStops.map((s,i)=>(i+1)+", "+s.display_name).join("; ")+". Then destination: "+(activeDestination?.display_name||"not set"):"There are no intermediate stops.");return;}
+ const remove=q.match(/^(?:remove|delete) (?:stop )?(\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)[.!?]*$/);
+ if(remove){editStop(stopNumber(remove[1]),null);return;}
+ const move=q.match(/^move stop (\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (?:to|to position) (\d+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)[.!?]*$/);
+ if(move){editStop(stopNumber(move[1]),stopNumber(move[2]));return;}
  if(/gas|fuel station|petrol/.test(q)){voiceReply("Looking for nearby gas stations.");nearby("fuel");return;}
  if(/restaurant|food|places to eat/.test(q)){voiceReply("Looking for nearby restaurants.");nearby("restaurant");return;}
  if(/coffee|cafe/.test(q)){voiceReply("Looking for nearby coffee shops.");nearby("cafe");return;}
  if(/restroom|toilet|bathroom/.test(q)){voiceReply("Looking for nearby restrooms.");nearby("toilets");return;}
  if(/share.*(location|pin)|send.*(location|pin)/.test(q)){voiceReply("Sharing your current location.");shareCurrentPin(false);return;}
- const addStop=q.match(/^(?:add|include|make)\s+(?:another\s+)?stop\s+(?:at|to)\s+(.+)$/i)||q.match(/^next\s+stop\s+(?:is\s+)?(.+)$/i);
- if(addStop){addVerbalStop(addStop[1]);return;}
- const navSequence=q.match(/^(?:navigate|take me|drive|go)\s+to\s+(.+?)\s+(?:then|and then|with stops at)\s+(.+)$/i);
- if(navSequence){
-  (async()=>{try{routeStops=[];const names=[navSequence[1],...navSequence[2].split(/\s*,\s*|\s+then\s+/i)].map(x=>x.trim()).filter(Boolean);
-   for(const name of names)routeStops.push(await geocodeStop(name));
-   await drawRouteTo(routeStops[routeStops.length-1]);voiceReply("Your route with "+routeStops.length+" stops is ready.");
-  }catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;
- }
+ const withStops=q.match(/^(?:navigate|take me|drive|go)\s+to\s+(.+?)\s+with stops at\s+(.+)$/i);
+ if(withStops){(async()=>{try{const names=[...withStops[2].split(/\s*,\s*|\s+then\s+/i),withStops[1]].map(x=>x.trim()).filter(Boolean);if(names.length>25)throw Error("Too many waypoints");const points=[];for(const name of names)points.push(await geocodeStop(name));routeStops=points.slice(0,-1);const ok=await drawRouteTo(points[points.length-1]);voiceReply(ok===true?"Your route is ready.":ok===null?"Waiting for GPS to calculate your route.":"I could not calculate that route.");}catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;}
+ const navSequence=q.match(/^(?:navigate|take me|drive|go)\s+to\s+(.+?)\s+(?:then|and then)\s+(.+)$/i);
+ if(navSequence){(async()=>{try{const names=[navSequence[1],...navSequence[2].split(/\s*,\s*|\s+then\s+/i)].map(x=>x.trim()).filter(Boolean);if(names.length>25)throw Error("Too many waypoints");const points=[];for(const name of names)points.push(await geocodeStop(name));routeStops=points.slice(0,-1);const ok=await drawRouteTo(points[points.length-1]);voiceReply(ok===true?"Your route is ready.":ok===null?"Waiting for GPS to calculate your route.":"I could not calculate that route.");}catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;}
   const nearest=q.match(/^(?:give me )?(?:directions|the directions|a route)\s+to\s+(?:the )?nearest\s+(.+)$/i)||q.match(/^(?:take me|navigate|drive|go)\s+to\s+the nearest\s+(.+)$/i);
  if(nearest){const target=(nearest[1]||nearest[2]).replace(/[.!?]+$/,"").trim();navigateNearestPlace(target).catch(e=>{voiceReply("I couldn't find directions to the nearest "+target+". "+e.message);$("routeStatus").textContent="Nearest-place search unavailable: "+e.message;});return;}
  const nav=q.match(/^(?:give me directions to|directions to|navigate to|navigate|take me to|take me|find route to|go to)\s+(.+)$/i);
- if(nav){routeStops=[];$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
+ if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
- if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
+ if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, navigate to a place, add a stop, list stops, remove stop one, or move stop one to two.");return;}
  if(/ticket|fine|statute|points|speeding law/.test(q)){ $("ticketQuestion").value=raw;voiceReply("I will ask RoadGuardian AI to explain that. Current fines and penalties must be checked against official sources.");askRoadGuardianAI(raw,true);return;}
  askRoadGuardianAI(raw,true);
 }
@@ -574,7 +577,7 @@ function explainLiveSharing(){
 }
 function askTicket(){const q=$("ticketQuestion").value.trim();if(!q)return;$("ticketAnswer").innerHTML="<strong>Preliminary guidance only</strong><br>I can help explain a statute, but this preview does not yet have a connected legal-research AI or verified nationwide fine database. Penalties depend on the exact jurisdiction, charge, facts and current law. Do not rely on an estimated dollar amount without checking the official court or statute.<br><br>For New Jersey, start with the <a target='_blank' rel='noopener' href='https://www.njcourts.gov/'>New Jersey Courts</a> and <a target='_blank' rel='noopener' href='https://www.njleg.state.nj.us/'>New Jersey Legislature</a>. Search question: <em>"+escapeHtml(q)+"</em>";addEvent("Ticket law question",{summary:q});}
 $("tripReviewBtn").onclick=()=>{const content=$("tripReviewContent"),button=$("tripReviewBtn");const opening=content.hidden;content.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.textContent=opening?"✕ Close trip review":"🧭 Preview & review trips";if(opening)renderTripReview();};
-$("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,true);$("generalAiQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askRoadGuardianAI($("generalAiQuestion").value,true);}});$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn")?.addEventListener("click",startGPS);$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=searchDestination;$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
+$("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,true);$("generalAiQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askRoadGuardianAI($("generalAiQuestion").value,true);}});$("scanAheadBtn").onclick=()=>scanUpcoming(true);$("whereAmIBtn").onclick=tellWhereAmI;$("saveNamedLocationBtn").onclick=()=>{const n=$("locationNameInput").value.trim();if(!n){$("locationMemoryStatus").textContent="Enter a name such as Home, Work or Hotel.";return;}saveNamedLocation(n);$("locationNameInput").value="";};$("locationNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveNamedLocationBtn").click();});$("locateBtn")?.addEventListener("click",startGPS);$("centerBtn").onclick=()=>current&&map?.setView([current.lat,current.lon],16);$("searchBtn").onclick=()=>searchDestination();$("addSearchStopBtn").onclick=()=>searchDestination(true);$("destination").addEventListener("keydown",e=>{if(e.key==="Enter")searchDestination();});$("weatherBtn").onclick=getWeather;$("parkBtn").onclick=()=>saveParking(null);$("parkingAskBtn").onclick=askRememberParking;$("parkingAsk").addEventListener("keydown",e=>{if(e.key==="Enter")askRememberParking();});$("returnParkBtn").onclick=returnParking;$("askTicketBtn").onclick=askTicket;$("sharePinBtn").onclick=()=>shareCurrentPin(false);$("shareTripBtn").onclick=()=>shareCurrentPin(true);$("liveShareBtn").onclick=explainLiveSharing;
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));
 $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction, pothole, stop sign, ticket):");if(type)addEvent(type,{summary:"Manually recorded"});};

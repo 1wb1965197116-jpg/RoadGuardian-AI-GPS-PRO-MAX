@@ -239,11 +239,23 @@ function renderHeading(){
   const road=currentRoad||"locating road";
   $("headingText").textContent="Heading "+direction+" · "+road;
 }
+const alcoholArrival=RoadGuardianAlcoholArrival.create({
+ active:()=>!!window.__roadguardianMasterOn, trip:()=>tripActive, distance:tripDistanceMeters,
+ canSpeak:()=>!!$("voiceToggle")?.checked&&"speechSynthesis" in window&&!voiceSpeaking,
+ persist:trip=>localStorage.setItem("rg_trip_active",JSON.stringify(trip)),
+ lookup:async p=>{
+  const q='[out:json][timeout:15];(nwr(around:100,'+p.lat+','+p.lon+')["amenity"~"^(bar|pub|nightclub|biergarten)$"];nwr(around:100,'+p.lat+','+p.lon+')["shop"="alcohol"];);out center tags;';
+  const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:q});if(!r.ok)throw Error("Overpass unavailable");return (await r.json()).elements||[];
+ },
+ reverse:async p=>{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+p.lat+"&lon="+p.lon);if(!r.ok)throw Error("Reverse geocoding unavailable");return r.json();},
+ warn:msg=>{showAlert("Alcohol location safety warning",msg,"warning");speak(msg);addEvent("Alcohol location safety warning",{summary:msg});}
+});
 function updatePosition(pos){
   const previous=current;
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
+  alcoholArrival.update(current,Date.now());
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   if(window.__roadguardianMasterOn&&!previous){scanUpcoming(true);getWeather();}
   renderHeading();refreshRoadName();updateTurnInstruction();
@@ -432,6 +444,7 @@ window.RoadGuardianCore={
   addEvent("RoadGuardian master system activated",{summary:"GPS, road monitoring, voice assistant and available AI/dashcam systems enabled"});
  },
  deactivate:()=>{
+  alcoholArrival.reset();
   if(current)persistTripPoint("end",current);
   window.__roadguardianMasterOn=false;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}

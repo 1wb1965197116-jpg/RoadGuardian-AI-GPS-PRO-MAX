@@ -1,0 +1,13 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const A=require('../public/alcohol-arrival.js');
+const p={lat:40,lon:-74,accuracy:10,speed:0};
+function setup(){let trip={id:1},on=true,voice=true,where={osm_type:'node',osm_id:1,address:{state:'New Jersey',country_code:'us'}},places=[{type:'node',id:1,lat:40,lon:-74,tags:{shop:'alcohol',name:'Shop'}}],warns=[],saved=[];
+ const options={trip:()=>trip,active:()=>on,canSpeak:()=>voice,distance:(a,b)=>Math.hypot(a.lat-b.lat,a.lon-b.lon)*111000,lookup:async()=>places,reverse:async()=>where,persist:t=>saved.push(JSON.stringify(t)),warn:m=>warns.push(m)};
+ return {detector:A.create(options),warns,saved,setTrip:v=>trip=v,setOn:v=>on=v,setVoice:v=>voice=v,setWhere:v=>where=v};}
+async function stop(x,start){for(let i=0;i<5;i++)await x.detector.update(p,start+i*15000);}
+test('categories and content',()=>{for(const a of ['bar','pub','nightclub','biergarten'])assert(A.eligible({amenity:a}));assert(A.eligible({shop:'alcohol'}));assert(!A.eligible({amenity:'restaurant'}));assert(!/points/i.test(A.message('Shop',true)));assert.match(A.message('Shop',true),/New Jersey/);assert.doesNotMatch(A.message('Shop',false),/Jersey|dollars|offense/);});
+test('stopped exact match once per trip including reset',async()=>{const x=setup(), t=Date.now();await stop(x,t);assert.equal(x.warns.length,1);assert.equal(JSON.parse(x.saved[0]).alcoholWarnings[0],'node:1');await stop(x,t+65000);assert.equal(x.warns.length,1);x.detector.reset();await stop(x,t+130000);assert.equal(x.warns.length,1);x.setTrip({id:2});await stop(x,t+195000);assert.equal(x.warns.length,2);});
+test('passing, missing speed and inaccurate fixes do not warn',async()=>{const x=setup(),t=Date.now();for(let i=0;i<5;i++)await x.detector.update({...p,speed:5},t+i*15000);await x.detector.update({...p,speed:null},t+80000);await x.detector.update({...p,accuracy:100},t+95000);assert.equal(x.warns.length,0);});
+test('mismatched reverse location does not warn',async()=>{const x=setup();x.setWhere({osm_type:'way',osm_id:42});await stop(x,Date.now());assert.equal(x.warns.length,0);});
+test('outside NJ receives safety warning only',async()=>{const x=setup();x.setWhere({osm_type:'node',osm_id:1,address:{state:'Pennsylvania',country_code:'us'}});await stop(x,Date.now());assert.equal(x.warns.length,1);assert.doesNotMatch(x.warns[0],/New Jersey|dollars|offense/);});
+test('no warning when switched off or muted',async()=>{const x=setup(),t=Date.now();x.setOn(false);await stop(x,t);x.setOn(true);x.setVoice(false);await stop(x,t+70000);assert.equal(x.warns.length,0);});

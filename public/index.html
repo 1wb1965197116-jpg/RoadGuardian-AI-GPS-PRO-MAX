@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a2b"><meta name="description" content="RoadGuardian AI GPS PRO MAX — navigation, driving safety, weather and trip log.">
 <title>RoadGuardian AI GPS PRO MAX</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261203-vehiclecenter3"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261202-fuelcost1">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css?v=rg-20261203-vehiclecenter3"><link rel="stylesheet" href="/ai-hub.css?v=rg-20261203-maintenance1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head>
 <body>
@@ -94,6 +94,23 @@
 </div>
 <div class="vehicle-actions"><button id="saveVehicleBtn" class="primary" type="button">Save vehicle</button><button id="addVehicleBtn" type="button">＋ Add vehicle</button></div>
 <div id="vehicleSummary" class="hint"></div><div id="vehicleStatus" class="hint" role="status">Choose or add a vehicle, then save its details.</div>
+<div class="maintenance-center">
+<div class="maintenance-heading"><strong>Maintenance &amp; Repair History</strong><button id="exportMaintenanceBtn" type="button" class="subtle">Export records CSV</button></div>
+<p class="hint">Record oil changes, tires, brakes, repairs, inspections and other vehicle expenses.</p>
+<div class="form-grid">
+<label class="vehicle-field">Service type<select id="maintenanceTypeInput"><option>Oil change</option><option>Tires</option><option>Brakes</option><option>Repair</option><option>Inspection</option><option>Fluids / filters</option><option>Battery</option><option>Registration</option><option>Other</option></select></label>
+<label class="vehicle-field">Service date<input id="maintenanceDateInput" type="date"></label>
+<label class="vehicle-field">Total cost ($)<input id="maintenanceCostInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="e.g. 125.00"></label>
+<label class="vehicle-field">Odometer at service<input id="maintenanceOdometerInput" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 87500"></label>
+<label class="vehicle-field">Shop / provider<input id="maintenanceShopInput" type="text" maxlength="100" placeholder="Repair shop or provider"></label>
+</div>
+<label class="maintenance-check"><input id="resetServiceIntervalInput" type="checkbox"> Reset maintenance interval from this service mileage</label>
+<label class="vehicle-field">Notes<textarea id="maintenanceNotesInput" rows="2" maxlength="500" placeholder="Parts replaced, work completed, warranty details…"></textarea></label>
+<button id="saveMaintenanceBtn" class="primary" type="button">Save maintenance record</button>
+<div id="maintenanceStatus" class="hint" role="status"></div>
+<div id="maintenanceTotal" class="hint"></div>
+<div id="maintenanceRecordList" class="maintenance-record-list"></div>
+</div>
 </section>
 <div id="tripReviewSummary" class="hint">Your saved trips will appear here.</div>
 <div id="tripReviewList" class="trip-review-list"></div>
@@ -104,5 +121,5 @@
 <section class="disclaimer"><strong>Preview limitations:</strong> This first build is a working foundation, not a certified navigation or legal product. Posted speed limits, signs, cameras, toll prices, traffic signals and ticket penalties are not automatically verified in this version. GPS speed can be inaccurate. Do not interact with the screen while driving; set up your trip while parked. Dashcam recording and opt-in AI camera analysis are available in this preview but require device and browser support; background recording is not guaranteed. Live family tracking, crash detection, AI legal advice and real-time traffic require additional secure services and integrations.</section>
 </main>
 <nav class="bottom-nav"><a href="#map">Navigate</a><a href="#nearbyResults">Explore</a><a href="#eventLog">Driving log</a><a href="#ticketQuestion">Ticket AI</a></nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js?v=rg-20261202-fuelcost1"></script><script src="/dashcam.js?v=rg-20261202-fuelcost1"></script><script src="/ai-hub.js?v=rg-20261202-fuelcost1"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script src="/app.js?v=rg-20261203-maintenance1"></script><script src="/dashcam.js?v=rg-20261203-maintenance1"></script><script src="/ai-hub.js?v=rg-20261203-maintenance1"></script>
 </body></html>

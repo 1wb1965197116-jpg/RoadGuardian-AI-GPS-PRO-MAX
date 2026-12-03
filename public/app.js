@@ -246,7 +246,7 @@ function updatePosition(pos){
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   if(window.__roadguardianMasterOn&&!previous){scanUpcoming(true);getWeather();}
-  renderHeading();refreshRoadName();
+  renderHeading();refreshRoadName();updateTurnInstruction();
   if(pendingDestination){const target=pendingDestination;pendingDestination=null;drawRouteTo(target);}
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
@@ -270,6 +270,32 @@ async function addVerbalStop(query){
   voiceReply("Added stop "+routeStops.length+": "+stop.display_name+". You can say add another stop at any time.");
  }catch(e){voiceReply("I couldn't add that stop. "+e.message);}
 }
+let navigationSteps=[],navigationIndex=0,navigationPrompts=new Set(),navigationPreviousDistance=null,navigationFinished=false,navigationRerouting=false,navigationGeometry=[];
+function turnText(step){const m=step.maneuver||{},type=m.type||"turn",modifier=m.modifier||"",road=step.name?" onto "+step.name:"";if(type==="arrive")return "Arrive at "+(step.name||"your destination");if(type==="roundabout"||type==="rotary")return "Enter the roundabout"+(m.exit?" and take exit "+m.exit:"")+road;if(type==="merge")return "Merge"+(modifier?" "+modifier:"")+road;if(type==="fork")return "At the fork, keep "+(modifier||"along the route")+road;if(type==="continue"||type==="new name"||type==="notification")return "Continue"+(modifier?" "+modifier:"")+road;return "Turn "+(modifier||"as shown")+road;}
+function distanceToRoute(point,vertices){
+ const cos=Math.cos(point.lat*Math.PI/180),scale=111320;let nearest=Infinity;
+ for(let i=0;i<vertices.length;i++){const a=vertices[i],b=vertices[Math.min(i+1,vertices.length-1)];const ax=(a.lon-point.lon)*cos*scale,ay=(a.lat-point.lat)*scale,bx=(b.lon-point.lon)*cos*scale,by=(b.lat-point.lat)*scale,dx=bx-ax,dy=by-ay,t=(dx||dy)?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy))):0;nearest=Math.min(nearest,Math.hypot(ax+t*dx,ay+t*dy));}return nearest;
+}
+function updateTurnInstruction(){
+ const el=$("turnInstruction");if(!el||!current||!navigationSteps.length||navigationFinished)return;
+ if(navigationGeometry.length&&distanceToRoute(current,navigationGeometry)>200){
+  el.textContent="You appear off route. Recalculating. Follow posted signs.";
+  if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
+ }
+ let step=navigationSteps[navigationIndex],distance=tripDistanceMeters(current,step.point);
+ if(step.maneuver.type==="arrive"&&distance<=12){navigationFinished=true;el.textContent="Arrived at "+(step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
+ if(navigationPreviousDistance!==null&&navigationPreviousDistance>12&&distance>navigationPreviousDistance+20){
+  el.textContent="Navigation position uncertain. Recalculating. Follow posted signs.";
+  if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
+ }
+ const passed=navigationPreviousDistance!==null&&navigationPreviousDistance<=12&&distance>navigationPreviousDistance+3;
+ if(passed&&navigationIndex<navigationSteps.length-1){navigationIndex++;navigationPreviousDistance=null;step=navigationSteps[navigationIndex];distance=tripDistanceMeters(current,step.point);}
+ navigationPreviousDistance=distance;
+ const text=turnText(step),rounded=distance<160?Math.max(10,Math.round(distance*3.28084/50)*50)+" feet":(distance/1609.344).toFixed(1)+" miles";
+ el.textContent="Next: "+text+" in about "+rounded+". Follow posted signs; GPS and route instructions can be inaccurate.";
+ const stage=distance<=150?"near":distance<=800?"ahead":null,key=navigationIndex+":"+stage;
+ if(stage&&!navigationPrompts.has(key)){navigationPrompts.add(key);speak("In about "+rounded+", "+text+".");}
+}
 async function drawRouteTo(d){
  if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return;}
  try{
@@ -278,9 +304,13 @@ async function drawRouteTo(d){
   else if(routeStops[routeStops.length-1].display_name!==d.display_name)routeStops.push(d);
   if(routeStops.length>25)throw Error("This route has reached the 25-stop limit. Start a new route to add more.");
   const coords=[current,...routeStops].map(p=>p.lon+","+p.lat).join(";");
-  const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson");
+  const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=true");
   if(!route.ok)throw Error("Routing service unavailable");
   const data=await route.json();if(!data.routes?.length)throw Error("No driving route returned");
+  navigationSteps=(data.routes[0].legs||[]).flatMap((leg,legIndex,legs)=>(leg.steps||[]).filter(step=>step.maneuver?.type!=="depart"&&(step.maneuver?.type!=="arrive"||legIndex===legs.length-1))).filter(step=>Array.isArray(step.maneuver?.location)).map(step=>({...step,point:{lon:Number(step.maneuver.location[0]),lat:Number(step.maneuver.location[1])}})).filter(step=>Number.isFinite(step.point.lat)&&Number.isFinite(step.point.lon));
+  navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false;navigationGeometry=(data.routes[0].geometry.coordinates||[]).map(([lon,lat])=>({lon,lat}));
+  $("turnInstruction").hidden=false;if(navigationSteps.length)updateTurnInstruction();else $("turnInstruction").textContent="Turn instructions unavailable for this route. Follow posted signs.";
+
   if(routeLayer&&map)map.removeLayer(routeLayer);
   routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);
   routeStopMarkers.forEach(m=>map.removeLayer(m));routeStopMarkers=[];

@@ -61,3 +61,14 @@
 .trip-review-meta b{color:var(--text)}
 .trip-preview-one{width:100%;margin-top:11px}
 .trip-review-content[hidden]{display:none}
+
+.maintenance-center{margin:14px 0;padding:14px;background:#0d1b30;border:1px solid var(--line);border-radius:12px}
+.maintenance-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:10px}
+.maintenance-heading strong{font-size:14px}
+.maintenance-record-list{display:grid;gap:8px;margin-top:10px}
+.maintenance-record{padding:11px;background:#132238;border:1px solid var(--line);border-radius:10px}
+.maintenance-record-head{display:flex;justify-content:space-between;gap:10px}
+.maintenance-record p{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;color:#d5e1f2}
+.maintenance-check{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin:12px 0}
+.maintenance-check input{width:auto}
+@media(max-width:600px){.maintenance-heading>*{width:100%}}

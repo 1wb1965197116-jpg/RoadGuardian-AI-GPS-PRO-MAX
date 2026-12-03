@@ -464,8 +464,14 @@ function navigationIntent(raw){
 }
 function handoffNavigation(raw){
  const destination=navigationIntent(raw);if(!destination)return false;
- if(/^the nearest\s+/i.test(destination)){const target=destination.replace(/^the nearest\s+/i,"");navigateNearestPlace(target).catch(e=>{voiceReply("Nearest-place search failed. "+e.message);$("routeStatus").textContent="Nearest-place search unavailable: "+e.message;});return true;}
- $("destination").value=destination;voiceReply("Searching for "+destination+".");searchDestination(false,true);return true;
+ const url="https://waze.com/ul?q="+encodeURIComponent(destination)+"&navigate=yes";
+ const link=$("wazeOpenLink"),fallback=$("wazeFallbackBtn"),status=$("wazeHandoffStatus");
+ $("destination").value=destination;link.href=url;link.hidden=false;fallback.hidden=false;
+ fallback.onclick=()=>{link.hidden=true;fallback.hidden=true;status.textContent="Using RoadGuardian routing instead. Check the selected destination.";voiceReply("Using RoadGuardian routing instead. Check the selected destination.");searchDestination(false,true);};
+ status.textContent="Trying to open Waze. If it does not open, use Open Waze or, while parked, choose RoadGuardian routing. Waze launch cannot be confirmed here.";
+ voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");
+ try{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)status.textContent="Waze launch could not be confirmed and may be blocked. While parked, tap Open Waze or choose RoadGuardian routing.";}catch(e){status.textContent="Waze launch could not be started. While parked, tap Open Waze or choose RoadGuardian routing.";}
+ return true;
 }
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
@@ -517,6 +523,8 @@ function handleVoiceCommand(raw){
  }
  if(/what.?s coming up|what is coming up|what.?s ahead|anything ahead|scan ahead/.test(q)){voiceReply("Checking mapped places and road features ahead.");scanUpcoming(true);return;}
 
+ if(/^(?:navigate|take me|drive|go)\s+to\s+.+?\s+(?:with stops at|then|and then)\s+/i.test(q)){voiceReply("Waze handoff supports one destination in this version. Please ask for one destination at a time.");return;}
+ if(handoffNavigation(raw))return;
  const addStop=q.match(/^(?:hey\s+roadguardian[, ]*)?(?:add|include|make)\s+(?:another\s+)?stop\s+(?:at|to)\s+(.+)$/i)||q.match(/^next\s+stop\s+(?:is\s+)?(.+)$/i);
  if(addStop){addVerbalStop(addStop[1]);return;}
  if(/^(?:list|show|read|what are) (?:my |the )?stops[.!?]*$/.test(q)){voiceReply(routeStops.length?"Your stops in order: "+routeStops.map((s,i)=>(i+1)+", "+s.display_name).join("; ")+". Then destination: "+(activeDestination?.display_name||"not set"):"There are no intermediate stops.");return;}
@@ -529,16 +537,13 @@ function handleVoiceCommand(raw){
  if(withStops){(async()=>{try{const names=[...withStops[2].split(/\s*,\s*|\s+then\s+/i),withStops[1]].map(x=>x.trim()).filter(Boolean);if(names.length>25)throw Error("Too many waypoints");const points=[];for(const name of names)points.push(await geocodeStop(name));routeStops=points.slice(0,-1);const ok=await drawRouteTo(points[points.length-1]);voiceReply(ok===true?"Your route is ready.":ok===null?"Waiting for GPS to calculate your route.":"I could not calculate that route.");}catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;}
  const navSequence=q.match(/^(?:navigate|take me|drive|go)\s+to\s+(.+?)\s+(?:then|and then)\s+(.+)$/i);
  if(navSequence){(async()=>{try{const names=[navSequence[1],...navSequence[2].split(/\s*,\s*|\s+then\s+/i)].map(x=>x.trim()).filter(Boolean);if(names.length>25)throw Error("Too many waypoints");const points=[];for(const name of names)points.push(await geocodeStop(name));routeStops=points.slice(0,-1);const ok=await drawRouteTo(points[points.length-1]);voiceReply(ok===true?"Your route is ready.":ok===null?"Waiting for GPS to calculate your route.":"I could not calculate that route.");}catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;}
-  const nearest=q.match(/^(?:give me )?(?:directions|the directions|a route)\s+to\s+(?:the )?nearest\s+(.+)$/i)||q.match(/^(?:take me|navigate|drive|go)\s+to\s+the nearest\s+(.+)$/i);
- if(nearest){const target=(nearest[1]||nearest[2]).replace(/[.!?]+$/,"").trim();navigateNearestPlace(target).catch(e=>{voiceReply("I couldn't find directions to the nearest "+target+". "+e.message);$("routeStatus").textContent="Nearest-place search unavailable: "+e.message;});return;}
- if(handoffNavigation(raw))return;
  if(/weather|rain|storm|forecast/.test(q)){if(!current){startGPS();voiceReply("I need your location first. Allow GPS and ask me for the weather again.");}else{voiceReply("Checking the latest local weather and official alerts.");getWeather();}return;}
  if(/gas|fuel station|petrol/.test(q)){voiceReply("Looking for nearby gas stations.");nearby("fuel");return;}
  if(/restaurant|food|places to eat/.test(q)){voiceReply("Looking for nearby restaurants.");nearby("restaurant");return;}
  if(/coffee|cafe/.test(q)){voiceReply("Looking for nearby coffee shops.");nearby("cafe");return;}
  if(/restroom|toilet|bathroom/.test(q)){voiceReply("Looking for nearby restrooms.");nearby("toilets");return;}
  const nav=q.match(/^(?:give me directions to|directions to|navigate to|navigate|take me to|take me|find route to|go to)\s+(.+)$/i);
- if(nav){$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
+ if(nav){handoffNavigation("directions to "+nav[1]);return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, navigate to a place, add a stop, list stops, remove stop one, or move stop one to two.");return;}
  if(window.RGNJLookup && /39\s*[:\-–—\s]\s*(?:3|4|6b)\s*[:\-–—\s]/i.test(raw)){

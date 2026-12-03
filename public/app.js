@@ -462,15 +462,27 @@ function navigationIntent(raw){
  const match=text.match(/^(?:(?:please\s+)?(?:show\s+me\s+|give\s+me\s+|get\s+me\s+)?(?:the\s+)?directions\s+to|(?:please\s+)?navigate(?:\s+me)?\s+to|(?:please\s+)?take\s+me\s+to|(?:please\s+)?how\s+do\s+i\s+get\s+to|(?:please\s+)?go\s+to|(?:please\s+)?find\s+(?:a\s+)?route\s+to)\s+(.+?)\s*[.!?]*$/i);
  return match?match[1].replace(/[.!?]+$/,"").trim():null;
 }
+// Build missing controls for older cached HTML shells as well as the current shell.
+function ensureWazeControls(){
+ let link=$("wazeOpenLink"),fallback=$("wazeFallbackBtn"),status=$("wazeHandoffStatus");
+ const host=document.querySelector(".voice-panel")||$("voiceAssistantBtn")?.parentElement||document.body;
+ if(!status){status=document.createElement("div");status.id="wazeHandoffStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");host.appendChild(status);}
+ if(!link){link=document.createElement("a");link.id="wazeOpenLink";link.textContent="Open Waze";link.target="_blank";link.rel="noopener noreferrer";host.appendChild(link);}
+ if(!fallback){fallback=document.createElement("button");fallback.id="wazeFallbackBtn";fallback.type="button";fallback.textContent="Use RoadGuardian routing instead";host.appendChild(fallback);}
+ return {link,fallback,status};
+}
 function handoffNavigation(raw){
  const destination=navigationIntent(raw);if(!destination)return false;
  const url="https://waze.com/ul?q="+encodeURIComponent(destination)+"&navigate=yes";
- const link=$("wazeOpenLink"),fallback=$("wazeFallbackBtn"),status=$("wazeHandoffStatus");
- $("destination").value=destination;link.href=url;link.hidden=false;fallback.hidden=false;
- fallback.onclick=()=>{link.hidden=true;fallback.hidden=true;status.textContent="Using RoadGuardian routing instead. Check the selected destination.";voiceReply("Using RoadGuardian routing instead. Check the selected destination.");searchDestination(false,true);};
+ const {link,fallback,status}=ensureWazeControls();
+ const field=$("destination");if(field)field.value=destination;
+ link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
+ link.style.display="inline-block";fallback.style.display="inline-block";
+ fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead. Check the selected destination.";try{voiceReply("Using RoadGuardian routing instead. Check the selected destination.");}catch(e){}if(field)field.value=destination;searchDestination(false,true);};
  status.textContent="Trying to open Waze. If it does not open, use Open Waze or, while parked, choose RoadGuardian routing. Waze launch cannot be confirmed here.";
- voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");
- try{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)status.textContent="Waze launch could not be confirmed and may be blocked. While parked, tap Open Waze or choose RoadGuardian routing.";}catch(e){status.textContent="Waze launch could not be started. While parked, tap Open Waze or choose RoadGuardian routing.";}
+ try{voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");}catch(e){status.textContent="Waze is ready to open. If it does not open, use either control while parked.";}
+ // Let the browser paint controls before the optional, potentially blocked handoff.
+ requestAnimationFrame(()=>setTimeout(()=>{try{window.open(url,"_blank","noopener,noreferrer");}catch(e){status.textContent="Waze launch could not be started. While parked, tap Open Waze or choose RoadGuardian routing.";}},0));
  return true;
 }
 async function askRoadGuardianAI(question,voice=false){

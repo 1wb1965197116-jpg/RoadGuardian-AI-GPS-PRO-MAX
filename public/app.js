@@ -19,7 +19,7 @@ function persistTripPoint(kind,position=current){
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
@@ -64,6 +64,7 @@ function tripDistanceMeters(a,b){
 function renderTripReview(){
  const list=$("tripReviewList"),summary=$("tripReviewSummary");if(!list||!summary)return;
  const fuelSettings=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
+ renderVehicleCenter();
  const mpgInput=$("fuelMpgInput"),priceInput=$("fuelPriceInput");
  if(mpgInput&&document.activeElement!==mpgInput)mpgInput.value=fuelSettings.mpg??"";
  if(priceInput&&document.activeElement!==priceInput)priceInput.value=fuelSettings.pricePerGallon??"";
@@ -81,9 +82,12 @@ function renderTripReview(){
   const traveled=path.slice(1).reduce((sum,p,i)=>sum+tripDistanceMeters(path[i],p),0);
   const miles=traveled/1609.344;
   const distance=path.length>1?miles.toFixed(2)+" mi GPS path estimate": "Waiting for more GPS points";
-  const gallons=fuelReady?miles/mpg:null,estimatedFuelCost=fuelReady?gallons*fuelPrice:null;
-  const fuelText=fuelReady&&path.length>1?"~"+gallons.toFixed(2)+" gal · ~$"+estimatedFuelCost.toFixed(2):"Enter MPG and fuel price";
-  const costPerMile=fuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/mi":"Unavailable";
+  const tripVehicle=getVehicles().find(v=>v.id===t.vehicleId)||getVehicles()[0];
+  const tripMpg=Number(tripVehicle?.mpg??fuelSettings.mpg),tripPrice=Number(tripVehicle?.pricePerGallon??fuelSettings.pricePerGallon);
+  const tripFuelReady=Number.isFinite(tripMpg)&&tripMpg>0&&Number.isFinite(tripPrice)&&tripPrice>0;
+  const gallons=tripFuelReady?miles/tripMpg:null,estimatedFuelCost=tripFuelReady?gallons*tripPrice:null;
+  const fuelText=tripFuelReady&&path.length>1?"~"+gallons.toFixed(2)+" gal · ~$"+estimatedFuelCost.toFixed(2):"Enter MPG and fuel price";
+  const costPerMile=tripFuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/mi":"Unavailable";
   const startMs=startDate&&!Number.isNaN(startDate.getTime())?startDate.getTime():null,endMs=endDate&&!Number.isNaN(endDate.getTime())?endDate.getTime():Date.now();
   const elapsed=startMs==null?null:Math.max(0,endMs-startMs),duration=elapsed==null?"Unavailable":Math.floor(elapsed/3600000)+"h "+Math.floor(elapsed%3600000/60000)+"m";
   const speeds=path.map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
@@ -93,7 +97,7 @@ function renderTripReview(){
   const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
   const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
   const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
-  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Estimated fuel:</b> '+escapeHtml(fuelText)+'</span><span><b>Fuel cost per mile:</b> '+escapeHtml(costPerMile)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
+  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Vehicle:</b> '+escapeHtml(tripVehicle?.name||"Unassigned") +'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Estimated fuel:</b> '+escapeHtml(fuelText)+'</span><span><b>Fuel cost per mile:</b> '+escapeHtml(costPerMile)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
  }).join("");
  list.querySelectorAll("[data-trip-export-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripExportIndex)];if(!trip)return;
@@ -124,6 +128,61 @@ function renderTripReview(){
   summary.textContent="Map preview shown for "+(trip._active?"your active trip":"the selected trip")+". The solid line follows GPS points recorded by this device; gaps may occur if GPS or the browser was unavailable.";
  }));
 }
+
+
+// Local vehicle garage. Vehicle and trip data remain on this device.
+function getVehicles(){
+ let vehicles=JSON.parse(localStorage.getItem("rg_vehicles")||"[]");
+ if(!vehicles.length){
+  const legacy=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
+  vehicles=[{id:"vehicle-"+Date.now(),name:"My vehicle",mpg:legacy.mpg||"",pricePerGallon:legacy.pricePerGallon||"",maintenanceInterval:5000,lastServiceOdometer:0,notes:""}];
+  localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));
+ }
+ return vehicles;
+}
+function selectedVehicleId(){
+ const vehicles=getVehicles();let id=localStorage.getItem("rg_selected_vehicle_id");
+ if(!vehicles.some(v=>v.id===id)){id=vehicles[0].id;localStorage.setItem("rg_selected_vehicle_id",id);}
+ return id;
+}
+function renderVehicleCenter(){
+ const vehicles=getVehicles(),select=$("vehicleSelect"),chosen=vehicles.find(v=>v.id===selectedVehicleId())||vehicles[0];
+ if(select){select.innerHTML=vehicles.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name||"Vehicle")+'</option>').join("");select.value=chosen.id;}
+ const fields={vehicleNameInput:chosen.name,vehicleMpgInput:chosen.mpg,vehiclePriceInput:chosen.pricePerGallon,maintenanceIntervalInput:chosen.maintenanceInterval,lastServiceOdometerInput:chosen.lastServiceOdometer};
+ Object.entries(fields).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=value??"";});
+ const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]"),active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
+ const assigned=[...trips,...(active?[active]:[])].filter(t=>t.vehicleId===chosen.id);
+ const meters=assigned.reduce((sum,t)=>{const p=Array.isArray(t.track)&&t.track.length?t.track:[t.start,t.end].filter(Boolean);return sum+p.slice(1).reduce((n,x,i)=>n+tripDistanceMeters(p[i],x),0);},0);
+ const miles=meters/1609.344,interval=Number(chosen.maintenanceInterval)||0,last=Number(chosen.lastServiceOdometer)||0;
+ const until=interval>0?Math.max(0,interval-(miles%interval)):null;
+ const summary=$("vehicleSummary");
+ if(summary)summary.textContent=assigned.length+" trip(s) assigned · "+miles.toFixed(1)+" GPS miles recorded for this vehicle"+(until===null?" · Set a maintenance interval to estimate service reminders.":" · Approx. "+until.toFixed(0)+" miles until next interval (GPS-only estimate).");
+}
+function saveVehicle(){
+ const vehicles=getVehicles(),id=selectedVehicleId(),v=vehicles.find(x=>x.id===id);if(!v)return;
+ const name=$("vehicleNameInput").value.trim();
+ const mpg=Number($("vehicleMpgInput").value),price=Number($("vehiclePriceInput").value),interval=Number($("maintenanceIntervalInput").value),last=Number($("lastServiceOdometerInput").value);
+ if(!name){$("vehicleStatus").textContent="Enter a vehicle name.";return;}
+ if($("vehicleMpgInput").value&&(mpg<=0||mpg>200)){$("vehicleStatus").textContent="MPG must be between 0 and 200.";return;}
+ if($("vehiclePriceInput").value&&(price<=0||price>30)){$("vehicleStatus").textContent="Fuel price must be between $0 and $30.";return;}
+ if($("maintenanceIntervalInput").value&&(interval<100||interval>100000)){$("vehicleStatus").textContent="Maintenance interval must be 100–100,000 miles.";return;}
+ if($("lastServiceOdometerInput").value&&last<0){$("vehicleStatus").textContent="Last service mileage cannot be negative.";return;}
+ Object.assign(v,{name,mpg:$("vehicleMpgInput").value?mpg:"",pricePerGallon:$("vehiclePriceInput").value?price:"",maintenanceInterval:$("maintenanceIntervalInput").value?interval:"",lastServiceOdometer:$("lastServiceOdometerInput").value?last:0});
+ localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));
+ localStorage.setItem("rg_fuel_settings",JSON.stringify({mpg:v.mpg,pricePerGallon:v.pricePerGallon}));
+ $("vehicleStatus").textContent="Saved "+name+". New trips will use this vehicle.";
+ renderVehicleCenter();renderTripReview();
+}
+function addVehicle(){
+ const vehicles=getVehicles(),id="vehicle-"+Date.now();
+ vehicles.push({id,name:"New vehicle "+(vehicles.length+1),mpg:"",pricePerGallon:"",maintenanceInterval:5000,lastServiceOdometer:0,notes:""});
+ localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));localStorage.setItem("rg_selected_vehicle_id",id);
+ $("vehicleStatus").textContent="New vehicle added. Enter its details and save.";
+ renderVehicleCenter();
+}
+$("vehicleSelect")?.addEventListener("change",e=>{localStorage.setItem("rg_selected_vehicle_id",e.target.value);const v=getVehicles().find(x=>x.id===e.target.value);if(v)localStorage.setItem("rg_fuel_settings",JSON.stringify({mpg:v.mpg,pricePerGallon:v.pricePerGallon}));renderVehicleCenter();renderTripReview();});
+$("saveVehicleBtn")?.addEventListener("click",saveVehicle);
+$("addVehicleBtn")?.addEventListener("click",addVehicle);
 
 function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));renderLog();}
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}

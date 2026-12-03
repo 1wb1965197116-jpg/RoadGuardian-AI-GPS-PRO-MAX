@@ -107,6 +107,7 @@ function renderTripReview(){
   const blob=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
   a.href=blob;a.download="roadguardian-trip-"+(trip.id||Date.now())+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(blob),1000);
  }));
+ renderExpenseDashboard();
  list.querySelectorAll("[data-trip-review-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripReviewIndex)];if(!trip)return;
   const recorded=Array.isArray(trip.track)&&trip.track.length?trip.track:[trip.start,trip.end].filter(Boolean);
@@ -291,6 +292,24 @@ async function drawRouteTo(d){
   scanUpcoming(true);getWeather();
  }catch(e){$("routeStatus").textContent="Route unavailable: "+e.message;}
 }
+
+async function navigateNearestPlace(query){
+ const target=String(query||"").trim();
+ if(!current){voiceReply("Getting your GPS location so I can find the nearest "+target+".");startGPS();return;}
+ if(/mcdonald'?s|mcdonalds/i.test(target)){
+  const q='[out:json][timeout:20];(nwr(around:20000,'+current.lat+','+current.lon+')["name"~"McDonald",i]["amenity"~"fast_food|restaurant"];);out center tags;';
+  const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"content-type":"text/plain;charset=UTF-8"},body:q});
+  if(!response.ok)throw Error("Nearby restaurant search is temporarily unavailable.");
+  const data=await response.json();
+  const candidates=(data.elements||[]).map(x=>({lat:Number(x.lat??x.center?.lat),lon:Number(x.lon??x.center?.lon),display_name:[x.tags?.name,x.tags?.["addr:street"],x.tags?.["addr:city"]].filter(Boolean).join(", ")||"McDonald's"})).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+  candidates.sort((a,b)=>tripDistanceMeters(current,a)-tripDistanceMeters(current,b));
+  if(!candidates.length)throw Error("No mapped McDonald's was found within 20 km of your current GPS location.");
+  const d=candidates[0];routeStops=[];$("destination").value=d.display_name;
+  voiceReply("I found the nearest mapped McDonald's: "+d.display_name+". Calculating driving directions.");await drawRouteTo(d);return;
+ }
+ const d=await geocodeStop(target+" near my current location");routeStops=[];$("destination").value=d.display_name;
+ voiceReply("I found "+d.display_name+". Calculating directions.");await drawRouteTo(d);
+}
 async function searchDestination(){const q=$("destination").value.trim();if(!q)return;try{routeStops=[];routeStopMarkers.forEach(m=>map?.removeLayer(m));routeStopMarkers=[];$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);addEvent("Destination selected",{summary:d.display_name});await drawRouteTo(d);}catch(e){$("routeStatus").textContent="Search/routing unavailable: "+e.message;}}
 async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon+'">Directions</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
 
@@ -399,7 +418,7 @@ async function askRoadGuardianAI(question,voice=false){
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
  const token=sessionStorage.getItem("rg_ai_admin_token")||"";
- if(!token){const msg="Open the AI Hub, enter your RoadGuardian access token, and connect an AI provider. Then I can answer general questions as well as driving requests.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
+ if(!token){const msg="Navigation, GPS, nearby places, trip tracking and driving alerts work without connecting an AI provider. For general AI questions or ticket explanations, optionally connect an AI provider in AI Hub.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
  const selected=$("aiProviderSelect");
  const providerIds=selected?[...selected.selectedOptions].map(o=>o.value):[];
  try{
@@ -457,7 +476,9 @@ function handleVoiceCommand(raw){
    await drawRouteTo(routeStops[routeStops.length-1]);voiceReply("Your route with "+routeStops.length+" stops is ready.");
   }catch(e){voiceReply("I couldn't build that multi-stop route. "+e.message);}})();return;
  }
-  const nav=q.match(/^(?:navigate|take me|directions to|find route to|go to)\s+(.+)$/i);
+  const nearest=q.match(/^(?:give me )?(?:directions|the directions|a route)\s+to\s+(?:the )?nearest\s+(.+)$/i)||q.match(/^(?:take me|navigate|drive|go)\s+to\s+the nearest\s+(.+)$/i);
+ if(nearest){const target=(nearest[1]||nearest[2]).replace(/[.!?]+$/,"").trim();navigateNearestPlace(target).catch(e=>{voiceReply("I couldn't find directions to the nearest "+target+". "+e.message);$("routeStatus").textContent="Nearest-place search unavailable: "+e.message;});return;}
+ const nav=q.match(/^(?:give me directions to|directions to|navigate to|navigate|take me to|take me|find route to|go to)\s+(.+)$/i);
  if(nav){routeStops=[];$("destination").value=nav[1].replace(/[.!?]+$/,"");voiceReply("Searching for "+$("destination").value+".");searchDestination();return;}
  if(/(start|turn on|enable).*(gps|location)/.test(q)){startGPS();voiceReply("Starting GPS location.");return;}
  if(/help|what can you do|commands/.test(q)){voiceReply("You can ask me to remember your parking, take you back to your car, find gas, restaurants, coffee or restrooms, check weather, share your location, start GPS, or navigate to a place.");return;}
@@ -559,7 +580,7 @@ function saveMaintenanceRecord(){
  $("maintenanceCostInput").value="";$("maintenanceOdometerInput").value="";$("maintenanceShopInput").value="";$("maintenanceNotesInput").value="";$("resetServiceIntervalInput").checked=false;
  $("maintenanceStatus").textContent="Maintenance record saved for the selected vehicle.";
  addEvent("Vehicle maintenance recorded",{summary:type+" · $"+cost.toFixed(2)+(odoRaw!==""?" · "+odo.toLocaleString()+" mi":"")});
- renderMaintenanceRecords();renderVehicleCenter();
+ renderMaintenanceRecords();renderVehicleCenter();renderExpenseDashboard();
 }
 function exportMaintenanceRecords(){
  const vehicleId=selectedVehicleId(),v=getVehicles().find(x=>x.id===vehicleId),records=getMaintenanceRecords().filter(r=>r.vehicleId===vehicleId);
@@ -571,3 +592,29 @@ function exportMaintenanceRecords(){
 $("saveMaintenanceBtn")?.addEventListener("click",saveMaintenanceRecord);
 $("exportMaintenanceBtn")?.addEventListener("click",exportMaintenanceRecords);
 if($("maintenanceDateInput")&&!$("maintenanceDateInput").value)$("maintenanceDateInput").value=new Date().toISOString().slice(0,10);
+
+
+function renderExpenseDashboard(){
+ const vehicleSelect=$("expenseVehicleFilter"),yearSelect=$("expenseYearFilter");if(!vehicleSelect||!yearSelect)return;
+ const vehicles=getVehicles(),trips=JSON.parse(localStorage.getItem("rg_trips")||"[]"),active=JSON.parse(localStorage.getItem("rg_trip_active")||"null"),allTrips=[...trips,...(active?[active]:[])],records=getMaintenanceRecords(),years=new Set();
+ allTrips.forEach(t=>{const d=t.start?.time?new Date(t.start.time):null;if(d&&!Number.isNaN(d.getTime()))years.add(d.getFullYear());});
+ records.forEach(r=>{const d=r.date?new Date(r.date+"T12:00:00"):null;if(d&&!Number.isNaN(d?.getTime()))years.add(d.getFullYear());});
+ const oldVehicle=vehicleSelect.value||"all",oldYear=yearSelect.value||"all";
+ vehicleSelect.innerHTML='<option value="all">All vehicles</option>'+vehicles.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name)+'</option>').join("");
+ vehicleSelect.value=[...vehicleSelect.options].some(o=>o.value===oldVehicle)?oldVehicle:"all";
+ yearSelect.innerHTML='<option value="all">All years</option>'+[...years].sort((a,b)=>b-a).map(y=>'<option value="'+y+'">'+y+'</option>').join("");
+ yearSelect.value=[...yearSelect.options].some(o=>o.value===oldYear)?oldYear:"all";
+ const vf=vehicleSelect.value,yf=yearSelect.value,monthly=new Map();let fuel=0,maintenance=0,miles=0;
+ const bucket=k=>{if(!monthly.has(k))monthly.set(k,{fuel:0,maintenance:0,miles:0,trips:0});return monthly.get(k);};
+ allTrips.forEach(t=>{if(vf!=="all"&&t.vehicleId!==vf)return;const d=t.start?.time?new Date(t.start.time):null;if(!d||Number.isNaN(d.getTime())||(yf!=="all"&&String(d.getFullYear())!==yf))return;
+  const path=Array.isArray(t.track)&&t.track.length?t.track:[t.start,t.end].filter(Boolean),mi=path.slice(1).reduce((sum,p,i)=>sum+tripDistanceMeters(path[i],p),0)/1609.344,v=vehicles.find(x=>x.id===t.vehicleId)||vehicles[0],mpg=Number(v?.mpg),price=Number(v?.pricePerGallon),fc=mpg>0&&price>0?mi/mpg*price:0,key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),m=bucket(key);
+  m.fuel+=fc;m.miles+=mi;m.trips++;fuel+=fc;miles+=mi;
+ });
+ records.forEach(r=>{if(vf!=="all"&&r.vehicleId!==vf)return;const d=r.date?new Date(r.date+"T12:00:00"):null;if(!d||Number.isNaN(d.getTime())||(yf!=="all"&&String(d.getFullYear())!==yf))return;
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),m=bucket(key),cost=Number(r.cost)||0;m.maintenance+=cost;maintenance+=cost;
+ });
+ const money=n=>"$"+n.toFixed(2);$("expenseFuelTotal").textContent=money(fuel);$("expenseMaintenanceTotal").textContent=money(maintenance);$("expenseCombinedTotal").textContent=money(fuel+maintenance);$("expenseMilesTotal").textContent=miles.toFixed(1)+" mi";
+ const rows=[...monthly.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ $("expenseMonthlyTable").innerHTML=rows.length?'<table><thead><tr><th>Month</th><th>Trips</th><th>GPS miles</th><th>Fuel est.</th><th>Service / repair</th><th>Total</th></tr></thead><tbody>'+rows.map(([key,m])=>{const [y,mo]=key.split("-"),label=new Date(Number(y),Number(mo)-1,1).toLocaleDateString(undefined,{month:"short",year:"numeric"});return '<tr><td>'+label+'</td><td>'+m.trips+'</td><td>'+m.miles.toFixed(1)+'</td><td>'+money(m.fuel)+'</td><td>'+money(m.maintenance)+'</td><td>'+money(m.fuel+m.maintenance)+'</td></tr>';}).join("")+'</tbody></table>':'<div class="result">No trips or service expenses match these filters yet.</div>';
+}
+$("expenseVehicleFilter")?.addEventListener("change",renderExpenseDashboard);$("expenseYearFilter")?.addEventListener("change",renderExpenseDashboard);$("refreshExpenseDashboard")?.addEventListener("click",renderExpenseDashboard);

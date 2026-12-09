@@ -1,0 +1,6 @@
+/* GTFS schedule lookup; times and dates are in the agency time zone. */
+(function(root){'use strict';
+function active(service,date,calendar,exceptions){const key=date.replaceAll('-','');const ex=exceptions.find(x=>x.service_id===service&&x.date===key);if(ex)return ex.exception_type==='1';const c=calendar.find(x=>x.service_id===service);if(!c||key<c.start_date||key>c.end_date)return false;const day=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date(date+'T12:00:00Z').getUTCDay()];return c[day]==='1';}
+function seconds(t){const m=/^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(t||'');return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3]):NaN;}
+function departures(feed,stop,date,after){const trips=new Map(feed.trips.map(t=>[t.trip_id,t]));const routes=new Map(feed.routes.map(r=>[r.route_id,r]));return feed.stop_times.filter(s=>s.stop_id===stop&&seconds(s.departure_time)>=after).map(s=>({s,t:trips.get(s.trip_id)})).filter(({t})=>t&&active(t.service_id,date,feed.calendar||[],feed.calendar_dates||[])).map(({s,t})=>({time:s.departure_time,trip_id:t.trip_id,headsign:t.trip_headsign||'',route:routes.get(t.route_id)||null})).sort((a,b)=>seconds(a.time)-seconds(b.time));}
+root.NJTSchedule={active,seconds,departures};})(typeof window==='undefined'?globalThis:window);

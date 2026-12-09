@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "areas": [
+    {
+      "id": "us-part-01",
+      "name": "us-part-01 (-125,24,-115,32)",
+      "asset": "us-part-01.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 8867866,
+      "sha256": "d7824681fc4835f6d0e1fb0a98ba4788e6eb625fb1b6d2e9e0d8fd0d2cc65c67",
+      "bbox": [
+        -125,
+        24,
+        -115,
+        32
+      ]
+    },
+    {
+      "id": "us-part-02",
+      "name": "us-part-02 (-115,24,-105,32)",
+      "asset": "us-part-02.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 288999857,
+      "sha256": "055faad00419c22b11a4c3b92088a45e673990aad6781a98acf3ca6c61ae7de1",
+      "bbox": [
+        -115,
+        24,
+        -105,
+        32
+      ]
+    },
+    {
+      "id": "us-part-03",
+      "name": "us-part-03 (-105,24,-95,32)",
+      "asset": "us-part-03.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 648134739,
+      "sha256": "41193275437cb859cedf7c19adcf1dca510a80939b412a79fcbfd7fb49bcbc23",
+      "bbox": [
+        -105,
+        24,
+        -95,
+        32
+      ]
+    },
+    {
+      "id": "us-part-04",
+      "name": "us-part-04 (-95,24,-85,32)",
+      "asset": "us-part-04.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 506362877,
+      "sha256": "311c91b4d14c0c99195265c62c03ad283ba51e5d2de89c65fa1486a49bb5d1a7",
+      "bbox": [
+        -95,
+        24,
+        -85,
+        32
+      ]
+    },
+    {
+      "id": "us-part-05",
+      "name": "us-part-05 (-85,24,-75,32)",
+      "asset": "us-part-05.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1054791826,
+      "sha256": "2bc71bbfbc35ddc0ce98f1b15af10a0900a0de5114864bf2f16230df62052ff7",
+      "bbox": [
+        -85,
+        24,
+        -75,
+        32
+      ]
+    },
+    {
+      "id": "us-part-06",
+      "name": "us-part-06 (-75,24,-66,32)",
+      "asset": "us-part-06.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1127176,
+      "sha256": "1986318b758fdd12208c204fe8b7f55851eb05a2f8224f8f2056ea9bf5a2d515",
+      "bbox": [
+        -75,
+        24,
+        -66,
+        32
+      ]
+    },
+    {
+      "id": "barbados-20261209",
+      "name": "Barbados",
+      "asset": "barbados-20261209.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 7306949,
+      "sha256": "638c8d77afa6bdc1980ec8cd30015c26d57be485098730dedb6658548a81331f",
+      "bbox": [
+        -59.7,
+        13.02,
+        -59.39,
+        13.36
+      ]
+    },
+    {
+      "id": "us-part-07",
+      "name": "us-part-07 (-125,32,-120,40)",
+      "asset": "us-part-07.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 497367382,
+      "sha256": "86429f899eb7e22299aa3f336254037e458549f8e5ef6a24635a0ff5533d3ab3",
+      "bbox": [
+        -125,
+        32,
+        -120,
+        40
+      ]
+    },
+    {
+      "id": "us-part-08",
+      "name": "us-part-08 (-120,32,-115,40)",
+      "asset": "us-part-08.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 788421985,
+      "sha256": "f24ca4069f0a5f03046dffcfc9e2d5b3f753b155465d18c21009159b14457010",
+      "bbox": [
+        -120,
+        32,
+        -115,
+        40
+      ]
+    },
+    {
+      "id": "us-part-09",
+      "name": "us-part-09 (-115,32,-110,40)",
+      "asset": "us-part-09.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 523348905,
+      "sha256": "47e1c1708ddea189dcf35a20c007654e3c7d32879759139551a679e879877194",
+      "bbox": [
+        -115,
+        32,
+        -110,
+        40
+      ]
+    },
+    {
+      "id": "us-part-10",
+      "name": "us-part-10 (-110,32,-105,40)",
+      "asset": "us-part-10.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 550034592,
+      "sha256": "3951c4802744a010078a634d44b5d76ce63f6db74a06b4d928183cb4046e3bed",
+      "bbox": [
+        -110,
+        32,
+        -105,
+        40
+      ]
+    },
+    {
+      "id": "us-part-11",
+      "name": "us-part-11 (-105,32,-100,40)",
+      "asset": "us-part-11.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 348058247,
+      "sha256": "cfb8a94ecb8d1797769f83911e8f725cb709ea122858c869779a6463dcc2322a",
+      "bbox": [
+        -105,
+        32,
+        -100,
+        40
+      ]
+    },
+    {
+      "id": "us-part-12",
+      "name": "us-part-12 (-100,32,-95,40)",
+      "asset": "us-part-12.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 673317938,
+      "sha256": "3177e8b43e51bc34d074ccfc4f37df36dc14e884a3330923d03dea3ed59fb8e5",
+      "bbox": [
+        -100,
+        32,
+        -95,
+        40
+      ]
+    },
+    {
+      "id": "us-part-13",
+      "name": "us-part-13 (-95,32,-90,40)",
+      "asset": "us-part-13.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 659207413,
+      "sha256": "15a2ce7c3d32a7e80a3b3fcbb7171ed531a061e2b0e42aa6a6db49e589e3307e",
+      "bbox": [
+        -95,
+        32,
+        -90,
+        40
+      ]
+    },
+    {
+      "id": "us-part-14",
+      "name": "us-part-14 (-90,32,-85,40)",
+      "asset": "us-part-14.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 819559358,
+      "sha256": "2c658ac66308e8707e806a976c129bf62279038f5afad4bb3c5e17b3506016e4",
+      "bbox": [
+        -90,
+        32,
+        -85,
+        40
+      ]
+    },
+    {
+      "id": "us-part-15",
+      "name": "us-part-15 (-85,32,-80,40)",
+      "asset": "us-part-15.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1326301427,
+      "sha256": "d9f03b88659458c244da01a81e7ffbeb0ca9d5cf75fcc936cb2c235c0467564c",
+      "bbox": [
+        -85,
+        32,
+        -80,
+        40
+      ]
+    },
+    {
+      "id": "us-part-16",
+      "name": "us-part-16 (-80,32,-75,40)",
+      "asset": "us-part-16.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1165050186,
+      "sha256": "819fa03735f84cf2f457f6039d97883ba72e0d35ffcaca5ef81474ae21c7dcda",
+      "bbox": [
+        -80,
+        32,
+        -75,
+        40
+      ]
+    },
+    {
+      "id": "us-part-17",
+      "name": "us-part-17 (-75,32,-70,40)",
+      "asset": "us-part-17.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 49021405,
+      "sha256": "b7ef72da62a178a086f0d9f14b924fcc86b7cdcebcd6005949905f1f9382b51c",
+      "bbox": [
+        -75,
+        32,
+        -70,
+        40
+      ]
+    },
+    {
+      "id": "us-part-18",
+      "name": "us-part-18 (-70,32,-66,40)",
+      "asset": "us-part-18.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 548161,
+      "sha256": "1d20e44a665062ede15c5aacab372e500931ddb374e4e7c19727fa86db78cdbb",
+      "bbox": [
+        -70,
+        32,
+        -66,
+        40
+      ]
+    },
+    {
+      "id": "us-part-19",
+      "name": "us-part-19 (-125,40,-120,50)",
+      "asset": "us-part-19.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1038383910,
+      "sha256": "0e5559ed8914d0538649ee7ef068d96a9d686e0adb215351ce70daf407fd9f0d",
+      "bbox": [
+        -125,
+        40,
+        -120,
+        50
+      ]
+    },
+    {
+      "id": "us-part-20",
+      "name": "us-part-20 (-120,40,-115,50)",
+      "asset": "us-part-20.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 508786070,
+      "sha256": "5cffb76dc5de75b1c1468518081e073846fdc5ec501759f023fdcaa2ea85674a",
+      "bbox": [
+        -120,
+        40,
+        -115,
+        50
+      ]
+    },
+    {
+      "id": "us-part-21",
+      "name": "us-part-21 (-115,40,-110,50)",
+      "asset": "us-part-21.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 512112065,
+      "sha256": "90df7694410d173d6d12f7ce6b45dbce16b6e8737d4058ff5daee9455caa25fe",
+      "bbox": [
+        -115,
+        40,
+        -110,
+        50
+      ]
+    },
+    {
+      "id": "us-part-22",
+      "name": "us-part-22 (-110,40,-105,50)",
+      "asset": "us-part-22.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 339152118,
+      "sha256": "5048223b0beedaa37bb6a4b7f96b284ad7786490c19b9bccd51d309a0c9df4b8",
+      "bbox": [
+        -110,
+        40,
+        -105,
+        50
+      ]
+    },
+    {
+      "id": "us-part-23",
+      "name": "us-part-23 (-105,40,-100,50)",
+      "asset": "us-part-23.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 328684849,
+      "sha256": "66103f0901d4a91f8bec6e2ac81762f29c2c6af0ba70886014e7f31598763ea0",
+      "bbox": [
+        -105,
+        40,
+        -100,
+        50
+      ]
+    },
+    {
+      "id": "us-part-24",
+      "name": "us-part-24 (-100,40,-95,50)",
+      "asset": "us-part-24.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 575349533,
+      "sha256": "3dd2916e13bf3bad86de4d4ceee4da48d1720e72fe03452402491ea72c661a37",
+      "bbox": [
+        -100,
+        40,
+        -95,
+        50
+      ]
+    },
+    {
+      "id": "us-part-25",
+      "name": "us-part-25 (-95,40,-90,50)",
+      "asset": "us-part-25.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 868977354,
+      "sha256": "fe1c6580248c177e7d3738443f7e05e577e8744ba922fff95d2280caae68de12",
+      "bbox": [
+        -95,
+        40,
+        -90,
+        50
+      ]
+    },
+    {
+      "id": "us-part-26",
+      "name": "us-part-26 (-90,40,-85,50)",
+      "asset": "us-part-26.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 988441309,
+      "sha256": "18a60af6b9cc98aa8ae47f4d3f54029d2bf16a89b13ff09a682d156b199bc5cf",
+      "bbox": [
+        -90,
+        40,
+        -85,
+        50
+      ]
+    },
+    {
+      "id": "us-part-27",
+      "name": "us-part-27 (-85,40,-80,50)",
+      "asset": "us-part-27.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1122907155,
+      "sha256": "8cf39af6a2bbcfae57e7be566e0b7ddb360fea4d601dce7ecf2d147d6dd6b35c",
+      "bbox": [
+        -85,
+        40,
+        -80,
+        50
+      ]
+    },
+    {
+      "id": "us-part-28",
+      "name": "us-part-28 (-80,40,-75,50)",
+      "asset": "us-part-28.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 1300929127,
+      "sha256": "001145c02ffcdfed16ce454f9186b0676fbe1ee1706cb32db006c1f919be2ef6",
+      "bbox": [
+        -80,
+        40,
+        -75,
+        50
+      ]
+    },
+    {
+      "id": "us-part-29",
+      "name": "us-part-29 (-75,40,-72.5,50)",
+      "asset": "us-part-29.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 997535355,
+      "sha256": "c215eca6935f6dc6cfeca77881bbb40d38d8a5219d94e51b947ea7c09b900840",
+      "bbox": [
+        -75,
+        40,
+        -72.5,
+        50
+      ]
+    },
+    {
+      "id": "us-part-30",
+      "name": "us-part-30 (-72.5,40,-70,50)",
+      "asset": "us-part-30.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 775539374,
+      "sha256": "3bab2f2ad6e9f0117a3fe85c3a2bb52ca71c96dfa6278c03346e0cc777b1e4cd",
+      "bbox": [
+        -72.5,
+        40,
+        -70,
+        50
+      ]
+    },
+    {
+      "id": "us-part-31",
+      "name": "us-part-31 (-70,40,-66,50)",
+      "asset": "us-part-31.pmtiles",
+      "release": "roadguardian-offline-maps-20261209",
+      "bytes": 328335937,
+      "sha256": "7fd931c36126bdac1d94726cb82d9bae203b928c3bda2e62092a55fc0a042970",
+      "bbox": [
+        -70,
+        40,
+        -66,
+        50
+      ]
+    }
+  ]
+}

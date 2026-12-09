@@ -192,7 +192,7 @@ function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));r
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);renderSavedPins();}
+function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);window.roadGuardianMap=map;window.roadGuardianOnlineLayer=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);renderSavedPins();}
 function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI;const p1=toRad(a.lat),p2=toRad(b.lat),dl=toRad(b.lon-a.lon);const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (toDeg(Math.atan2(y,x))+360)%360;}
 function makeVehicleIcon(){return L.divIcon({className:"rg-vehicle-icon",html:'<div class="rg-car-marker" aria-label="Your vehicle">🚙</div>',iconSize:[42,42],iconAnchor:[21,21]});}
 function updateVehicleMarker(){
@@ -293,13 +293,13 @@ function distanceToRoute(point,vertices){
 function updateTurnInstruction(){
  const el=$("turnInstruction");if(!el||!current||!navigationSteps.length||navigationFinished)return;
  if(navigationGeometry.length&&distanceToRoute(current,navigationGeometry)>200){
-  el.textContent="You appear off route. Recalculating. Follow posted signs.";
+  el.textContent=navigator.onLine?"You appear off route. Recalculating. Follow posted signs.":"You appear off route. Offline rerouting is unavailable. Follow posted signs."; if(!navigator.onLine)return;
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  let step=navigationSteps[navigationIndex],distance=tripDistanceMeters(current,step.point);
  if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
  if(navigationPreviousDistance!==null&&navigationPreviousDistance>12&&distance>navigationPreviousDistance+20){
-  el.textContent="Navigation position uncertain. Recalculating. Follow posted signs.";
+  el.textContent=navigator.onLine?"Navigation position uncertain. Recalculating. Follow posted signs.":"Navigation position uncertain. Offline rerouting is unavailable. Follow posted signs."; if(!navigator.onLine)return;
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  const passed=navigationPreviousDistance!==null&&navigationPreviousDistance<=12&&distance>navigationPreviousDistance+3;
@@ -665,7 +665,7 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();window.initOfflineAreas?.();initOfflineRoute();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.
 function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}
 function renderMaintenanceRecords(){
@@ -731,3 +731,8 @@ function renderExpenseDashboard(){
  $("expenseMonthlyTable").innerHTML=rows.length?'<table><thead><tr><th>Month</th><th>Trips</th><th>GPS miles</th><th>Fuel est.</th><th>Service / repair</th><th>Total</th></tr></thead><tbody>'+rows.map(([key,m])=>{const [y,mo]=key.split("-"),label=new Date(Number(y),Number(mo)-1,1).toLocaleDateString(undefined,{month:"short",year:"numeric"});return '<tr><td>'+label+'</td><td>'+m.trips+'</td><td>'+m.miles.toFixed(1)+'</td><td>'+money(m.fuel)+'</td><td>'+money(m.maintenance)+'</td><td>'+money(m.fuel+m.maintenance)+'</td></tr>';}).join("")+'</tbody></table>':'<div class="result">No trips or service expenses match these filters yet.</div>';
 }
 $("expenseVehicleFilter")?.addEventListener("change",renderExpenseDashboard);$("expenseYearFilter")?.addEventListener("change",renderExpenseDashboard);$("refreshExpenseDashboard")?.addEventListener("click",renderExpenseDashboard);
+
+function initOfflineRoute(){
+ $("saveOfflineRoute").onclick=()=>{try{if(!navigationSteps.length||!navigationGeometry.length||!activeDestination)throw Error("Plan a route online first.");localStorage.setItem("rg_offline_route_v1",JSON.stringify({steps:navigationSteps,geometry:navigationGeometry,destination:activeDestination,stops:routeStops,savedAt:new Date().toISOString()}));$("offlineRouteStatus").textContent="Route and instructions saved on this device.";}catch(e){$("offlineRouteStatus").textContent="Could not save route: "+e.message;}};
+ $("loadOfflineRoute").onclick=()=>{try{const r=JSON.parse(localStorage.getItem("rg_offline_route_v1")||"null");if(!r?.steps?.length||!r?.geometry?.length)throw Error("No saved route found.");++routeRequestVersion;navigationSteps=r.steps;navigationGeometry=r.geometry;activeDestination=r.destination;routeStops=r.stops||[];navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false;renderStops();if(routeLayer&&map)map.removeLayer(routeLayer);if(map){routeLayer=L.polyline(navigationGeometry.map(p=>[p.lat,p.lon]),{color:"#35c58b",weight:5}).addTo(map);map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}$("turnInstruction").hidden=false;$("turnInstruction").textContent="Saved route loaded. Enable GPS; follow posted signs. No offline rerouting.";$("offlineRouteStatus").textContent="Saved route loaded. It may be out of date; offline rerouting, traffic, and new searches need internet.";}catch(e){$("offlineRouteStatus").textContent="Could not open saved route: "+e.message;}};
+}

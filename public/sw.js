@@ -1,5 +1,5 @@
-const CACHE="roadguardian-shell-v25";
-const FILES=["/","/styles.css","/app.js","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest"];
+const CACHE="roadguardian-shell-v26";
+const FILES=["/","/styles.css","/app.js","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-jackson.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();})());
 });

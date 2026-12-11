@@ -1,17 +1,21 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-test('Jackson download persists road data and can display it without network',async()=>{
- const els=Object.fromEntries(['offlineStatus','offlineDownload','offlineShow','offlineOnline'].map(id=>[id,{textContent:''}]));
- let stored=null,network=true,layers=[],view=null, added=0;
- const data=JSON.parse(fs.readFileSync('public/offline/jackson-roads.json'));
- const response=()=>({ok:true,clone:response,json:async()=>data});
- const cache={match:async()=>stored,put:async(_,r)=>{stored=r}};
- const tile={}; const map={eachLayer:f=>[tile].forEach(f),removeLayer:x=>layers.push(['remove',x]),setView:(...x)=>view=x,getZoom:()=>14,off(){},on(){}};
- function Tile(){};Object.setPrototypeOf(tile,Tile.prototype);tile.addTo=()=>added++;
- const L={TileLayer:Tile,geoJSON:(d,opts)=>({addTo(){layers.push(['roads',d.features.length]);opts.onEachFeature(d.features.find(x=>x.properties.name),{bindTooltip(el){assert(el.textContent);},openTooltip(){},closeTooltip(){}});return this}})};
- const context={document:{getElementById:id=>els[id],createElement:()=>({})},navigator:{onLine:true},caches:{open:async()=>cache},fetch:async()=>{if(!network)throw Error('offline');return response()},window:{L},L,map,console};
+const data=JSON.parse(fs.readFileSync('public/offline/jackson-roads.json'));
+function setup(initial=false,connected=true){
+ const els=Object.fromEntries(['offlineStatus','offlineDownload','offlineMode'].map(id=>[id,{textContent:'',checked:false}]));
+ const events={}, state={stored:initial?response():null,network:connected,layers:[],added:0};
+ function response(){return {ok:true,clone:response,json:async()=>data};}
+ const cache={match:async()=>state.stored,put:async(_,r)=>{state.stored=r}};
+ function Tile(){};const tile=new Tile();tile.addTo=()=>state.added++;
+ const map={eachLayer:f=>f(tile),removeLayer:x=>state.layers.push(['remove',x]),setView(){},getZoom:()=>14,off(){},on(){}};
+ const L={TileLayer:Tile,geoJSON:(d,opts)=>({addTo(){state.layers.push(['roads',d.features.length]);opts.onEachFeature(d.features.find(x=>x.properties.name),{bindTooltip(el){assert(el.textContent);},openTooltip(){},closeTooltip(){}});return this}})};
+ const nav={onLine:connected};const win={L,addEventListener:(e,f)=>events[e]=f};
+ const context={document:{getElementById:id=>els[id],createElement:()=>({})},navigator:nav,caches:{open:async()=>cache},fetch:async()=>{if(!state.network)throw Error('offline');return response()},window:win,L,map,console};
  vm.runInNewContext(fs.readFileSync('public/offline-jackson.js','utf8'),context);
- await els.offlineDownload.onclick();assert(stored);assert.match(els.offlineStatus.textContent,/saved/);
- network=false;await els.offlineShow.onclick();assert(layers.some(x=>x[0]==='roads'));assert(view);assert.match(els.offlineStatus.textContent,/directions do not work/);
- els.offlineOnline.onclick();assert.equal(added,1);
-});
-test('dataset includes named Jackson streets and valid line geometry',()=>{const d=JSON.parse(fs.readFileSync('public/offline/jackson-roads.json'));assert(d.features.length>0);assert(d.features.some(x=>x.properties.name==='Jackson Mills Road'));assert(d.features.every(x=>x.geometry.type==='LineString'&&x.geometry.coordinates.length>=2));});
+ return {els,events,state,nav};
+}
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('download and manual mode work even while online',async()=>{const {els,state}=setup();await tick();await els.offlineDownload.onclick();assert(state.stored);els.offlineMode.checked=true;els.offlineMode.onchange();await tick();assert(state.layers.some(x=>x[0]==='roads'));assert.match(els.offlineStatus.textContent,/directions do not work/);els.offlineMode.checked=false;els.offlineMode.onchange();assert.equal(state.added,1);});
+test('device offline event automatically displays saved map and restores online',async()=>{const {els,events,state,nav}=setup(true);await tick();nav.onLine=false;state.network=false;events.offline();await tick();assert(state.layers.some(x=>x[0]==='roads'));assert(els.offlineMode.checked);assert.match(els.offlineStatus.textContent,/Automatically showing/);nav.onLine=true;events.online();assert.equal(state.added,1);assert.equal(els.offlineMode.checked,false);});
+test('offline launch shows saved data and missing data reports failure',async()=>{const a=setup(true,false);await tick();assert(a.els.offlineMode.checked);const b=setup(false,false);await tick();assert.match(b.els.offlineStatus.textContent,/Download the Jackson/);assert.equal(b.els.offlineMode.checked,false);});
+test('manual mode stays on after network reconnect',async()=>{const {els,events}=setup(true);await tick();els.offlineMode.checked=true;els.offlineMode.onchange();await tick();events.online();assert(els.offlineMode.checked);});
+test('dataset includes named Jackson streets and valid line geometry',()=>{assert(data.features.length>0);assert(data.features.some(x=>x.properties.name==='Jackson Mills Road'));assert(data.features.every(x=>x.geometry.type==='LineString'&&x.geometry.coordinates.length>=2));});

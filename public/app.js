@@ -250,12 +250,14 @@ const alcoholArrival=RoadGuardianAlcoholArrival.create({
  reverse:async p=>{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+p.lat+"&lon="+p.lon);if(!r.ok)throw Error("Reverse geocoding unavailable");return r.json();},
  warn:msg=>{showAlert("Alcohol location safety warning",msg,"warning");speak(msg);addEvent("Alcohol location safety warning",{summary:msg});}
 });
+const stateLines=RoadGuardianStateLines.create({load:()=>fetch('/state-boundaries.json').then(r=>{if(!r.ok)throw Error('Boundaries unavailable');return r.json();}),status:text=>{const el=$('stateLineStatus');if(el)el.textContent=text;},announce:text=>{if(voiceSpeaking||!$('voiceToggle')?.checked)return false;speak(text);return true;}});
 function updatePosition(pos){
   const previous=current;
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
   alcoholArrival.update(current,Date.now());
+  stateLines.update(current,Date.now());
   if(current.heading==null&&previous&&pos.coords.speed>1.2)current.heading=bearingBetween(previous,current);
   if(window.__roadguardianMasterOn&&!previous){scanUpcoming(true);getWeather();}
   renderHeading();refreshRoadName();updateTurnInstruction();
@@ -322,7 +324,7 @@ async function drawRouteTo(d){
   if(!route.ok)throw Error("Routing service unavailable");
   const data=await route.json();if(requestVersion!==routeRequestVersion)return false;if(!data.routes?.length)throw Error("No driving route returned");
   navigationSteps=(data.routes[0].legs||[]).flatMap((leg,legIndex,legs)=>(leg.steps||[]).filter(step=>step.maneuver?.type!=="depart").map(step=>({...step,intermediate:step.maneuver?.type==="arrive"&&legIndex<legs.length-1,stopName:waypoints[legIndex]?.display_name}))).filter(step=>Array.isArray(step.maneuver?.location)).map(step=>({...step,point:{lon:Number(step.maneuver.location[0]),lat:Number(step.maneuver.location[1])}})).filter(step=>Number.isFinite(step.point.lat)&&Number.isFinite(step.point.lon));
-  navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false;navigationGeometry=(data.routes[0].geometry.coordinates||[]).map(([lon,lat])=>({lon,lat}));
+  navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false;navigationGeometry=(data.routes[0].geometry.coordinates||[]).map(([lon,lat])=>({lon,lat}));stateLines.setRoute(navigationGeometry);
   $("turnInstruction").hidden=false;if(navigationSteps.length)updateTurnInstruction();else $("turnInstruction").textContent="Turn instructions unavailable for this route. Follow posted signs.";
 
   if(routeLayer&&map)map.removeLayer(routeLayer);
@@ -333,7 +335,7 @@ async function drawRouteTo(d){
   $("routeStatus").textContent="Route · "+routeStops.length+" intermediate stops · "+miles+" miles · about "+mins+" min. "+waypoints.map((s,i)=>(i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+s.display_name).join(" → ");
   addEvent("Multi-stop route planned",{summary:routeStops.length+" stops · "+miles+" miles · "+mins+" min"});
   scanUpcoming(true);getWeather();return true;
- }catch(e){if(requestVersion===routeRequestVersion){navigationSteps=[];navigationGeometry=[];$("turnInstruction").textContent="Route unavailable. Follow posted signs.";$("routeStatus").textContent="Route unavailable: "+e.message;}return false;}
+ }catch(e){if(requestVersion===routeRequestVersion){navigationSteps=[];navigationGeometry=[];stateLines.setRoute([]);$("turnInstruction").textContent="Route unavailable. Follow posted signs.";$("routeStatus").textContent="Route unavailable: "+e.message;}return false;}
 }
 
 async function navigateNearestPlace(query){
@@ -445,6 +447,7 @@ window.RoadGuardianCore={
  },
  deactivate:()=>{
   alcoholArrival.reset();
+  stateLines.reset();
   if(current)persistTripPoint("end",current);
   window.__roadguardianMasterOn=false;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}

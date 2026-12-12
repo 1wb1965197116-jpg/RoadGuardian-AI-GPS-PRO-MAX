@@ -23,3 +23,13 @@ test('diagnostics report missing keys, provider errors and redact keys',async()=
 test('primary timeout after 503 proceeds to alternate',async()=>{
  let n=0;const result=await generalChat({...base,wait:async()=>{},fallback:async()=>{throw Error('fallback not expected')},fetcher:async()=>{n++;if(n===1)return {response:{ok:false,status:503},text:'{}'};if(n===2)throw Error('Remote request timed out.');return {response:{ok:true,status:200},text:'{"candidates":[{"content":{"parts":[{"text":"alternate works"}]}}]}'};}});assert.equal(result.results[0].provider,'gemini-3-flash-preview');assert.equal(n,3);
 });
+test('retries busy primary then switches to alternate with backoff',async()=>{
+ const {ALTERNATE}=require('../gemini-chat');const urls=[],delays=[];let fallbackCalled=0;
+ const result=await generalChat({...base,wait:async n=>delays.push(n),fallback:async()=>{fallbackCalled++;return []},fetcher:async(url,opts)=>{urls.push(url);assert.equal(opts.timeoutMs,30000);return urls.length<=2?{response:{ok:false,status:503},text:JSON.stringify({error:{message:'busy'}})}:{response:{ok:true,status:200},text:JSON.stringify({candidates:[{content:{parts:[{text:'alternate answer'}]}}]})}}});
+ assert.equal(result.results[0].provider,ALTERNATE);assert.equal(result.diagnostic.attempts.length,3);assert.deepEqual(delays,[500]);assert.equal(fallbackCalled,0);
+});
+test('rate limit retry succeeds, authentication errors do not retry',async()=>{
+ let n=0;const fallback=async()=>[{provider:'OpenAI',ok:true,answer:'fallback'}];const wait=async()=>{};
+ let result=await generalChat({...base,wait,fallback,fetcher:async()=>++n===1?{response:{ok:false,status:429},text:'{}'}:{response:{ok:true,status:200},text:'{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}'}});assert.equal(result.results[0].answer,'ok');assert.equal(n,2);
+ n=0;result=await generalChat({...base,wait,fallback,fetcher:async()=>{n++;return {response:{ok:false,status:403},text:'{}'}}});assert.equal(n,1);assert.equal(result.results[0].provider,'OpenAI');
+});

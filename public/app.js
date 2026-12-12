@@ -1,6 +1,26 @@
 const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",pendingDestination=null,activeDestination=null,savedLocations=JSON.parse(localStorage.getItem("rg_saved_locations")||"[]"),events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0,handsFreeMode=false,voiceSpeaking=false,voiceRestartTimer=null,drivingModeActive=false,drivingIdleSince=0,lastAutoWeather=0,tripActive=JSON.parse(localStorage.getItem("rg_trip_active")||"null"),savedPins=JSON.parse(localStorage.getItem("rg_saved_pins")||"[]"),pinMarkers=[];
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
-function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){voiceSpeaking=true;if(voiceRecognition&&voiceListening){try{voiceRecognition.stop();}catch(e){}}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text));utterance.onend=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};utterance.onerror=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};speechSynthesis.speak(utterance);}}
+const voiceChoiceKey="rg_device_voice";
+function selectedDeviceVoice(){
+ let saved="";try{saved=localStorage.getItem(voiceChoiceKey)||"";}catch(e){}
+ if(!saved||!("speechSynthesis" in window))return null;
+ return speechSynthesis.getVoices().find(v=>JSON.stringify([v.voiceURI,v.name,v.lang])===saved)||null;
+}
+function speak(text,preview=false){if((preview||$("voiceToggle")?.checked)&&"speechSynthesis" in window){voiceSpeaking=true;if(voiceRecognition&&voiceListening){try{voiceRecognition.stop();}catch(e){}}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text));const selected=selectedDeviceVoice();if(selected)utterance.voice=selected;utterance.onend=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};utterance.onerror=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};speechSynthesis.speak(utterance);}}
+function initVoicePicker(){
+ const select=$("deviceVoiceSelect"),preview=$("previewDeviceVoice"),status=$("deviceVoiceStatus");if(!select||!preview||!status)return;
+ if(!("speechSynthesis" in window)){select.disabled=true;preview.disabled=true;status.textContent="This browser does not support spoken voices.";return;}
+ function refresh(){
+  let saved="";try{saved=localStorage.getItem(voiceChoiceKey)||"";}catch(e){}
+  const voices=speechSynthesis.getVoices();select.replaceChildren();const defaultOption=document.createElement("option");defaultOption.value="";defaultOption.textContent="Device default";select.appendChild(defaultOption);
+  for(const voice of voices){const option=document.createElement("option");option.value=JSON.stringify([voice.voiceURI,voice.name,voice.lang]);option.textContent=voice.name+" ("+voice.lang+")"+(voice.default?" · device default":"");select.appendChild(option);}
+  const available=voices.some(v=>JSON.stringify([v.voiceURI,v.name,v.lang])===saved);select.value=available?saved:"";
+  status.textContent=!voices.length?"Device voices are still loading. Open Voice settings again if needed.":saved&&!available?"Saved voice is not available. Using device default until it returns or you choose another.":"Choose a voice and tap Hear selected voice. This choice is saved on this device.";
+ }
+ select.addEventListener("change",()=>{try{if(select.value)localStorage.setItem(voiceChoiceKey,select.value);else localStorage.removeItem(voiceChoiceKey);status.textContent="Voice saved on this device.";}catch(e){status.textContent="Could not save this voice on this device.";}});
+ preview.addEventListener("click",()=>speak("Hi Bill. This is how RoadGuardian sounds with this voice.",true));
+ speechSynthesis.addEventListener("voiceschanged",refresh);$("voiceSettings")?.addEventListener("toggle",refresh);refresh();
+}
 
 window.RoadGuardianSpeak=speak;
 
@@ -742,7 +762,7 @@ function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat)
 function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine){e.preventDefault();input.focus();}});update();}
 $("onlineRouteBtn").onclick=()=>{const q=$("wazeDestination").value.trim();if(q)handoffNavigation("directions to "+q);};
 setWazeTextLink($("wazeDestination"),$("wazeNavigate"));setWazeTextLink($("aiWazeDestination"),$("aiWazeLink"));
-initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();initVoicePicker();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.
 function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}
 function renderMaintenanceRecords(){

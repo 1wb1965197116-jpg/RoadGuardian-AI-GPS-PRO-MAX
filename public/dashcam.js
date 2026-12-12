@@ -1,7 +1,7 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={stream:null,recorder:null,chunks:[],timer:null,analysisBusy:false,lastAlert:"",startedAt:0,armed:false};
+const state={stream:null,recorder:null,chunks:[],timer:null,analysisBusy:false,lastAlert:"",lastAlertAt:0,startedAt:0,armed:false};
 const status=message=>{const el=$("dashcamStatus");if(el)el.textContent=message;const masterStatus=$("masterControlStatus");if(masterStatus&&message){masterStatus.textContent=message;}};
 const token=()=>sessionStorage.getItem("rg_ai_admin_token")||"";
 // Each segment is written incrementally; final commits cannot be guaranteed during suspension.
@@ -56,6 +56,7 @@ function beginRecording(){
 }
 function endRecording(){ releaseWake();
  if(state.timer){clearInterval(state.timer);state.timer=null;}
+ state.lastAlert="";state.lastAlertAt=0;
  if(state.recorder&&state.recorder.state!=="inactive"){
   stopping=true;state.recorder.stop();
   $("dashcamLiveBadge").textContent="CAMERA READY";
@@ -73,10 +74,11 @@ async function analyzeFrame(){
   canvas.getContext("2d",{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
   const response=await fetch("/api/vision/analyze",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token()},body:JSON.stringify({image:canvas.toDataURL("image/jpeg",0.48)})});
   const data=await response.json();if(!response.ok||data.ok===false)throw Error(data.error||"AI camera analysis failed.");
+  if(!state.armed||document.visibilityState!=="visible"||!state.recorder||state.recorder.state!=="recording")return;
   $("dashcamAnalysis").textContent=data.observation+" · Confidence: "+data.confidence+".";
-  if(data.hazard&&data.alert&&data.confidence!=="low"&&data.alert!==state.lastAlert){
-   state.lastAlert=data.alert;
-   if(typeof window.speak==="function")window.speak("Camera alert. "+data.alert);
+  if(data.hazard&&data.alert&&data.confidence!=="low"&&(data.alert!==state.lastAlert||Date.now()-state.lastAlertAt>60000)){
+   state.lastAlert=data.alert;state.lastAlertAt=Date.now();
+   if(typeof window.RoadGuardianSpeak==="function")window.RoadGuardianSpeak("Camera alert. "+data.alert);
    if(typeof window.showAlert==="function")window.showAlert("AI camera alert",data.alert,"warning");
    log("AI camera road alert",data.alert+" · "+data.confidence+" confidence");
   }

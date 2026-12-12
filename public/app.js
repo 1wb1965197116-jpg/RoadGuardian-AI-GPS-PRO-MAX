@@ -4,6 +4,9 @@ function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){v
 
 window.RoadGuardianSpeak=speak;
 
+const cruiseModeSelector=$("tripRecordMode"),cruiseDialog=$("cruiseDialog"),cruiseDestination=$("cruiseDestination");
+cruiseModeSelector?.addEventListener("change",()=>{if(cruiseModeSelector.value==="boat")cruiseDialog.showModal();});
+cruiseDialog?.addEventListener("close",()=>{if(cruiseDialog.returnValue==="cancel"){cruiseModeSelector.value="unknown";return;}const name=cruiseDestination.value.trim();$("tripReviewSummary").textContent=(name?"Cruise destination: "+name+". ":"")+"No verified cruise route is available. GPS recording only while RoadGuardian can obtain location.";});
 function recordTripTrack(position=current){
  if(!window.__roadguardianMasterOn||!tripActive||!position)return;
  if(!Array.isArray(tripActive.track))tripActive.track=tripActive.start?[tripActive.start]:[];
@@ -21,7 +24,7 @@ function persistTripPoint(kind,position=current){
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",cruiseDestination:$("tripRecordMode")?.value==="boat"?$("cruiseDestination")?.value.trim()||"":null,start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);

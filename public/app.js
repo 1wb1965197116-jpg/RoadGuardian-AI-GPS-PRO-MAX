@@ -518,8 +518,9 @@ function destinationLabel(place){
  return [town,a.state||a.country].filter(Boolean).join(", ");
 }
 function announceDestinationChoices(){
+ const box=$("wazeChoices");if(box){box.replaceChildren();destinationChoices.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p.display_name;b.onclick=()=>handleDestinationChoice(String(i+1));box.appendChild(b);});}
  const labels=destinationChoices.map((p,i)=>(i+1)+", "+p.label).join("; ");
- voiceReply("I found multiple places. "+labels+". Say a number, repeat, or cancel.");
+ voiceReply("I found multiple places. "+labels+". Tap a place or say a number, repeat, or cancel.");
 }
 function openWazeDestination(place){
  routeStops=[];drawRouteTo(place);const destination=place.display_name, url="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";
@@ -555,7 +556,7 @@ function handleDestinationChoice(raw){
  const m=q.match(/^(?:(?:choose|option|number|choice)\s+)?(\d+|one|two|three|four|five|first|second|third|fourth|fifth)(?:\s+(?:please|one))?$/);
  const n=m?stopNumber(m[1]):NaN;
  if(!Number.isInteger(n)||n<1||n>destinationChoices.length){voiceReply("Please say a listed number, repeat, or cancel.");return true;}
- const place=destinationChoices[n-1];destinationChoices=null;++destinationSearchVersion;openWazeDestination(place);return true;
+ const place=destinationChoices[n-1];destinationChoices=null;if($("wazeChoices"))$("wazeChoices").replaceChildren();++destinationSearchVersion;openWazeDestination(place);return true;
 }
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;

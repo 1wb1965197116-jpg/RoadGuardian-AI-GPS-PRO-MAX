@@ -11,6 +11,6 @@ selected={}
 for t in trips:
  p=shapes[t['shape_id']]
  if len(p)>len(selected.get(t['route_id'],[])): selected[t['route_id']]=p
-out={'downloaded_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'routes':[{'name':routes[k]['route_long_name'],'color':routes[k]['route_color'],'points':[[lat,lon] for _,lat,lon in sorted(v)]} for k,v in selected.items()]}
+out={'stops':rows('stops.txt'),'trips':trips,'stop_times':rows('stop_times.txt'),'calendar_dates':rows('calendar_dates.txt'),'downloaded_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'routes':[{'name':routes[k]['route_long_name'],'color':routes[k]['route_color'],'points':[[lat,lon] for _,lat,lon in sorted(v)]} for k,v in selected.items()]}
 open('public/njt-rail-shapes.json','w').write(json.dumps(out,separators=(',',':')))
 print('routes',len(out['routes']))

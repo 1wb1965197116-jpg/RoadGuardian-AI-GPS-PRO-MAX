@@ -5,12 +5,12 @@ const state={stream:null,recorder:null,chunks:[],timer:null,analysisBusy:false,l
 const status=message=>{const el=$("dashcamStatus");if(el)el.textContent=message;const masterStatus=$("masterControlStatus");if(masterStatus&&message){masterStatus.textContent=message;}};
 const token=()=>sessionStorage.getItem("rg_ai_admin_token")||"";
 // Each segment is written incrementally; final commits cannot be guaranteed during suspension.
-let backupDb, wakeLock=null, interrupted=false, stopping=false, resumePending=false, manualRecording=false, manualStopped=false;
-function openBackup(){if(!backupDb)backupDb=new Promise((resolve,reject)=>{const r=indexedDB.open("roadguardian-dashcam",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("chunks"))r.result.createObjectStore("chunks",{keyPath:"key"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return backupDb;}
+let backupDb, wakeLock=null, interrupted=false, stopping=false, resumePending=false, manualRecording=false, manualStopped=false, loopTimer=null, segmentInterrupted=false, storageFailed=false;
+function openBackup(){if(!backupDb)backupDb=new Promise((resolve,reject)=>{const r=indexedDB.open("roadguardian-dashcam",2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("chunks"))r.result.createObjectStore("chunks",{keyPath:"key"});if(!r.result.objectStoreNames.contains("segments"))r.result.createObjectStore("segments",{keyPath:"id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return backupDb;}
 async function persistChunk(id,seq,blob,mime){const db=await openBackup();return new Promise((resolve,reject)=>{const tx=db.transaction("chunks","readwrite");tx.objectStore("chunks").put({key:id+":"+String(seq).padStart(10,"0"),id,seq,blob,mime});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Storage aborted"));});}
 async function requestWake(){if(document.visibilityState!=="visible"||!navigator.wakeLock||wakeLock)return;try{const lock=await navigator.wakeLock.request("screen");if(!state.recorder||state.recorder.state!=="recording"||document.visibilityState!=="visible"){await lock.release();return;}wakeLock=lock;lock.addEventListener("release",()=>{if(wakeLock===lock)wakeLock=null;});}catch{status("Recording; screen wake lock unavailable. Keep Safari visible.");}}
 function releaseWake(){const lock=wakeLock;wakeLock=null;if(lock)lock.release().catch(()=>{});}
-function interruptRecording(){if(!state.armed)return;interrupted=true;endRecording();releaseWake();$("dashcamLiveBadge").textContent="RECORDING INTERRUPTED";status("Recording interrupted: Safari is not visible or the screen may be locked. Keep Safari visible and the phone unlocked. Saved chunks may be recoverable; recent data can be lost.");}
+function interruptRecording(){if(!state.armed)return;interrupted=true;segmentInterrupted=true;endRecording();releaseWake();$("dashcamLiveBadge").textContent="RECORDING INTERRUPTED";status("Recording interrupted: Safari is not visible or the screen may be locked. Keep Safari visible and the phone unlocked. Saved chunks may be recoverable; recent data can be lost.");}
 async function resumeRecording(){if(!interrupted||!state.armed||document.visibilityState!=="visible")return;if(stopping){resumePending=true;return;}interrupted=false;try{if(!state.stream||!state.stream.getVideoTracks().some(t=>t.readyState==="live")){state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});$("dashcamPreview").srcObject=state.stream;}if(manualRecording||(window.__roadguardianDrivingMode&&!manualStopped)){beginRecording();if(state.recorder?.state==="recording")status("Recording resumed. Keep Safari visible and the phone unlocked; background or locked-screen recording is not reliable.");}else status("Camera returned to foreground; waiting for Driving Mode.");}catch(e){status("Recording could not resume. Check camera permission: "+e.message);}}
 
 function log(type,summary){if(typeof window.addEvent==="function")window.addEvent(type,{summary});}
@@ -36,15 +36,15 @@ async function arm(){
  }
 }
 function beginRecording(){
- if(stopping){resumePending=true;return;} if(document.visibilityState!=="visible"||!state.armed||!state.stream||state.recorder&&state.recorder.state!=="inactive")return;
+ if(storageFailed)return; if(stopping){resumePending=true;return;} if(document.visibilityState!=="visible"||!state.armed||!state.stream||state.recorder&&state.recorder.state!=="inactive")return;
  try{
   const mime=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
   state.recorder=new MediaRecorder(state.stream,mime?{mimeType:mime,videoBitsPerSecond:1800000}:{videoBitsPerSecond:1800000});
-  state.chunks=[];state.startedAt=Date.now();const segmentId=(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random());let segmentSeq=0;const segmentMime=state.recorder.mimeType;
-  state.recorder.ondataavailable=e=>{if(e.data&&e.data.size){state.chunks.push(e.data);persistChunk(segmentId,segmentSeq++,e.data,segmentMime).catch(()=>status("Recording continues, but local backup failed. Check storage."));}};
-  state.recorder.onerror=()=>status("Recording error. Check available device storage.");
-  state.recorder.onstop=()=>{saveRecording();stopping=false;if(resumePending){resumePending=false;if(interrupted)resumeRecording();else if(state.armed&&(manualRecording||(window.__roadguardianDrivingMode&&!manualStopped)))beginRecording();}};
-  state.recorder.start(1000);requestWake();
+  state.chunks=[];state.startedAt=Date.now();const segmentId=(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random());let segmentSeq=0;const segmentMime=state.recorder.mimeType;segmentInterrupted=false;window.__rgActiveSegment=segmentId;let writes=window.RoadGuardianClips.metadata(segmentId,{createdAt:state.startedAt,finished:false,verified:false,kept:false});
+  state.recorder.ondataavailable=e=>{if(e.data&&e.data.size){const seq=segmentSeq++;writes=writes.then(()=>persistChunk(segmentId,seq,e.data,segmentMime));writes.catch(()=>{storageFailed=true;manualRecording=false;manualStopped=true;resumePending=false;endRecording();status("Storage failed. Recording stopped; existing data was preserved. Check storage.");});}};
+  state.recorder.onerror=()=>{storageFailed=true;status("Recording error. Existing footage was preserved; check storage.");endRecording();};
+  state.recorder.onstop=async()=>{try{await writes;await window.RoadGuardianClips.finalize(segmentId,segmentInterrupted);await window.RoadGuardianClips.prune(segmentId);status("Segment saved and checked on this device.");}catch(e){storageFailed=true;manualRecording=false;manualStopped=true;resumePending=false;status("Loop stopped to preserve footage: "+e.message);}finally{window.__rgActiveSegment=null;stopping=false;if(storageFailed){$("dashcamLiveBadge").textContent="RECORDING STOPPED";$("dashcamLiveBadge").classList.remove("recording");}if(resumePending&&!storageFailed){resumePending=false;if(interrupted)resumeRecording();else if(state.armed&&(manualRecording||(window.__roadguardianDrivingMode&&!manualStopped)))beginRecording();}}};
+  state.recorder.start(1000);requestWake();loopTimer=setTimeout(()=>{if(state.recorder?.state==="recording"){resumePending=true;endRecording();}},60000);
   $("dashcamLiveBadge").textContent=manualRecording?"● RECORDING":"● AUTO RECORDING";
   $("dashcamLiveBadge").classList.add("recording");
   status("Recording on this device. You can view the map or dashboard, but Safari cannot reliably record in the background or with the screen locked. Keep Safari visible and the phone unlocked.");
@@ -54,7 +54,7 @@ function beginRecording(){
   state.timer=setInterval(analyzeFrame,8000);
  }catch(e){$("dashcamLiveBadge").textContent="RECORDING FAILED";status("Recording could not start: "+e.message);}
 }
-function endRecording(){ releaseWake();
+function endRecording(){ releaseWake();if(loopTimer){clearTimeout(loopTimer);loopTimer=null;}
  if(state.timer){clearInterval(state.timer);state.timer=null;}
  state.lastAlert="";state.lastAlertAt=0;
  if(state.recorder&&state.recorder.state!=="inactive"){
@@ -115,7 +115,7 @@ async function startSystems(){
  master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
  window.RoadGuardianCore?.activate();
  try{
-  manualStopped=false;manualRecording=true;
+  storageFailed=false;manualStopped=false;manualRecording=true;
   const cameraReady=await arm();
   if(cameraReady)beginRecording();else manualRecording=false;
   if(!cameraReady)$("dashcamLiveBadge").textContent="CAMERA UNAVAILABLE";

@@ -9,6 +9,8 @@ const { Pool } = require("pg");
 const root = path.join(__dirname, "public");
 const types = {".jpg":"image/jpeg",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json"};
 const aiProviders = new Map();
+let aisPool=null,aisReady=false;
+async function initAIS(){if(!process.env.DATABASE_URL)return;aisPool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000});await aisPool.query("CREATE TABLE IF NOT EXISTS rg_ais_budget (budget TEXT PRIMARY KEY,next_at TIMESTAMPTZ NOT NULL)");aisReady=true;}
 let credentialPool = null;
 let credentialStoreReady = false;
 function credentialCipherKey(){const key=Buffer.from(process.env.ROADGUARDIAN_CREDENTIALS_ENCRYPTION_KEY||"", "hex");if(key.length!==32)throw new Error("Credential encryption is not configured.");return key;}
@@ -98,6 +100,10 @@ const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
 
+  if(req.method==="POST"&&url.pathname==="/api/ais/nearby"){
+    if(!requireAdmin(req,res))return;
+    try{const body=await readBody(req);const result=await require('./pelyr-ais').createAIS({pool:aisReady?aisPool:null,fetcher:safeFetch,key:process.env.PELYR_API_KEY})(body.lat,body.lon);return send(res,200,result);}catch{return send(res,400,{ok:false,error:"Unable to check AIS."});}
+  }
   if(req.method==="POST"&&url.pathname==="/api/vision/analyze"){
     if(!requireAdmin(req,res))return;
     try{
@@ -170,4 +176,4 @@ const server = http.createServer(async(req,res)=>{
   });
 });
 const port=Number(process.env.PORT||3000);
-initCredentialStore().catch(error=>{console.error("RoadGuardian credential store initialization failed:",error.message);}).finally(()=>server.listen(port,"0.0.0.0",()=>console.log("RoadGuardian listening on "+port)));
+Promise.allSettled([initAIS(),initCredentialStore()]).then(results=>{if(results.some(x=>x.status==="rejected"))console.error("A server storage component failed to initialize.");}).catch(error=>{console.error("RoadGuardian credential store initialization failed:",error.message);}).finally(()=>server.listen(port,"0.0.0.0",()=>console.log("RoadGuardian listening on "+port)));

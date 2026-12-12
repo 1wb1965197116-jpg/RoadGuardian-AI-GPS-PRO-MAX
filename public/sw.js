@@ -1,4 +1,4 @@
-const CACHE="roadguardian-shell-v50";
+const CACHE="roadguardian-shell-v51";
 const FILES=["/","/styles.css","/app.js","/nav-options.js","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-loop.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-jackson.js","/map-signals.js","/map-overlay.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png"];
 
 self.addEventListener("install",event=>{

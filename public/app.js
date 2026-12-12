@@ -615,10 +615,10 @@ async function askRoadGuardianAI(question,voice=false){
  try{
   const response=await fetch("/api/ai/chat",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token},body:JSON.stringify({prompt:q,providerIds,singleResponse:true})});
   const data=await response.json().catch(()=>({error:"AI server returned an invalid response."}));
-  if(!response.ok||!data.ok)throw new Error(data.error||"AI request failed.");
+  if(!response.ok||!data.ok){const d=data.geminiDiagnostic;throw new Error((data.error||"AI request failed.")+(d&&d.error?" Gemini "+d.status+(d.httpStatus?" (HTTP "+d.httpStatus+")":"")+": "+d.error:""));}
   const successful=(data.results||[]).filter(x=>x.ok).slice(0,1);
   const answer=successful.map(x=>(successful.length>1?x.provider+": ":"")+x.answer).join("\n\n");
-  if(output)output.textContent=answer||"No AI provider returned an answer.";
+  if(output){const d=data.geminiDiagnostic;const detail=d&&d.status!=="success"?(" Gemini "+d.status+(d.httpStatus?" (HTTP "+d.httpStatus+")":"")+": "+d.error):"";output.textContent=(answer||"No AI provider returned an answer.")+detail;}
   const spoken=answer||"I could not get an answer from the connected AI provider.";if(voice||$("voiceToggle")?.checked)voiceReply(spoken.slice(0,1200));
   if(typeof addEvent==="function")addEvent("General AI question",{summary:q.slice(0,180)});
  }catch(e){if(output)output.textContent="AI could not answer: "+e.message;if(voice)voiceReply("I couldn't reach the AI service. "+e.message);}

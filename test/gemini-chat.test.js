@@ -8,8 +8,15 @@ test('native Gemini adapter sends protected key and extracts answer',async()=>{
 test('default chat returns Gemini; no key and error fall back',async()=>{
  let count=0;const fallback=async()=>{count++;return [{provider:'OpenAI',ok:true,answer:'fallback'}]};
  const fetcher=async()=>({response:{ok:true,status:200},text:JSON.stringify({candidates:[{content:{parts:[{text:'gemini'}]}}]})});
- assert.equal((await generalChat({...base,fetcher,fallback}))[0].answer,'gemini');assert.equal(count,0);
- assert.equal((await generalChat({...base,key:'',fetcher,fallback}))[0].answer,'fallback');
- assert.equal((await generalChat({...base,fetcher:async()=>{throw Error('failure')},fallback}))[0].answer,'fallback');
- assert.equal((await generalChat({...base,fetcher:async()=>({response:{ok:true,status:200},text:'{}'}),fallback}))[0].answer,'fallback');assert.equal(count,3);
+ assert.equal((await generalChat({...base,fetcher,fallback})).results[0].answer,'gemini');assert.equal(count,0);
+ assert.equal((await generalChat({...base,key:'',fetcher,fallback})).results[0].answer,'fallback');
+ assert.equal((await generalChat({...base,fetcher:async()=>{throw Error('failure')},fallback})).results[0].answer,'fallback');
+ assert.equal((await generalChat({...base,fetcher:async()=>({response:{ok:true,status:200},text:'{}'}),fallback})).results[0].answer,'fallback');assert.equal(count,3);
+});
+test('diagnostics report missing keys, provider errors and redact keys',async()=>{
+ const fallback=async()=>[{provider:'OpenAI',ok:true,answer:'fallback'}];
+ let result=await generalChat({...base,key:'',fetcher:null,fallback});assert.equal(result.diagnostic.keyPresent,false);assert.equal(result.diagnostic.status,'skipped');
+ result=await generalChat({...base,fetcher:async()=>({response:{ok:false,status:403},text:JSON.stringify({error:{message:'invalid '+base.key}})}),fallback});assert.equal(result.diagnostic.httpStatus,403);assert.equal(result.diagnostic.error,'invalid [redacted]');assert.equal(result.results[0].answer,'fallback');
+ result=await generalChat({...base,fetcher:async()=>{throw Error('Remote request timed out.')},fallback});assert.equal(result.diagnostic.error,'Remote request timed out.');assert.equal(result.diagnostic.httpStatus,null);
+ result=await generalChat({...base,key:'',fallback:async()=>{throw Error('none')}});assert.equal(result.results[0].ok,false);assert.equal(result.diagnostic.status,'skipped');
 });

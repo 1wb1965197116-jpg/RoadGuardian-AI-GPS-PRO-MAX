@@ -98,7 +98,7 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
-  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
+  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true}));}
 
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
     if(!requireAdmin(req,res))return;
@@ -150,9 +150,9 @@ const server = http.createServer(async(req,res)=>{
         if(!prompt)throw new Error("Enter a question first.");
         const available=allProviders();let providers=ids.length?ids.map(id=>available.find(p=>p.id===String(id))).filter(Boolean):available.slice(0,5);if(body.singleResponse===true)providers=providers.slice(0,1);
         if(!providers.length&&process.env.OPENROUTER_API_KEY)providers.push({id:"openrouter-env",name:"OpenRouter (server configured)",endpoint:"https://openrouter.ai/api/v1",model:process.env.OPENROUTER_MODEL||"openai/gpt-4o-mini",apiKey:process.env.OPENROUTER_API_KEY});
-        if(!providers.length)throw new Error("Connect an AI provider first.");
         const system="You are RoadGuardian AI, a general-purpose conversational assistant. Answer the user's question on ANY topic, not only GPS, parking, navigation, or driving. Explain, reason, calculate, brainstorm, translate, draft, teach, and help with everyday questions. Be direct, useful, and honest about uncertainty. Do not claim access to live information unless a connected tool or source actually provides it. For traffic signals, speed cameras, laws, fares, prices, and current conditions, clearly distinguish verified live data from estimates or general knowledge. Never encourage speeding or unsafe driving. Treat location and route information as sensitive. If a request is unsafe or beyond your ability, explain the limitation and offer a safe alternative.";
-        const results=await Promise.all(providers.map(async p=>{try{return {provider:p.name,ok:true,answer:await callProvider(p,prompt,system)};}catch(e){return {provider:p.name,ok:false,error:e.message};}}));
+        const fallback=async()=>{const chosen=body.singleResponse===true?(available.filter(p=>p.id==="openai-env"||/openai\.com$/i.test(new URL(p.endpoint).hostname)).slice(0,1)):providers;if(!chosen.length)throw new Error("OpenAI fallback is not configured.");return Promise.all(chosen.map(async p=>{try{return {provider:p.name,ok:true,answer:await callProvider(p,prompt,system)};}catch(e){return {provider:p.name,ok:false,error:"AI provider request failed."};}}));};
+        const results=body.singleResponse===true?await require("./gemini-chat").generalChat({key:process.env.GEMINI_API_KEY,prompt,system,fetcher:safeFetch,fallback}):await fallback();
         const successful=results.filter(x=>x.ok);
         return send(res,200,{ok:successful.length>0,mode:successful.length>1?"multi-ai collaboration":"single-ai",results,summary:successful.length>1?"Multiple AI providers answered independently. Compare their findings; disagreements are shown rather than hidden.":successful.length===1?"One AI provider answered.":"No connected provider returned an answer."});
       }catch(e){return send(res,400,{ok:false,error:e.message||"AI request failed."});}

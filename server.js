@@ -98,7 +98,7 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
-  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:1}));}
+  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:2}));}
 
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
     if(!requireAdmin(req,res))return;

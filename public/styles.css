@@ -102,3 +102,5 @@
 #offlineMapSection label,#offlineMapSection select{display:block;margin:12px 0} #offlineMapSection select{width:100%}
 .map-panel.map-full-page #map{position:fixed!important;inset:0;width:100vw;height:100vh}
 .map-panel.map-full-page #offlineMapSection{width:100vw;height:100vh}
+
+.camera-road-alert{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:9px;background:#0d1829;color:white;border-radius:8px;font-weight:700;font-size:14px}

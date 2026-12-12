@@ -20,3 +20,6 @@ test('diagnostics report missing keys, provider errors and redact keys',async()=
  result=await generalChat({...base,fetcher:async()=>{throw Error('Remote request timed out.')},fallback});assert.equal(result.diagnostic.error,'Remote request timed out.');assert.equal(result.diagnostic.httpStatus,null);
  result=await generalChat({...base,key:'',fallback:async()=>{throw Error('none')}});assert.equal(result.results[0].ok,false);assert.equal(result.diagnostic.status,'skipped');
 });
+test('primary timeout after 503 proceeds to alternate',async()=>{
+ let n=0;const result=await generalChat({...base,wait:async()=>{},fallback:async()=>{throw Error('fallback not expected')},fetcher:async()=>{n++;if(n===1)return {response:{ok:false,status:503},text:'{}'};if(n===2)throw Error('Remote request timed out.');return {response:{ok:true,status:200},text:'{"candidates":[{"content":{"parts":[{"text":"alternate works"}]}}]}'};}});assert.equal(result.results[0].provider,'gemini-3-flash-preview');assert.equal(n,3);
+});

@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,m
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){voiceSpeaking=true;if(voiceRecognition&&voiceListening){try{voiceRecognition.stop();}catch(e){}}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(String(text));utterance.onend=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};utterance.onerror=()=>{voiceSpeaking=false;if(handsFreeMode)scheduleVoiceRestart();};speechSynthesis.speak(utterance);}}
 
+window.RoadGuardianSpeak=speak;
+
 function recordTripTrack(position=current){
  if(!window.__roadguardianMasterOn||!tripActive||!position)return;
  if(!Array.isArray(tripActive.track))tripActive.track=tripActive.start?[tripActive.start]:[];
@@ -417,7 +419,7 @@ async function scanUpcoming(force=false){
    announcedUpcoming.set(key,now);
    const msg=item.type+" ahead, about "+(stage==="500ft"?"500 feet":"1 mile")+" away. "+item.label+".";
    showAlert("Coming up: "+item.type,msg,"neutral");
-   speak(msg);
+   if($("upcomingVoiceToggle")?.checked)speak(msg);
    addEvent("Upcoming road/place alert",{summary:msg});
   }
  }catch(e){$("upcomingStatus").textContent="Upcoming scan unavailable: "+e.message+" Try again in a moment.";}

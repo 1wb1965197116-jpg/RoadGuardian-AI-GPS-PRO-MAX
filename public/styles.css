@@ -96,11 +96,13 @@
 .map-full-page .stat span,.map-full-page .stat strong{font-size:12px;margin:0}.map-full-page .stat small{display:none}.map-full-page .stat input{font-size:14px;width:42px;padding:0}.map-full-page .stat em{font-size:10px}
 .dashcam-page{position:fixed;inset:0;z-index:1100;margin:0;border:0;border-radius:0;overflow:auto;background:#0b1220;padding:12px}.dashcam-page .dashcam-preview-wrap{max-height:none;height:50vh;aspect-ratio:auto}.dashcam-page .dashcam-controls button{flex:1}
 
-.map-panel.map-full-page>*:not(#map):not(.panel-head):not(#openOfflineRegions):not(#offlineMapSection):not(#carGuidance):not(#carWalkingLink){display:none!important}
+.map-panel.map-full-page>*:not(#map):not(.panel-head):not(#openOfflineRegions):not(#offlineMapSection):not(#carGuidance):not(#carWalkingLink):not(#mapSignalStatus){display:none!important}
 .map-panel.map-full-page #openOfflineRegions{align-self:flex-start;background:#0d1829}
 .map-panel.map-full-page #offlineMapSection{position:fixed;inset:0;z-index:1001;overflow:auto;background:#0d1829;border-radius:0;padding:20px;max-width:none}
 #offlineMapSection label,#offlineMapSection select{display:block;margin:12px 0} #offlineMapSection select{width:100%}
 .map-panel.map-full-page #map{position:fixed!important;inset:0;width:100vw;height:100vh}
 .map-panel.map-full-page #offlineMapSection{width:100vw;height:100vh}
 
+.map-traffic-marker{white-space:nowrap;background:#0d1829;color:white;border:1px solid white;border-radius:6px;font:700 12px system-ui;padding:2px 4px;text-shadow:0 1px 2px black;pointer-events:none}.map-panel.map-full-page #mapSignalStatus{position:absolute;bottom:8px;left:8px;right:8px;color:#fff;background:#0d1829;font-size:11px}
 .camera-road-alert{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:9px;background:#0d1829;color:white;border-radius:8px;font-weight:700;font-size:14px}
+

@@ -99,6 +99,13 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
+  if(req.method==="GET" && url.pathname==="/maps/new-jersey-search.gz"){
+    try {const upstream=await fetch("https://github.com/1wb1965197116-jpg/RoadGuardian-AI-GPS-PRO-MAX/releases/download/offline-nj-map-20261207/new-jersey-search.json.gz");if(!upstream.ok||!upstream.body)return send(res,502,{error:"Search download unavailable"});res.writeHead(200,{"content-type":"application/gzip","content-length":"13144235","cache-control":"no-store"});const {Readable}=require("node:stream");Readable.fromWeb(upstream.body).on("error",()=>res.destroy()).pipe(res);}catch(e){if(!res.headersSent)send(res,502,{error:"Search download unavailable"});else res.destroy();}return;
+  }
+  if(req.method==="GET" && url.pathname==="/maps/new-jersey.pmtiles"){
+    try { const upstream=await fetch("https://github.com/1wb1965197116-jpg/RoadGuardian-AI-GPS-PRO-MAX/releases/download/offline-nj-map-20261207/new-jersey.pmtiles"); if(!upstream.ok||!upstream.body) return send(res,502,{error:"Map download unavailable"}); res.writeHead(200,{"content-type":"application/octet-stream","content-length":"107893362","cache-control":"no-store"}); const {Readable}=require("node:stream"); Readable.fromWeb(upstream.body).on("error",()=>res.destroy()).pipe(res); } catch(e){if(!res.headersSent)send(res,502,{error:"Map download unavailable"});else res.destroy();} return;
+  }
+  if(req.method==="GET" && /^\/maps\/font\/Open%20Sans%20Regular\/(0-255|256-511|512-767|768-1023)\.pbf$/.test(url.pathname)){res.writeHead(200,{"content-type":"application/x-protobuf"});return fs.createReadStream(path.join(root,"vendor/fonts/OpenSans",url.pathname.split('/').pop())).pipe(res);}
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:3}));}
 
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
@@ -187,6 +194,7 @@ const server = http.createServer(async(req,res)=>{
   }
   let pathname;try{pathname=decodeURIComponent(url.pathname);}catch{return send(res,400,{error:"Invalid path"});}
   if(pathname==="/")pathname="/index.html";
+  if(pathname==="/maps/")pathname="/maps/index.html";
   const file=path.resolve(root,"."+pathname);
   if(!file.startsWith(root+path.sep)&&file!==path.join(root,"index.html")){res.writeHead(403);return res.end("Forbidden");}
   fs.readFile(file,(err,data)=>{

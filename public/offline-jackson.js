@@ -3,6 +3,11 @@
  const url='/offline/jackson-roads.json', cacheName='roadguardian-offline-jackson-v1';
  const status=document.getElementById('offlineStatus'), download=document.getElementById('offlineDownload'), toggle=document.getElementById('offlineMode');
  if(!status||!download||!toggle)return;
+ const region=document.getElementById('offlineRegion'), picker=document.getElementById('offlineMapSection'), details=document.getElementById('jacksonControls'), availability=document.getElementById('offlineRegionAvailability');
+ function updateRegion(){const jackson=region.value==='jackson';details.hidden=!jackson;availability.textContent=jackson?'Jackson test area is the only available download.':'This region is not available to download yet.';}
+ document.getElementById('openOfflineRegions').onclick=()=>{picker.hidden=false;updateRegion();region.focus();};
+ document.getElementById('closeOfflineRegions').onclick=()=>{picker.hidden=true;document.getElementById('openOfflineRegions').focus();};
+ region.onchange=updateRegion;updateRegion();
  let layer=null, onlineLayers=[], labels=[], automatic=false, operation=0;
  const set=t=>status.textContent=t;
  const updateLabels=()=>labels.forEach(l=>map.getZoom()>=16?l.openTooltip():l.closeTooltip());

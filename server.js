@@ -98,6 +98,11 @@ const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
 
+  if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
+    if(!requireAdmin(req,res))return;
+    try {const body=await readBody(req);const result=await require("./flight-lookup").lookupFlight({number:String(body.number||"").trim().toUpperCase().replace(/\s+/g,""),date:String(body.date||""),key:process.env.AERODATABOX_RAPIDAPI_KEY,fetcher:safeFetch});return send(res,200,result);}catch{return send(res,400,{ok:false,error:"Unable to look up flight. GPS recording only."});}
+  }
+
   if(req.method==="POST"&&url.pathname==="/api/vision/analyze"){
     if(!requireAdmin(req,res))return;
     try{

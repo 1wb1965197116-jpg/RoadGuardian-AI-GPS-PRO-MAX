@@ -109,21 +109,26 @@ $("closeDashcam")?.addEventListener("click",()=>{$("dashcamPanel").hidden=true;}
 $("stopDashcam")?.addEventListener("click",()=>{manualRecording=false;manualStopped=true;resumePending=false;endRecording();status("Recording stopped. Turn the master switch off and on to start recording again.");});
 window.RoadGuardianDashcam={activateFromAI:async()=>{if(state.armed)return true;return await arm();},deactivateFromAI:()=>disarm(),isArmed:()=>state.armed};
 const master=$("aiMasterToggle");
-master?.addEventListener("click",async()=>{
- if(master.getAttribute("aria-pressed")==="true"){
-  disarm();window.RoadGuardianCore?.deactivate();master.setAttribute("aria-pressed","false");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI ON";master.classList.remove("active");status("SYSTEMS OFF · GPS, voice listening and camera monitoring stopped.");return;
- }
- master.disabled=true;status("TURNING ON: requesting camera permission and starting all connected systems…");
+async function startSystems(){
+ if(!master||master.disabled||master.getAttribute("aria-pressed")==="true")return;
+ master.disabled=true;status("Starting GPS and requesting camera permission…");
+ master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
+ window.RoadGuardianCore?.activate();
  try{
   manualStopped=false;manualRecording=true;
   const cameraReady=await arm();
   if(cameraReady)beginRecording();else manualRecording=false;
-  master.setAttribute("aria-pressed","true");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI OFF";master.classList.add("active");
-  window.RoadGuardianCore?.activate();
-  if(!cameraReady){$("dashcamLiveBadge").textContent="CAMERA UNAVAILABLE";}
-  else if(state.recorder?.state!=="recording"&&!stopping){status("SYSTEMS ON · Camera ready, but recording did not start. Check camera and storage.");}
+  if(!cameraReady)$("dashcamLiveBadge").textContent="CAMERA UNAVAILABLE";
+  else if(state.recorder?.state!=="recording"&&!stopping)status("Camera ready, but recording did not start. Check camera and storage.");
  }finally{master.disabled=false;}
+}
+master?.addEventListener("click",async()=>{
+ if(master.getAttribute("aria-pressed")==="true"){
+  disarm();window.RoadGuardianCore?.deactivate();master.setAttribute("aria-pressed","false");master.querySelector(".master-button-text").textContent="TURN ROADGUARDIAN AI ON";master.classList.remove("active");status("SYSTEMS OFF · GPS, voice listening and camera monitoring stopped.");return;
+ }
+ await startSystems();
 });
+window.addEventListener("load",()=>{startSystems();});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")interruptRecording();else resumeRecording();});
 window.addEventListener("pagehide",()=>{interruptRecording();if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;});
 window.addEventListener("pageshow",()=>resumeRecording());

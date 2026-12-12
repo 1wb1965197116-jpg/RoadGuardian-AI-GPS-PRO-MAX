@@ -25,7 +25,7 @@ async function arm(){
   $("dashcamLiveBadge").classList.remove("recording");
   status("Camera ready. Keep Safari visible and the phone unlocked for recording.");
   log("Dashcam armed","Rear camera ready for automatic recording");
-  if(!token())$("dashcamAnalysis").textContent="AI vision needs the RoadGuardian access token entered in the AI Connection Hub.";
+  if(!token()){$("dashcamAnalysis").textContent="AI vision needs the RoadGuardian access token entered in the AI Connection Hub.";$("cameraRoadAlert").textContent="Camera alerts unavailable: vision access token needed.";}
   if(window.__roadguardianDrivingMode===true)beginRecording();
   return true;
  }catch(e){
@@ -54,7 +54,7 @@ function beginRecording(){
   state.timer=setInterval(analyzeFrame,8000);
  }catch(e){$("dashcamLiveBadge").textContent="RECORDING FAILED";status("Recording could not start: "+e.message);}
 }
-function endRecording(){ releaseWake();if(loopTimer){clearTimeout(loopTimer);loopTimer=null;}
+function endRecording(){ $("cameraRoadAlert").textContent="Camera alerts paused: recording stopped.";releaseWake();if(loopTimer){clearTimeout(loopTimer);loopTimer=null;}
  if(state.timer){clearInterval(state.timer);state.timer=null;}
  state.lastAlert="";state.lastAlertAt=0;
  if(state.recorder&&state.recorder.state!=="inactive"){
@@ -75,14 +75,14 @@ async function analyzeFrame(){
   const response=await fetch("/api/vision/analyze",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token()},body:JSON.stringify({image:canvas.toDataURL("image/jpeg",0.48)})});
   const data=await response.json();if(!response.ok||data.ok===false)throw Error(data.error||"AI camera analysis failed.");
   if(!state.armed||document.visibilityState!=="visible"||!state.recorder||state.recorder.state!=="recording")return;
-  $("dashcamAnalysis").textContent=data.observation+" · Confidence: "+data.confidence+".";
+  $("dashcamAnalysis").textContent=data.observation+" · Confidence: "+data.confidence+".";$("cameraRoadAlert").textContent=(data.hazard&&data.alert&&data.confidence!=="low"?"Camera: "+data.alert:"Camera: "+data.observation)+" · "+data.confidence+" confidence. Watch the road.";
   if(data.hazard&&data.alert&&data.confidence!=="low"&&(data.alert!==state.lastAlert||Date.now()-state.lastAlertAt>60000)){
    state.lastAlert=data.alert;state.lastAlertAt=Date.now();
    if(typeof window.RoadGuardianSpeak==="function")window.RoadGuardianSpeak("Camera alert. "+data.alert);
    if(typeof window.showAlert==="function")window.showAlert("AI camera alert",data.alert,"warning");
    log("AI camera road alert",data.alert+" · "+data.confidence+" confidence");
   }
- }catch(e){$("dashcamAnalysis").textContent="AI vision paused: "+e.message;}
+ }catch(e){$("dashcamAnalysis").textContent="AI vision paused: "+e.message;$("cameraRoadAlert").textContent="Camera alerts unavailable. Check AI vision connection.";}
  finally{state.analysisBusy=false;}
 }
 function saveRecording(){

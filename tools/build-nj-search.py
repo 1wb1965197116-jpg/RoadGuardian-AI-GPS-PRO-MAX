@@ -1,3 +1,5 @@
+# Prototype: export the Geofabrik NJ PBF to nj-all.geojsonl with osmium first.
+# Non-point coordinates use the first vertex, not verified entrances.
 import json,gzip,collections
 out=gzip.open('new-jersey-search.json.gz','wt',encoding='utf8',compresslevel=6);out.write('['); count=0
 for line in open('nj-all.geojsonl'):

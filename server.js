@@ -94,9 +94,15 @@ async function callProvider(provider,prompt,system){
   if(typeof answer!=="string"||!answer.trim())throw new Error("Provider returned no assistant text.");
   return answer.trim();
 }
+const nearbyAIS=require("./pelyr-ais").createAIS({fetcher:safeFetch,key:process.env.PELYR_API_KEY});
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
+
+  if(req.method==="POST"&&url.pathname==="/api/ais/nearby"){
+    if(!requireAdmin(req,res))return;
+    try{const body=await readBody(req);const result=await nearbyAIS(body.lat,body.lon);return send(res,200,result);}catch{return send(res,400,{ok:false,error:"Unable to check vessel positions."});}
+  }
 
   if(req.method==="POST"&&url.pathname==="/api/vision/analyze"){
     if(!requireAdmin(req,res))return;

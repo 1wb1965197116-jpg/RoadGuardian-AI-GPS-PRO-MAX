@@ -4,6 +4,26 @@ function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){v
 
 window.RoadGuardianSpeak=speak;
 
+const cruiseModeSelector=$("tripRecordMode"),cruiseDialog=$("cruiseDialog"),cruiseDestination=$("cruiseDestination");
+cruiseModeSelector?.addEventListener("change",()=>{if(cruiseModeSelector.value==="boat")cruiseDialog.showModal();else if(cruiseModeSelector.value==="plane")$("flightDialog").showModal();});
+let resolvedFlight=null;
+$("lookupFlight")?.addEventListener("click",async()=>{
+ const status=$("flightLookupStatus");resolvedFlight=null;status.textContent="Looking up flight...";
+ try{const r=await fetch("/api/flight/lookup",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":sessionStorage.getItem("rg_ai_admin_token")||""},body:JSON.stringify({number:$("outboundFlight").value,date:$("flightDate").value})});const data=await r.json();if(!r.ok||!data.ok){status.textContent=(data.error||"Flight lookup failed")+" GPS recording only. Flight data: AeroDataBox.";return;}
+ resolvedFlight=data.flight;const f=resolvedFlight,fmt=m=>m.airport.name+" ("+(m.airport.iata||"code unavailable")+") · scheduled "+(m.scheduled?.local||m.scheduled?.utc||"unavailable")+" · revised/actual "+(m.revised?.local||m.revised?.utc||"unavailable")+" · gate "+(m.gate||"unavailable");status.textContent=f.number+" · "+f.status+". Departure: "+fmt(f.departure)+". Arrival: "+fmt(f.arrival)+". Flight data: AeroDataBox. This does not provide a verified route; GPS recording only.";
+ }catch{status.textContent="Flight lookup could not be reached. GPS recording only. Flight data: AeroDataBox.";}
+});
+for(const id of ["outboundFlight","flightDate"])$(id)?.addEventListener("input",()=>{resolvedFlight=null;$("flightLookupStatus").textContent="Flight details changed; look up again. Flight data: AeroDataBox.";});
+$("flightDialog")?.addEventListener("close",()=>{if($("flightDialog").returnValue==="cancel"){cruiseModeSelector.value="unknown";return;}$("tripReviewSummary").textContent=resolvedFlight?"Flight details saved for the next recording. No verified flight route is available; GPS recording only.":"Flight not resolved. GPS recording only while location is available.";});
+cruiseDialog?.addEventListener("close",()=>{if(cruiseDialog.returnValue==="cancel"){cruiseModeSelector.value="unknown";return;}const name=cruiseDestination.value.trim();$("tripReviewSummary").textContent=(name?"Cruise destination: "+name+". ":"")+"No verified cruise route is available. GPS recording only while RoadGuardian can obtain location.";});
+function updateRoundTrip(trip,point){
+ if(!trip||!['boat','plane'].includes(trip.mode)||!trip.start||!Number.isFinite(point.accuracy)||point.accuracy>100||!Number.isFinite(trip.start.accuracy)||trip.start.accuracy>100)return false;
+ const d=tripDistanceMeters(trip.start,point);
+ if(d>3000){trip.departedStart=true;trip.returnFixes=0;}
+ else if(trip.departedStart&&d<=250){trip.returnFixes=(trip.returnFixes||0)+1;if(trip.returnFixes>=2)trip.returnDetected=true;}
+ else trip.returnFixes=0;
+ return !!trip.returnDetected;
+}
 function recordTripTrack(position=current){
  if(!window.__roadguardianMasterOn||!tripActive||!position)return;
  if(!Array.isArray(tripActive.track))tripActive.track=tripActive.start?[tripActive.start]:[];
@@ -12,6 +32,7 @@ function recordTripTrack(position=current){
  if(tripActive.track.length>=12000)return;
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,speedMph:mph(position.speed),time:new Date().toISOString()};
  tripActive.track.push(point);
+ updateRoundTrip(tripActive,point);
  try{localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));}
  catch(e){tripActive.track.pop();if(!tripTrackStorageWarned){tripTrackStorageWarned=true;showAlert("Trip history storage full","RoadGuardian could not save more GPS path points on this device. Free browser storage before continuing.","warning");}}
 }
@@ -21,7 +42,7 @@ function persistTripPoint(kind,position=current){
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",flight:$("tripRecordMode")?.value==="plane"?resolvedFlight:null,outboundFlight:$("tripRecordMode")?.value==="plane"?$("outboundFlight")?.value.trim()||"":null,returnFlight:$("tripRecordMode")?.value==="plane"?$("returnFlight")?.value.trim()||"":null,cruiseDestination:$("tripRecordMode")?.value==="boat"?$("cruiseDestination")?.value.trim()||"":null,start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
@@ -30,7 +51,7 @@ function persistTripPoint(kind,position=current){
  if(kind==="end"){
   if(!tripActive)return null;
   recordTripTrack(position);
-  tripActive.end=point;const completed=tripActive;tripActive=null;
+  tripActive.end=point;tripActive.roundTripStatus=["boat","plane"].includes(tripActive.mode)?(tripActive.returnDetected?"return detected near start":"unfinished, return not confirmed"):null;const completed=tripActive;tripActive=null;
   localStorage.removeItem("rg_trip_active");
   localStorage.setItem("rg_last_trip",JSON.stringify(completed));
   const history=JSON.parse(localStorage.getItem("rg_trips")||"[]");
@@ -57,7 +78,7 @@ function renderSavedPins(){
 }
 
 
-let tripReviewLayer=null;
+let tripReviewLayer=null,tripPlaybackTimer=null;
 function tripDistanceMeters(a,b){
  const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
  const v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
@@ -99,7 +120,7 @@ function renderTripReview(){
   const startText=startDate&&!Number.isNaN(startDate.getTime())?startDate.toLocaleString():"Start time unavailable";
   const endText=endDate&&!Number.isNaN(endDate.getTime())?endDate.toLocaleString():"Not ended";
   const coords=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))?Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5):"GPS unavailable";
-  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":"Completed")+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Vehicle:</b> '+escapeHtml(tripVehicle?.name||"Unassigned") +'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Estimated fuel:</b> '+escapeHtml(fuelText)+'</span><span><b>Fuel cost per mile:</b> '+escapeHtml(costPerMile)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Preview this trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
+  return '<article class="trip-review-item"><div class="trip-review-title"><strong>'+(t._active?"Current trip":"Trip "+(trips.length-i+1))+'</strong><span class="tag">'+(t._active?"Active":(t.roundTripStatus||(["boat","plane"].includes(t.mode)?"Return not confirmed":"Completed")))+'</span></div><div class="trip-review-meta"><span><b>Start:</b> '+escapeHtml(startText)+'</span><span><b>Start GPS:</b> '+escapeHtml(coords(start))+'</span><span><b>End:</b> '+escapeHtml(endText)+'</span><span><b>End GPS:</b> '+escapeHtml(coords(end))+'</span><span><b>Vehicle:</b> '+escapeHtml(tripVehicle?.name||"Unassigned") +'</span><span><b>Distance:</b> '+escapeHtml(distance)+'</span><span><b>Estimated fuel:</b> '+escapeHtml(fuelText)+'</span><span><b>Fuel cost per mile:</b> '+escapeHtml(costPerMile)+'</span><span><b>Elapsed time:</b> '+escapeHtml(duration)+'</span><span><b>Average moving speed:</b> '+escapeHtml(avg)+'</span><span><b>Highest recorded speed:</b> '+escapeHtml(max)+'</span><span><b>Stops / GPS gaps:</b> '+escapeHtml(stopped)+'</span></div><button type="button" class="subtle trip-preview-one" data-trip-review-index="'+i+'">Play trip on map</button> <button type="button" class="subtle trip-export-one" data-trip-export-index="'+i+'">Export trip report CSV</button></article>';
  }).join("");
  list.querySelectorAll("[data-trip-export-index]").forEach(button=>button.addEventListener("click",()=>{
   const trip=all[Number(button.dataset.tripExportIndex)];if(!trip)return;
@@ -116,6 +137,7 @@ function renderTripReview(){
   const points=recorded.filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon)));
   if(!points.length){summary.textContent="This trip does not have valid GPS coordinates to preview.";return;}
   if(!map){summary.textContent="The map is not available right now.";return;}
+  if(tripPlaybackTimer){clearInterval(tripPlaybackTimer);tripPlaybackTimer=null;}
   if(tripReviewLayer)map.removeLayer(tripReviewLayer);
   const latlngs=points.map(p=>[Number(p.lat),Number(p.lon)]);
   tripReviewLayer=L.layerGroup().addTo(map);
@@ -124,11 +146,15 @@ function renderTripReview(){
    L.marker([Number(trip.end.lat),Number(trip.end.lon)]).addTo(tripReviewLayer).bindPopup("Trip end · "+(trip.end.time?new Date(trip.end.time).toLocaleString():"Time unavailable"));
   }
   if(latlngs.length>1){
-   L.polyline(latlngs,{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);
+   let playback=L.polyline([latlngs[0]],{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);
+   const symbol=({train:"🚆",plane:"✈️",car:"🚗",boat:"🚢"})[trip.mode]||"📍";
+   const traveler=L.marker(latlngs[0],{icon:L.divIcon({className:"trip-replay-vehicle",html:'<span aria-label="Recorded trip">'+symbol+'</span>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(tripReviewLayer);
    map.fitBounds(L.latLngBounds(latlngs),{padding:[35,35],maxZoom:15});
+   let n=0;tripPlaybackTimer=setInterval(()=>{if(++n>=points.length){clearInterval(tripPlaybackTimer);tripPlaybackTimer=null;return;}const a=points[n-1],b=points[n],gap=new Date(b.time)-new Date(a.time);if(!Number.isFinite(gap)||gap>120000||gap<0){playback=L.polyline([latlngs[n]],{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);}else playback.addLatLng(latlngs[n]);traveler.setLatLng(latlngs[n]);},250);
+   const playbackLayer=tripReviewLayer;if(trip.mode==='boat'){summary.textContent='Sea passage: replay uses recorded GPS points without road snapping. Offshore coast and border guidance is unavailable; gaps are not reconstructed.';}else fetch('/state-boundaries.json').then(r=>{if(!r.ok)throw Error('boundaries unavailable');return r.json()}).then(data=>{if(playbackLayer!==tripReviewLayer||!map.hasLayer(playbackLayer))return;let prev=window.RoadGuardianStateLines.stateAt(data,points[0]);for(let j=1;j<points.length;j++){const a=points[j-1],b=points[j],gap=new Date(b.time)-new Date(a.time),state=window.RoadGuardianStateLines.stateAt(data,b);if(state&&prev&&state!==prev&&gap>=0&&gap<=120000)L.marker([b.lat,b.lon]).addTo(playbackLayer).bindPopup('Approximate state entry: '+escapeHtml(state)+' (first GPS fix in state)');prev=state;} }).catch(()=>{summary.textContent+=' State boundaries could not be loaded.';});
   }else{map.setView(latlngs[0],16);}
   $("tripReviewPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  summary.textContent="Map preview shown for "+(trip._active?"your active trip":"the selected trip")+". The solid line follows GPS points recorded by this device; gaps may occur if GPS or the browser was unavailable.";
+  summary.textContent=(trip.mode==="boat"?"Sea passage. Offshore coast and border guidance unavailable. ":"")+(trip.roundTripStatus?trip.roundTripStatus+". ":"")+"Playing recorded GPS points for "+(trip._active?"your active trip":"the selected trip")+". The icon shows the selected vehicle (or a pin if unknown). The line follows recorded GPS points, with breaks for long or unknown gaps. Stops do not end a trip; if recording stopped early, playback stops at the last saved point. State markers show the first recorded fix in a different state, not an exact boundary. Crossings may be missed.";
  }));
 }
 

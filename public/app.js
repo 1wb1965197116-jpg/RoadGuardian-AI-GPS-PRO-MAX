@@ -251,6 +251,10 @@ const alcoholArrival=RoadGuardianAlcoholArrival.create({
  warn:msg=>{showAlert("Alcohol location safety warning",msg,"warning");speak(msg);addEvent("Alcohol location safety warning",{summary:msg});}
 });
 const stateLines=RoadGuardianStateLines.create({load:()=>fetch('/state-boundaries.json').then(r=>{if(!r.ok)throw Error('Boundaries unavailable');return r.json();}),status:text=>{const el=$('stateLineStatus');if(el)el.textContent=text;},announce:text=>{if(voiceSpeaking||!$('voiceToggle')?.checked)return false;speak(text);return true;}});
+function setLocationGpsStatus(status){
+ const tag=$("locationGpsStatus");if(tag)tag.textContent=status;
+ const button=$("whereAmIBtn");if(button)button.disabled=false;
+}
 function updatePosition(pos){
   const previous=current;
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
@@ -263,12 +267,13 @@ function updatePosition(pos){
   renderHeading();refreshRoadName();updateTurnInstruction();
   if(pendingDestination){const target=pendingDestination;pendingDestination=null;drawRouteTo(target);}
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
+  setLocationGpsStatus("GPS active");
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
   if(map){updateVehicleMarker();updateMovementTrail();map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
   const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";updateDrivingMode(speed);if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
 function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5){drivingIdleSince=0;if(!drivingModeActive){drivingModeActive=true;window.__roadguardianDrivingMode=true;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:true}}));addEvent("Driving mode started",{summary:"Automatic GPS movement detection"});showAlert("Driving mode active","GPS, trip monitoring, mapped-ahead alerts and available safety checks are active. Keep your attention on the road.","neutral");scanUpcoming(true);if(now-lastAutoWeather>10*60*1000){lastAutoWeather=now;getWeather();}}}else if(drivingModeActive){if(!drivingIdleSince)drivingIdleSince=now;if(now-drivingIdleSince>=120000){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));addEvent("Driving mode ended",{summary:"Vehicle remained below driving-speed threshold"});showAlert("Driving mode paused","Trip monitoring has paused while the vehicle appears stationary.","neutral");}}}
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
-function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
+function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";setLocationGpsStatus("GPS unavailable");},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
 const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q);
 let routeStops=[],routeStopMarkers=[];
@@ -455,6 +460,7 @@ window.RoadGuardianCore={
   if(drivingModeActive){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));}
   window.speechSynthesis?.cancel();
   $("gpsStatus").textContent="GPS not connected";
+  setLocationGpsStatus("GPS not connected");
   addEvent("RoadGuardian master system deactivated",{summary:"GPS, voice listening and automatic driving monitoring stopped"});
  }
 };
@@ -527,7 +533,7 @@ async function askRoadGuardianAI(question,voice=false){
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
  const token=sessionStorage.getItem("rg_ai_admin_token")||"";
- if(!token){const msg="Navigation, GPS, nearby places, trip tracking and driving alerts work without connecting an AI provider. For general AI questions or ticket explanations, optionally connect an AI provider in AI Hub.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
+ if(!token){const msg="Connect an AI provider in AI Hub to answer this question.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
  const selected=$("aiProviderSelect");
  const providerIds=selected?[...selected.selectedOptions].map(o=>o.value):[];
  try{
@@ -668,6 +674,14 @@ $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction,
 $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
+function setFullPageMap(open){
+ const panel=$("mapPanel");panel.hidden=!open;panel.classList.toggle("map-full-page",open);
+ $("openFullMap").hidden=open;$("closeFullMap").hidden=!open;
+ requestAnimationFrame(()=>{if(map)map.invalidateSize();});
+}
+$("openFullMap").onclick=()=>setFullPageMap(true);
+$("closeFullMap").onclick=()=>setFullPageMap(false);
+$("navigateFullMap").onclick=e=>{e.preventDefault();setFullPageMap(true);};
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.
 function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}

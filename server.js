@@ -96,6 +96,7 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
+  if(req.method==="GET"&&url.pathname==="/api/boat/setup-status"){return send(res,200,{pelyrConfigured: Boolean(process.env.PELYR_API_KEY)});}
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true}));}
 
   if(req.method==="POST"&&url.pathname==="/api/vision/analyze"){

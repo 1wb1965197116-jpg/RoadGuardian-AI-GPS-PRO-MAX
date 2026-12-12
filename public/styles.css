@@ -89,3 +89,9 @@
 .map-panel.map-full-page .map-actions{margin-top:auto}
 .map-panel.map-full-page details:not([open]){width:max-content;max-width:100%}
 .map-panel.map-full-page [hidden]{display:none!important}
+
+[hidden]{display:none!important}
+.map-panel.map-full-page>.stats{display:flex;justify-content:space-around;gap:4px;padding:4px 6px;flex-shrink:0}
+.map-full-page .stat{background:transparent;border:0;padding:0 4px;text-align:center;display:flex;align-items:center;gap:4px}
+.map-full-page .stat span,.map-full-page .stat strong{font-size:12px;margin:0}.map-full-page .stat small{display:none}.map-full-page .stat input{font-size:14px;width:42px;padding:0}.map-full-page .stat em{font-size:10px}
+.dashcam-page{position:fixed;inset:0;z-index:1100;margin:0;border:0;border-radius:0;overflow:auto;background:#0b1220;padding:12px}.dashcam-page .dashcam-preview-wrap{max-height:none;height:50vh;aspect-ratio:auto}.dashcam-page .dashcam-controls button{flex:1}

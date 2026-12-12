@@ -533,7 +533,7 @@ async function askRoadGuardianAI(question,voice=false){
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
  const token=sessionStorage.getItem("rg_ai_admin_token")||"";
- if(!token){const msg="Navigation, GPS, nearby places, trip tracking and driving alerts work without connecting an AI provider. For general AI questions or ticket explanations, optionally connect an AI provider in AI Hub.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
+ if(!token){const msg="Connect an AI provider in AI Hub to answer this question.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
  const selected=$("aiProviderSelect");
  const providerIds=selected?[...selected.selectedOptions].map(o=>o.value):[];
  try{
@@ -675,7 +675,7 @@ $("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","lo
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
 function setFullPageMap(open){
- const panel=$("mapPanel");panel.classList.toggle("map-full-page",open);
+ const panel=$("mapPanel");panel.hidden=!open;panel.classList.toggle("map-full-page",open);
  $("openFullMap").hidden=open;$("closeFullMap").hidden=!open;
  requestAnimationFrame(()=>{if(map)map.invalidateSize();});
 }

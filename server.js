@@ -127,6 +127,7 @@ const server = http.createServer(async(req,res)=>{
     }catch(e){return send(res,400,{ok:false,error:e.message||"Camera analysis failed."});}
   }
   if(url.pathname.startsWith("/api/ai/")){
+    if(req.method==="GET"&&url.pathname==="/api/voice/status"){if(!requireAdmin(req,res))return;return send(res,200,{elevenLabsKeyPresent:Boolean(process.env.ELEVENLABS_API_KEY)});}
     if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini",credentialStore:"persistent-encrypted"});}
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;
       try{

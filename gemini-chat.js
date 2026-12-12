@@ -20,7 +20,7 @@ async function generalChat({key,prompt,system,fetcher,fallback,wait=ms=>new Prom
      if(n===0){await wait(500);continue;}
     }
    }
-   if(diagnostic.httpStatus!==429&&diagnostic.httpStatus!==503)break;
+   if(diagnostic.httpStatus!==429&&diagnostic.httpStatus!==503&&diagnostic.error!=='Remote request timed out.')break;
   }
  }else diagnostic.error='GEMINI_API_KEY is not present.';
  try{return {results:await fallback(),diagnostic};}catch(e){return {results:[{provider:'OpenAI fallback',ok:false,error:'OpenAI fallback is not configured.'}],diagnostic};}

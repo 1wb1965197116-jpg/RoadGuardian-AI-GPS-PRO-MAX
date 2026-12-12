@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{destinations}=require('../public/nav-options');
+test('all apps receive same coordinate and invalid values are rejected',()=>{let d=destinations(40.13,-74.22);assert.match(d.here,/40\.13,-74\.22/);assert.match(d.osmand,/finish=40\.13,-74\.22/);assert.equal(d.organic,'om://map?v=1&ll=40.13%2C-74.22');assert.equal(destinations(91,0),null);assert.equal(destinations('bad',3),null)});

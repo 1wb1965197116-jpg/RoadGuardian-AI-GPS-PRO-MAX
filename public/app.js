@@ -21,7 +21,7 @@ function persistTripPoint(kind,position=current){
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
@@ -126,13 +126,14 @@ function renderTripReview(){
   }
   if(latlngs.length>1){
    let playback=L.polyline([latlngs[0]],{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);
-   const traveler=L.circleMarker(latlngs[0],{radius:8,color:"#fff",fillColor:"#58a6ff",fillOpacity:1}).addTo(tripReviewLayer);
+   const symbol=({train:"🚆",plane:"✈️",car:"🚗"})[trip.mode]||"📍";
+   const traveler=L.marker(latlngs[0],{icon:L.divIcon({className:"trip-replay-vehicle",html:'<span aria-label="Recorded trip">'+symbol+'</span>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(tripReviewLayer);
    map.fitBounds(L.latLngBounds(latlngs),{padding:[35,35],maxZoom:15});
    let n=0;tripPlaybackTimer=setInterval(()=>{if(++n>=points.length){clearInterval(tripPlaybackTimer);tripPlaybackTimer=null;return;}const a=points[n-1],b=points[n],gap=new Date(b.time)-new Date(a.time);if(!Number.isFinite(gap)||gap>120000||gap<0){playback=L.polyline([latlngs[n]],{color:"#58a6ff",weight:5}).addTo(tripReviewLayer);}else playback.addLatLng(latlngs[n]);traveler.setLatLng(latlngs[n]);},250);
    const playbackLayer=tripReviewLayer;fetch('/state-boundaries.json').then(r=>{if(!r.ok)throw Error('boundaries unavailable');return r.json()}).then(data=>{if(playbackLayer!==tripReviewLayer||!map.hasLayer(playbackLayer))return;let prev=window.RoadGuardianStateLines.stateAt(data,points[0]);for(let j=1;j<points.length;j++){const a=points[j-1],b=points[j],gap=new Date(b.time)-new Date(a.time),state=window.RoadGuardianStateLines.stateAt(data,b);if(state&&prev&&state!==prev&&gap>=0&&gap<=120000)L.marker([b.lat,b.lon]).addTo(playbackLayer).bindPopup('Approximate state entry: '+escapeHtml(state)+' (first GPS fix in state)');prev=state;} }).catch(()=>{summary.textContent+=' State boundaries could not be loaded.';});
   }else{map.setView(latlngs[0],16);}
   $("tripReviewPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  summary.textContent="Playing recorded GPS points for "+(trip._active?"your active trip":"the selected trip")+". The line follows recorded GPS points, with breaks for long or unknown gaps. State markers show the first recorded fix in a different state, not an exact boundary. Crossings may be missed.";
+  summary.textContent="Playing recorded GPS points for "+(trip._active?"your active trip":"the selected trip")+". The icon shows the selected vehicle (or a pin if unknown). The line follows recorded GPS points, with breaks for long or unknown gaps. Stops do not end a trip; if recording stopped early, playback stops at the last saved point. State markers show the first recorded fix in a different state, not an exact boundary. Crossings may be missed.";
  }));
 }
 

@@ -428,20 +428,22 @@ function saveParking(noteOverride=null){if(!current){showAlert("GPS needed","Ena
 function askRememberParking(){const raw=$("parkingAsk").value.trim();if(!raw){$("parkingDirections").textContent="Type or say a request such as: Remember I parked at Bally’s Casino, Level 2, Section B.";return;}const command=raw.replace(/^hey\s+roadguardian[, ]*/i,"");if(!/park|parking|car|vehicle/i.test(command)){ $("parkingDirections").textContent="I can save a parking spot from a request like: Remember where I parked at Bally’s, Level 2, Section B.";return;}let note=command.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();if(!note)note="Parking spot";saveParking(note);$("parkingAsk").value="";}
 
 
-let voiceRecognition=null,voiceListening=false;
+let voiceRecognition=null,voiceListening=false,voiceStarting=false,voiceStartTimer=null;
 function voiceReply(message){$("voiceReply").textContent="RoadGuardian: "+message;speak(message);}
 function setVoiceStatus(message){$("voiceStatus").textContent=message;}
-function scheduleVoiceRestart(){if(!handsFreeMode||voiceSpeaking||!voiceRecognition)return;clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(!handsFreeMode||voiceSpeaking||voiceListening)return;try{voiceRecognition.start();}catch(e){setVoiceStatus("Voice paused by the browser. Tap Resume conversation to continue.");}},700);}
+function voiceNeedsTap(){clearTimeout(voiceStartTimer);clearTimeout(voiceRestartTimer);voiceStarting=false;voiceListening=false;handsFreeMode=false;$("voiceAssistantBtn").textContent="🎙️ Tap to start conversation";$("voiceAssistantBtn").setAttribute("aria-label","Tap to start talking to RoadGuardian");setVoiceStatus("Tap to start conversation. If Safari asks, allow microphone and speech recognition access. If access was denied, check Safari settings.");}
+function requestVoiceStart(){if(!handsFreeMode||!voiceRecognition||voiceListening||voiceStarting)return;voiceStarting=true;$("voiceAssistantBtn").textContent="⏳ Starting conversation…";setVoiceStatus("Starting hands-free conversation. Allow microphone access if Safari asks.");try{voiceRecognition.start();voiceStartTimer=setTimeout(()=>{if(voiceStarting){try{voiceRecognition.abort();}catch(e){}voiceNeedsTap();}},10000);}catch(e){voiceNeedsTap();}}
+function scheduleVoiceRestart(){if(!handsFreeMode||voiceSpeaking||!voiceRecognition)return;clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(handsFreeMode&&!voiceSpeaking)requestVoiceStart();},700);}
 function initVoiceAssistant(){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){$("voiceAssistantBtn").disabled=true;$("voiceAssistantBtn").textContent="Voice unavailable";setVoiceStatus("Hands-free speech recognition is not supported in this browser. Try a supported browser or use your phone keyboard microphone.");return;}
  voiceRecognition=new SpeechRecognition();voiceRecognition.lang="en-US";voiceRecognition.continuous=true;voiceRecognition.interimResults=false;voiceRecognition.maxAlternatives=1;
- voiceRecognition.onstart=()=>{voiceListening=true;$("voiceAssistantBtn").textContent="🔴 Listening · Tap to stop";setVoiceStatus("Hands-free conversation is on. Speak naturally; RoadGuardian will answer aloud and listen again.");};
+ voiceRecognition.onstart=()=>{clearTimeout(voiceStartTimer);voiceStarting=false;if(!handsFreeMode){try{voiceRecognition.stop();}catch(e){}return;}voiceListening=true;$("voiceAssistantBtn").textContent="🔴 Listening · Tap to stop";$("voiceAssistantBtn").setAttribute("aria-label","Stop talking to RoadGuardian");setVoiceStatus("Hands-free conversation is on. Speak naturally; RoadGuardian will answer aloud and listen again.");};
  voiceRecognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){const phrase=e.results[i][0]?.transcript?.trim();if(phrase){$("voiceTranscript").textContent="You: "+phrase;handleVoiceCommand(phrase);}}}};
- voiceRecognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){handsFreeMode=false;setVoiceStatus("Microphone permission denied. Allow microphone access in browser settings.");}else{setVoiceStatus("Voice input paused: "+(e.error||"retrying"));}};
- voiceRecognition.onend=()=>{voiceListening=false;if(handsFreeMode&&!voiceSpeaking){$("voiceAssistantBtn").textContent="⏳ Reconnecting microphone…";scheduleVoiceRestart();}else if(!handsFreeMode){$("voiceAssistantBtn").textContent="🎙️ Start hands-free conversation";}};
+ voiceRecognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){voiceNeedsTap();}else{setVoiceStatus("Voice input paused: "+(e.error||"retrying"));}};
+ voiceRecognition.onend=()=>{const failedToStart=voiceStarting;clearTimeout(voiceStartTimer);voiceStarting=false;voiceListening=false;if(failedToStart&&handsFreeMode){voiceNeedsTap();return;}if(handsFreeMode&&!voiceSpeaking){$("voiceAssistantBtn").textContent="⏳ Reconnecting microphone…";scheduleVoiceRestart();}};
 }
-function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}handsFreeMode=!handsFreeMode;if(handsFreeMode)startGPS();if(!handsFreeMode){clearTimeout(voiceRestartTimer);try{voiceRecognition.stop();}catch(e){}window.speechSynthesis?.cancel();voiceSpeaking=false;$("voiceAssistantBtn").textContent="🎙️ Start hands-free conversation";setVoiceStatus("Hands-free conversation stopped. Tap to start again.");return;}try{window.speechSynthesis?.cancel();voiceSpeaking=false;voiceRecognition.start();}catch(e){setVoiceStatus("Microphone could not start. Check browser microphone permission and tap again.");}}
+function startVoiceAssistant(){if(!voiceRecognition){initVoiceAssistant();if(!voiceRecognition)return;}if(handsFreeMode){handsFreeMode=false;voiceStarting=false;clearTimeout(voiceStartTimer);clearTimeout(voiceRestartTimer);try{voiceRecognition.stop();}catch(e){}window.speechSynthesis?.cancel();voiceSpeaking=false;$("voiceAssistantBtn").textContent="🎙️ Start hands-free conversation";$("voiceAssistantBtn").setAttribute("aria-label","Start talking to RoadGuardian");setVoiceStatus("Hands-free conversation stopped. Tap to start again.");return;}handsFreeMode=true;startGPS();window.speechSynthesis?.cancel();voiceSpeaking=false;requestVoiceStart();}
 window.RoadGuardianCore={
  activate:()=>{
   window.__roadguardianMasterOn=true;
@@ -449,7 +451,7 @@ window.RoadGuardianCore={
   if(current&&!tripActive)persistTripPoint("start",current);
   if(!handsFreeMode)startVoiceAssistant();
   if(current){scanUpcoming(true);getWeather();}
-  else setVoiceStatus("RoadGuardian is on. Waiting for GPS fix; weather and road scanning will start automatically.");
+
   addEvent("RoadGuardian master system activated",{summary:"GPS, road monitoring, voice assistant and available AI/dashcam systems enabled"});
  },
  deactivate:()=>{

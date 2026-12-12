@@ -19,6 +19,12 @@
    prev=end;
   }return null;
  }
+ function aheadCrossing(data,pos,state,heading){
+  if(!state||!Number.isFinite(heading))return null;
+  const rad=Math.PI/180,b=heading*rad,lat1=pos.lat*rad,lon1=pos.lon*rad,R=6371000;
+  for(let meters=5000;meters<=1000000;meters+=5000){const d=meters/R,lat=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(b)),lon=lon1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat));const found=stateAt(data,{lat:lat/rad,lon:((lon/rad+540)%360)-180});if(found&&found!==state)return {state:found,miles:meters/MILE};}
+  return null;
+ }
  function create(options){let data=null,load=null,current=null,candidate=null,count=0,route=[],lastNotice='',stage='',lastRouteCheck=0,cached=null,pendingEntry=null;
   function ensure(){if(!load)load=options.load().then(x=>data=x).catch(()=>{load=null;options.status('State boundaries unavailable. Connect to the internet and try again.');});return load;}
   function setRoute(points){route=points||[];cached=null;lastRouteCheck=0;lastNotice='';stage='';}
@@ -27,15 +33,14 @@
    if(!current){current=found;}else if(found!==current){if(candidate===found)count++;else{candidate=found;count=1;}if(count>=2){current=found;candidate=null;count=0;lastRouteCheck=0;lastNotice='';stage='';pendingEntry='You have entered '+current+'.';}}else{candidate=null;count=0;}
    if(found!==current){options.status('Confirming state crossing near '+found+'.');return;}
    if(pendingEntry&&options.announce(pendingEntry))pendingEntry=null;
-   if(!route.length){options.status('Current state: '+current+'. No route available: distance to a border ahead is unknown. Set a RoadGuardian driving route.');return;}
    if(!Number.isFinite(p.heading)||!Number.isFinite(p.speed)||p.speed<2){cached=null;lastRouteCheck=0;options.status('Current state: '+current+'. Direction of travel unclear; next border unknown.');return;}
-   cached=nextCrossing(data,route,p,current,p.heading);lastRouteCheck=now;
-   if(!cached){options.status('Current state: '+current+'. Next state line unknown: off route, heading does not follow the route, or no crossing on the route.');return;}
-   let miles=cached.miles,rounded=miles<1?(Math.round(miles*10)/10).toFixed(1):String(Math.round(miles));options.status('Current state: '+current+'. About '+rounded+' approximate miles along your route to '+cached.state+'.');
+   cached=aheadCrossing(data,p,current,p.heading);lastRouteCheck=now;
+   if(!cached){options.status('Current state: '+current+'. No state found ahead in this direction. Boundary or coverage may be incomplete.');return;}
+   let miles=cached.miles,rounded=miles<1?(Math.round(miles*10)/10).toFixed(1):String(Math.round(miles));options.status('Current state: '+current+'. About '+rounded+' approximate straight-line miles in your current direction to '+cached.state+'.');
    let newStage=miles<=1?'1':miles<=10?'10':miles<=50?'50':'far',key=current+':'+cached.state+':'+newStage;
-   if(!pendingEntry&&key!==lastNotice&&(newStage!==stage||!lastNotice)){if(options.announce('About '+rounded+' approximate miles along your route to the '+cached.state+' state line.')){lastNotice=key;stage=newStage;}}
+   if(!pendingEntry&&key!==lastNotice){if(options.announce('About '+rounded+' approximate straight-line miles in your current direction to the '+cached.state+' state line.')){lastNotice=key;stage=newStage;}}
   }
   ensure();return {update,setRoute,reset};
  }
- const api={stateAt,nextCrossing,headingAligned,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RoadGuardianStateLines=api;
+ const api={stateAt,nextCrossing,headingAligned,aheadCrossing,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RoadGuardianStateLines=api;
 })(typeof window!=='undefined'?window:globalThis);

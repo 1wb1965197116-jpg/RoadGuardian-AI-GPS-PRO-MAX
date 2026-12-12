@@ -11,6 +11,6 @@ async function lookupFlight({number,date,key,fetcher}){
   const f=data[0];if(!f.departure?.airport?.name||!f.arrival?.airport?.name)return {ok:false,error:'Flight coverage is incomplete. GPS recording only.'};
   const movement=m=>({airport:{name:m.airport.name,iata:m.airport.iata||null,location:m.airport.location||null},scheduled:m.scheduledTime||null,revised:m.revisedTime||null,gate:m.gate||null});
   return {ok:true,flight:{number:f.number,status:f.status||'Unknown',departure:movement(f.departure),arrival:movement(f.arrival),lastUpdatedUtc:f.lastUpdatedUtc||null},attribution:'Flight data: AeroDataBox'};
- }catch{return {ok:false,error:'Flight lookup could not be reached. GPS recording only.'};}
+ }catch(e){const message=String(e&&e.message||'');const category=message.includes('timed out')?'timeout':message.includes('too large')?'response too large':message.includes('redirects')?'unexpected redirect':message.includes('public internet')?'DNS validation':e instanceof SyntaxError?'invalid response JSON':'network or processing error';return {ok:false,error:'Flight lookup could not be reached. GPS recording only.',diagnostic:category};}
 }
 module.exports={lookupFlight};

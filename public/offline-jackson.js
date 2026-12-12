@@ -4,7 +4,8 @@
  const status=document.getElementById('offlineStatus'), download=document.getElementById('offlineDownload'), toggle=document.getElementById('offlineMode');
  if(!status||!download||!toggle)return;
  const region=document.getElementById('offlineRegion'), picker=document.getElementById('offlineMapSection'), details=document.getElementById('jacksonControls'), availability=document.getElementById('offlineRegionAvailability');
- function updateRegion(){const jackson=region.value==='jackson';details.hidden=!jackson;availability.textContent=jackson?'Jackson test area is the only available download.':'This region is not available to download yet.';}
+ function updateRegion(){details.hidden=false;availability.textContent=region.value==='jackson'?'Jackson test area is stored on this device.':'No areas are stored on this device yet.';}
+ async function updateStored(){const saved=await getSaved();region.replaceChildren();const option=document.createElement('option');option.value=saved?'jackson':'';option.textContent=saved?'Jackson test area, NJ':'No areas downloaded yet';region.appendChild(option);updateRegion();}
  document.getElementById('openOfflineRegions').onclick=()=>{picker.hidden=false;updateRegion();region.focus();};
  document.getElementById('closeOfflineRegions').onclick=()=>{picker.hidden=true;document.getElementById('openOfflineRegions').focus();};
  region.onchange=updateRegion;updateRegion();
@@ -35,11 +36,11 @@
    if(!navigator.onLine)throw Error('Connect to the internet first');
    const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Download failed ('+response.status+')');
    const data=await response.clone().json();if(data.type!=='FeatureCollection'||!Array.isArray(data.features)||!data.features.length)throw Error('Map data is invalid');
-   const c=await caches.open(cacheName);await c.put(url,response);if(!await c.match(url))throw Error('Map was not saved');
+   const c=await caches.open(cacheName);await c.put(url,response);if(!await c.match(url))throw Error('Map was not saved');await updateStored();
    set('Jackson test map saved on this device. Turn on Offline map mode to see it, or it will appear if the device loses connection. Offline directions and search are not available.');
   }catch(e){set('Map download did not finish: '+e.message);}finally{download.disabled=false;}
  };
  window.addEventListener('offline',()=>{if(!layer)showOffline(true);});
  window.addEventListener('online',()=>{if(automatic)showOnline();});
- (async()=>{try{const saved=await getSaved();if(!navigator.onLine){await showOffline(true);return;}set(saved?'Jackson test map saved on this device. Turn on Offline map mode to see it. Offline directions and search are not available.':'Jackson test map not downloaded yet.');}catch(e){set('On-device storage is unavailable: '+e.message);}})();
+ (async()=>{try{const saved=await getSaved();await updateStored();if(!navigator.onLine){await showOffline(true);return;}set(saved?'Jackson test map saved on this device. Turn on Offline map mode to see it. Offline directions and search are not available.':'Jackson test map not downloaded yet.');}catch(e){set('On-device storage is unavailable: '+e.message);}})();
 })();

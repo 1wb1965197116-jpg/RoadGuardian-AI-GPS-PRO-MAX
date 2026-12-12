@@ -5,7 +5,7 @@ async function lookupFlight({number,date,key,fetcher}){
  try{
   const url='https://aerodatabox.p.rapidapi.com/flights/number/'+encodeURIComponent(number)+'/'+date+'?dateLocalRole=Departure&withLocation=true';
   const {response,text}=await fetcher(url,{headers:{'x-rapidapi-host':'aerodatabox.p.rapidapi.com','x-rapidapi-key':key,'accept':'application/json'}});
-  if(!response.ok)return {ok:false,error:'Flight lookup failed or the service quota was reached. GPS recording only.'};
+  if(!response.ok){const status=Number.isInteger(response.status)?response.status:null;const message=typeof text==='string'?text.split(key).join('[redacted]').slice(0,2000):'';console.error('Flight provider failure',JSON.stringify({status,message}));return {ok:false,error:'Flight lookup failed. GPS recording only.',providerStatus:status,providerMessage:message};}
   const data=JSON.parse(text);if(!Array.isArray(data)||!data.length)return {ok:false,error:'No flight was found for that number and date. GPS recording only.'};
   if(data.length!==1)return {ok:false,error:'More than one flight matched. Flight not selected; GPS recording only.'};
   const f=data[0];if(!f.departure?.airport?.name||!f.arrival?.airport?.name)return {ok:false,error:'Flight coverage is incomplete. GPS recording only.'};

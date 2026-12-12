@@ -5,7 +5,8 @@ function speak(text){if($("voiceToggle")?.checked&&"speechSynthesis"in window){v
 window.RoadGuardianSpeak=speak;
 
 const cruiseModeSelector=$("tripRecordMode"),cruiseDialog=$("cruiseDialog"),cruiseDestination=$("cruiseDestination");
-cruiseModeSelector?.addEventListener("change",()=>{if(cruiseModeSelector.value==="boat")cruiseDialog.showModal();});
+cruiseModeSelector?.addEventListener("change",()=>{if(cruiseModeSelector.value==="boat")cruiseDialog.showModal();else if(cruiseModeSelector.value==="plane")$("flightDialog").showModal();});
+$("flightDialog")?.addEventListener("close",()=>{if($("flightDialog").returnValue==="cancel"){cruiseModeSelector.value="unknown";return;}$("tripReviewSummary").textContent="Flight lookup is not connected. No flight route or schedule is available; GPS recording only while location is available.";});
 cruiseDialog?.addEventListener("close",()=>{if(cruiseDialog.returnValue==="cancel"){cruiseModeSelector.value="unknown";return;}const name=cruiseDestination.value.trim();$("tripReviewSummary").textContent=(name?"Cruise destination: "+name+". ":"")+"No verified cruise route is available. GPS recording only while RoadGuardian can obtain location.";});
 function updateRoundTrip(trip,point){
  if(!trip||!['boat','plane'].includes(trip.mode)||!trip.start||!Number.isFinite(point.accuracy)||point.accuracy>100||!Number.isFinite(trip.start.accuracy)||trip.start.accuracy>100)return false;
@@ -33,7 +34,7 @@ function persistTripPoint(kind,position=current){
  const point={lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  if(kind==="start"){
   if(tripActive)return tripActive;
-  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",cruiseDestination:$("tripRecordMode")?.value==="boat"?$("cruiseDestination")?.value.trim()||"":null,start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
+  tripActive={id:Date.now(),vehicleId:selectedVehicleId(),mode:$("tripRecordMode")?.value||"unknown",outboundFlight:$("tripRecordMode")?.value==="plane"?$("outboundFlight")?.value.trim()||"":null,returnFlight:$("tripRecordMode")?.value==="plane"?$("returnFlight")?.value.trim()||"":null,cruiseDestination:$("tripRecordMode")?.value==="boat"?$("cruiseDestination")?.value.trim()||"":null,start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
   addPin("Trip start",position);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);

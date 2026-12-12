@@ -1,0 +1,3 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{detector}=require('../public/boat-stops');
+test('requires movement and continuous fresh stationary fixes',()=>{const f=detector();let t=1700000000000,p={lat:40,lon:-74,accuracy:10,speed:3};assert.equal(f(p,t),null);p.speed=0;for(let i=1;i<=4;i++)assert.equal(f(p,t+i*30000),null);const got=f(p,t+150000);assert.equal(got.lat,40);assert.equal(got.automatic,true);assert.equal(f(p,t+180000),null);});
+test('rejects poor accuracy, missing speed and gaps',()=>{const f=detector(),t=1700000000000,p={lat:40,lon:-74,accuracy:10,speed:3};f(p,t);p.speed=0;f(p,t+1000);assert.equal(f(p,t+200000),null);p.accuracy=80;assert.equal(f(p,t+210000),null);p.accuracy=10;p.speed=null;assert.equal(f(p,t+220000),null);});

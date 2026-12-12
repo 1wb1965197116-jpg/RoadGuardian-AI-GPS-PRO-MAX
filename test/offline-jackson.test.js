@@ -1,7 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const data=JSON.parse(fs.readFileSync('public/offline/jackson-roads.json'));
 function setup(initial=false,connected=true){
- const els=Object.fromEntries(['offlineStatus','offlineDownload','offlineMode'].map(id=>[id,{textContent:'',checked:false}]));
+ const els=Object.fromEntries(['offlineStatus','offlineDownload','offlineMode','offlineRegion','offlineMapSection','jacksonControls','offlineRegionAvailability','openOfflineRegions','closeOfflineRegions'].map(id=>[id,{textContent:'',checked:false}]));
+ els.offlineRegion.value='jackson';els.offlineRegion.focus=()=>{};els.openOfflineRegions.focus=()=>{};
  const events={}, state={stored:initial?response():null,network:connected,layers:[],added:0};
  function response(){return {ok:true,clone:response,json:async()=>data};}
  const cache={match:async()=>state.stored,put:async(_,r)=>{state.stored=r}};

@@ -362,7 +362,7 @@ function updateTurnInstruction(){
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  let step=navigationSteps[navigationIndex],distance=tripDistanceMeters(current,step.point);
- if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
+ if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();setWazeCoordinates($("routeWazeLink"),routeStops[0]||activeDestination);renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
  if(navigationPreviousDistance!==null&&navigationPreviousDistance>12&&distance>navigationPreviousDistance+20){
   el.textContent="Navigation position uncertain. Recalculating. Follow posted signs.";
   if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
@@ -377,7 +377,7 @@ function updateTurnInstruction(){
 }
 let routeRequestVersion=0;
 async function drawRouteTo(d){
- if(!d)return false;activeDestination=d;setWazeCoordinates($("routeWazeLink"),d);renderStops();const requestVersion=++routeRequestVersion;
+ if(!d)return false;activeDestination=d;setWazeCoordinates($("routeWazeLink"),routeStops[0]||d);renderStops();const requestVersion=++routeRequestVersion;
  if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return null;}
  try{
   const waypoints=[...routeStops,d];

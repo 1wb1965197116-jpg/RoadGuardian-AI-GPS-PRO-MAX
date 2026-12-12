@@ -102,7 +102,7 @@ const server = http.createServer(async(req,res)=>{
 
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
     if(!requireAdmin(req,res))return;
-    try{const body=await readBody(req);const result=await require('./flight-lookup').lookupFlight({number:String(body.number||'').trim().toUpperCase().replace(/\s+/g,''),date:String(body.date||''),key:process.env.AERODATABOX_RAPIDAPI_KEY,fetcher:safeFetch});return send(res,200,result);}catch{return send(res,400,{ok:false,error:'Unable to look up flight. GPS recording only.'});}
+    try{const body=await readBody(req);const result=await require('./flight-lookup').lookupFlight({number:String(body.number||'').trim().toUpperCase().replace(/\s+/g,''),date:String(body.date||''),key:process.env.AERODATABOX_RAPIDAPI_KEY,fetcher:safeFetch});return send(res,200,result);}catch{return send(res,400,{ok:false,error:'Unable to look up flight.'});}
   }
   if(req.method==="POST"&&url.pathname==="/api/ais/nearby"){
     if(!requireAdmin(req,res))return;

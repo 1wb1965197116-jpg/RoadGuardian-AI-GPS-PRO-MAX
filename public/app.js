@@ -244,7 +244,7 @@ function renderHeading(){
   $("headingText").textContent="Heading "+direction+" · "+road;
 }
 const alcoholArrival=RoadGuardianAlcoholArrival.create({
- active:()=>!!window.__roadguardianMasterOn, trip:()=>tripActive, distance:tripDistanceMeters,
+ active:()=>!!window.__roadguardianMasterOn&&roadAlertsAllowed(), trip:()=>tripActive, distance:tripDistanceMeters,
  canSpeak:()=>!!$("voiceToggle")?.checked&&"speechSynthesis" in window&&!voiceSpeaking,
  persist:trip=>localStorage.setItem("rg_trip_active",JSON.stringify(trip)),
  lookup:async p=>{
@@ -259,8 +259,29 @@ function setLocationGpsStatus(status){
  const tag=$("locationGpsStatus");if(tag)tag.textContent=status;
  const button=$("whereAmIBtn");if(button)button.disabled=false;
 }
+let travelMode="unsure", modeSamples=[];
+function roadAlertsAllowed(){return travelMode==="car";}
+window.RoadGuardianRoadAlertsAllowed=roadAlertsAllowed;
+function updateTravelMode(pos){
+ const chosen=$("travelMode")?.value||"auto", c=pos?.coords, now=Date.now();
+ let next="unsure", explanation="Unsure: driving alerts paused.";
+ if(chosen!=="auto"){next=chosen;explanation="Selected by you: "+chosen+". "+(chosen==="car"?"Driving alerts enabled.":"Driving alerts paused.");}
+ else if(c&&Number.isFinite(c.speed)&&c.speed>=0&&Number.isFinite(c.accuracy)&&c.accuracy<=50&&Number.isFinite(pos.timestamp)&&Math.abs(now-pos.timestamp)<=15000){
+  modeSamples.push({speed:c.speed,alt:c.altitude,altAccuracy:c.altitudeAccuracy,time:pos.timestamp});modeSamples=modeSamples.filter(x=>now-x.time<=60000).slice(-12);
+  if(modeSamples.length>=3&&modeSamples.at(-1).time-modeSamples[0].time>=10000){
+   const speeds=modeSamples.map(x=>x.speed),lo=Math.min(...speeds),hi=Math.max(...speeds);
+   if(hi<0.4){next="still";explanation="Possibly standing still (low confidence). Driving alerts paused.";}
+   else explanation="Unsure: speed overlaps walking, biking, car and train. Driving alerts paused.";
+  }
+ }else{modeSamples=[];explanation="Unsure: GPS speed or accuracy unavailable. Driving alerts paused.";}
+ travelMode=next;window.__roadguardianTravelMode=next;
+ $("travelModeStatus").textContent=explanation+" Rail and full road matching unavailable; altitude may be unreliable.";
+ if(next!=="car"&&drivingModeActive){drivingModeActive=false;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));}
+}
+$("travelMode").onchange=()=>{modeSamples=[];updateTravelMode(null);$("overBy").textContent="--";$("speedState").textContent=roadAlertsAllowed()?"Awaiting GPS":"Driving warnings paused";};
 function updatePosition(pos){
   const previous=current;
+  updateTravelMode(pos);
   current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
@@ -274,9 +295,9 @@ function updatePosition(pos){
   setLocationGpsStatus("GPS active");
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
   if(map){updateVehicleMarker();updateMovementTrail();if(mapFollowing&&!parkingFinding)map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
-  if(window.__roadguardianMasterOn)updateAutoParking(current,Date.now(),pos.timestamp);if(parkingFinding)renderParkingGuidance();
-  const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";updateDrivingMode(speed);if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
-function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5){drivingIdleSince=0;if(!drivingModeActive){drivingModeActive=true;window.__roadguardianDrivingMode=true;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:true}}));addEvent("Driving mode started",{summary:"Automatic GPS movement detection"});showAlert("Driving mode active","GPS, trip monitoring, mapped-ahead alerts and available safety checks are active. Keep your attention on the road.","neutral");scanUpcoming(true);if(now-lastAutoWeather>10*60*1000){lastAutoWeather=now;getWeather();}}}else if(drivingModeActive){if(!drivingIdleSince)drivingIdleSince=now;if(now-drivingIdleSince>=120000){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));addEvent("Driving mode ended",{summary:"Vehicle remained below driving-speed threshold"});showAlert("Driving mode paused","Trip monitoring has paused while the vehicle appears stationary.","neutral");}}}
+  if(window.__roadguardianMasterOn&&roadAlertsAllowed())updateAutoParking(current,Date.now(),pos.timestamp);if(parkingFinding)renderParkingGuidance();
+  const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";updateDrivingMode(speed);if(!roadAlertsAllowed()){$("overBy").textContent="--";$("speedState").textContent="Driving warnings paused";}else if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
+function updateDrivingMode(speed){if(!roadAlertsAllowed())return;const now=Date.now();if(speed!=null&&speed>=5){drivingIdleSince=0;if(!drivingModeActive){drivingModeActive=true;window.__roadguardianDrivingMode=true;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:true}}));addEvent("Driving mode started",{summary:"Automatic GPS movement detection"});showAlert("Driving mode active","GPS, trip monitoring, mapped-ahead alerts and available safety checks are active. Keep your attention on the road.","neutral");scanUpcoming(true);if(now-lastAutoWeather>10*60*1000){lastAutoWeather=now;getWeather();}}}else if(drivingModeActive){if(!drivingIdleSince)drivingIdleSince=now;if(now-drivingIdleSince>=120000){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));addEvent("Driving mode ended",{summary:"Vehicle remained below driving-speed threshold"});showAlert("Driving mode paused","Trip monitoring has paused while the vehicle appears stationary.","neutral");}}}
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";setLocationGpsStatus("GPS unavailable");},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
@@ -400,6 +421,7 @@ function classifyUpcoming(x){
  return null;
 }
 async function scanUpcoming(force=false){
+ if(!roadAlertsAllowed()){$("upcomingStatus").textContent="Driving alerts paused for this travel mode.";return;}
  if(!current){$("upcomingStatus").textContent="Enable GPS first.";return;}
  const now=Date.now();
  if(!force&&now-lastUpcomingScan<15000)return;
@@ -411,7 +433,7 @@ async function scanUpcoming(force=false){
  try{
   const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:q});
   if(!response.ok)throw Error("Map data service returned "+response.status);
-  const data=await response.json(),items=[];
+  const data=await response.json(),items=[];if(!roadAlertsAllowed())return;
   for(const x of data.elements||[]){
    const feature=classifyUpcoming(x);if(!feature)continue;
    const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;

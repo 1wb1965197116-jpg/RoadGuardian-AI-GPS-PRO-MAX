@@ -75,6 +75,7 @@ async function analyzeFrame(){
   const response=await fetch("/api/vision/analyze",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token()},body:JSON.stringify({image:canvas.toDataURL("image/jpeg",0.48)})});
   const data=await response.json();if(!response.ok||data.ok===false)throw Error(data.error||"AI camera analysis failed.");
   if(!state.armed||document.visibilityState!=="visible"||!state.recorder||state.recorder.state!=="recording")return;
+  if(!window.RoadGuardianRoadAlertsAllowed?.()){$("cameraRoadAlert").textContent="Driving alerts paused for this travel mode.";return;}
   $("dashcamAnalysis").textContent=data.observation+" · Confidence: "+data.confidence+".";$("cameraRoadAlert").textContent=(data.hazard&&data.alert&&data.confidence!=="low"?"Camera: "+data.alert:"Camera: "+data.observation)+" · "+data.confidence+" confidence. Watch the road.";
   if(data.hazard&&data.alert&&data.confidence!=="low"&&(data.alert!==state.lastAlert||Date.now()-state.lastAlertAt>60000)){
    state.lastAlert=data.alert;state.lastAlertAt=Date.now();

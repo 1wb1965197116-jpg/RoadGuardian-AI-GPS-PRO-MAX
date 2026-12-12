@@ -1,4 +1,4 @@
-const CACHE="roadguardian-shell-v45";
+const CACHE="roadguardian-shell-v46";
 const FILES=["/","/styles.css","/app.js","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-loop.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-jackson.js","/map-signals.js","/map-overlay.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png"];
 
 self.addEventListener("install",event=>{
@@ -12,7 +12,7 @@ self.addEventListener("fetch",event=>{
  const requestURL=new URL(event.request.url);
  if(requestURL.pathname==="/offline/jackson-roads.json")return;
  if(event.request.mode==="navigate"||requestURL.pathname==="/"){
-  event.respondWith((async()=>{try{const fresh=await fetch(event.request,{cache:"no-store"});const cache=await caches.open(CACHE);cache.put("/",fresh.clone());return fresh;}catch(error){return (await caches.match("/"))||Response.error();}})());
+  event.respondWith((async()=>{const cacheKey=requestURL.pathname==="/"?"/":requestURL.pathname;try{const fresh=await fetch(event.request,{cache:"no-store"});if(fresh.ok){const cache=await caches.open(CACHE);await cache.put(cacheKey,fresh.clone());}return fresh;}catch(error){return (await caches.match(cacheKey))||Response.error();}})());
   return;
  }
  event.respondWith((async()=>{try{const fresh=await fetch(event.request,{cache:"no-cache"});if(fresh.ok){const cache=await caches.open(CACHE);cache.put(event.request,fresh.clone());}return fresh;}catch(error){return (await caches.match(event.request))||(await caches.match(requestURL.pathname))||Response.error();}})());

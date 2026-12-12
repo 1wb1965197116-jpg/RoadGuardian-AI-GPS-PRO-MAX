@@ -14,14 +14,14 @@ function speak(text,preview=false,conversation=false){
  if(voiceRecognition&&(voiceListening||voiceStarting)){try{voiceRecognition.stop();}catch(e){}}
  function finish(){if(generation!==speechGeneration)return;voiceSpeaking=false;if(remoteUrl){URL.revokeObjectURL(remoteUrl);remoteUrl=null;}remoteAudio=null;remoteAbort=null;if(handsFreeMode)scheduleVoiceRestart();}
  let fellBack=false;function device(){if(generation!==speechGeneration||fellBack)return;fellBack=true;if(!("speechSynthesis" in window)){finish();return;}const utterance=new SpeechSynthesisUtterance(String(text));const selected=selectedDeviceVoice();if(selected)utterance.voice=selected;utterance.onend=finish;utterance.onerror=finish;speechSynthesis.speak(utterance);}
- let engine="device",token="";try{engine=localStorage.getItem("rg_voice_engine")||"device";token=sessionStorage.getItem("rg_ai_admin_token")||localStorage.getItem("rg_ai_admin_token")||"";}catch(e){}
+ let engine="george",token="";try{engine=localStorage.getItem("rg_voice_engine")||"george";token=sessionStorage.getItem("rg_ai_admin_token")||localStorage.getItem("rg_ai_admin_token")||"";}catch(e){}
  if(!conversation||!token||!["george","adam"].includes(engine)){device();return;}
  remoteAbort=new AbortController();const controller=remoteAbort;const timeout=setTimeout(()=>controller.abort(),9000);
  fetch("/api/ai/speech",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token},body:JSON.stringify({text:String(text).slice(0,1200),voice:engine}),signal:controller.signal}).then(r=>{if(!r.ok)throw Error("unavailable");return r.blob()}).then(blob=>{clearTimeout(timeout);if(generation!==speechGeneration)return;remoteUrl=URL.createObjectURL(blob);remoteAudio=new Audio(remoteUrl);remoteAudio.onended=finish;remoteAudio.onerror=()=>{if(generation===speechGeneration){if(remoteUrl)URL.revokeObjectURL(remoteUrl);remoteUrl=null;remoteAudio=null;device();}};return remoteAudio.play().catch(()=>{if(generation===speechGeneration){if(remoteUrl)URL.revokeObjectURL(remoteUrl);remoteUrl=null;remoteAudio=null;device();}})}).catch(()=>{clearTimeout(timeout);device()});
 }
 function initVoicePicker(){
  const select=$("deviceVoiceSelect"),preview=$("previewDeviceVoice"),status=$("deviceVoiceStatus"),engine=$("voiceEngineSelect");if(!select||!preview||!status)return;
- if(engine){try{engine.value=localStorage.getItem("rg_voice_engine")||"device";}catch(e){}engine.addEventListener("change",()=>{try{localStorage.setItem("rg_voice_engine",engine.value);status.textContent="Conversation voice saved on this device.";}catch(e){status.textContent="Could not save this voice.";}});}
+ if(engine){try{engine.value=localStorage.getItem("rg_voice_engine")||"george";}catch(e){}engine.addEventListener("change",()=>{try{localStorage.setItem("rg_voice_engine",engine.value);status.textContent="Conversation voice saved on this device.";}catch(e){status.textContent="Could not save this voice.";}});}
  if(!("speechSynthesis" in window)){select.disabled=true;preview.disabled=true;status.textContent="This browser does not support spoken voices.";return;}
  function refresh(){
   let saved="";try{saved=localStorage.getItem(voiceChoiceKey)||"";}catch(e){}

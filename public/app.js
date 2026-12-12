@@ -271,7 +271,8 @@ function updatePosition(pos){
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
   setLocationGpsStatus("GPS active");
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
-  if(map){updateVehicleMarker();updateMovementTrail();map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
+  if(map){updateVehicleMarker();updateMovementTrail();if(!parkingFinding)map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
+  if(window.__roadguardianMasterOn)updateAutoParking(current,Date.now(),pos.timestamp);if(parkingFinding)renderParkingGuidance();
   const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";updateDrivingMode(speed);if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
 function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5){drivingIdleSince=0;if(!drivingModeActive){drivingModeActive=true;window.__roadguardianDrivingMode=true;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:true}}));addEvent("Driving mode started",{summary:"Automatic GPS movement detection"});showAlert("Driving mode active","GPS, trip monitoring, mapped-ahead alerts and available safety checks are active. Keep your attention on the road.","neutral");scanUpcoming(true);if(now-lastAutoWeather>10*60*1000){lastAutoWeather=now;getWeather();}}}else if(drivingModeActive){if(!drivingIdleSince)drivingIdleSince=now;if(now-drivingIdleSince>=120000){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));addEvent("Driving mode ended",{summary:"Vehicle remained below driving-speed threshold"});showAlert("Driving mode paused","Trip monitoring has paused while the vehicle appears stationary.","neutral");}}}
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
@@ -424,7 +425,22 @@ async function scanUpcoming(force=false){
   }
  }catch(e){$("upcomingStatus").textContent="Upcoming scan unavailable: "+e.message+" Try again in a moment.";}
 }
-function saveParking(noteOverride=null){if(!current){showAlert("GPS needed","Enable GPS before saving parking.","warning");return;}let note=noteOverride;if(note===null){note=prompt("Where did you park? Add the place/garage, level, section and space. Example: Bally’s Casino garage, Level 2, Section B, Space 214. You can leave this blank.");if(note===null)return;}parking={lat:current.lat,lon:current.lon,time:new Date().toISOString(),note:String(note).trim()};localStorage.setItem("rg_parking",JSON.stringify(parking));renderParking();addEvent("Parking saved",{summary:parking.note||"Vehicle location saved"});speak("Remembering parking now. Your parking location and garage details have been saved.");$("parkingDirections").textContent="Saved your GPS pin"+(parking.note?" · "+parking.note:"")+". Walking directions are ready when you need them.";}
+// GPS estimate only, not proof of parking. Require prior driving and sustained stationary fixes.
+let parkingDriving=false,parkingStillSince=null,parkingLastFix=null,parkingFinding=false;
+function updateAutoParking(p,now,fixTime=now){
+ if(!p||!Number.isFinite(p.accuracy)||p.accuracy>50||!Number.isFinite(p.speed)||!Number.isFinite(fixTime)||Math.abs(now-fixTime)>10000||(parkingLastFix!==null&&now-parkingLastFix>30000)){parkingStillSince=null;parkingLastFix=now;return;}parkingLastFix=now;
+ const speed=p.speed*2.236936;
+ if(speed>=5){parkingDriving=true;parkingStillSince=null;return;}
+ if(!parkingDriving)return;
+ if(speed>2){parkingStillSince=null;return;}
+ if(parkingStillSince===null){parkingStillSince=now;return;}
+ if(now-parkingStillSince<120000)return;
+ parkingDriving=false;parkingStillSince=null;
+ const candidate={lat:p.lat,lon:p.lon,time:new Date(now).toISOString(),note:"",automatic:true,accuracy:p.accuracy};
+ try{localStorage.setItem("rg_parking",JSON.stringify(candidate));parking=candidate;renderParking();$("parkingDirections").textContent="Possible parking spot saved automatically. A traffic stop can look like parking; check the pin before relying on it.";addEvent("Possible parking saved",{summary:"Automatic GPS estimate"});}catch(e){$("parkingDirections").textContent="Could not save the parking spot on this device. Check storage.";}
+}
+function renderParkingGuidance(){if(!parking)return;let text=(parking.automatic?"Estimated parking pin, possibly a traffic stop: ":"Saved car pin: ")+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+". ";if(current){const d=Math.round(distanceMeters(current,parking)),degrees=Math.round(bearingBetween(current,parking))%360;text+="Straight-line distance: "+d+" meters; bearing: "+degrees+"° from north. Not a walking route. ";}else text+="Waiting for GPS to show distance and direction. ";text+="Map detail and walking routes require a connection unless map tiles are cached. Check the pin; automatic stops may be wrong.";$("parkingDirections").textContent=text;$("carGuidance").textContent=text;}
+function saveParking(noteOverride=null){if(!current){showAlert("GPS needed","Enable GPS before saving parking.","warning");return;}let note=noteOverride;if(note===null){note=prompt("Where did you park? Add the place/garage, level, section and space. Example: Bally’s Casino garage, Level 2, Section B, Space 214. You can leave this blank.");if(note===null)return;}parkingDriving=false;parkingStillSince=null;parking={lat:current.lat,lon:current.lon,time:new Date().toISOString(),note:String(note).trim()};localStorage.setItem("rg_parking",JSON.stringify(parking));renderParking();addEvent("Parking saved",{summary:parking.note||"Vehicle location saved"});speak("Remembering parking now. Your parking location and garage details have been saved.");$("parkingDirections").textContent="Saved your GPS pin"+(parking.note?" · "+parking.note:"")+". Use Find my car to see the saved pin.";}
 function askRememberParking(){const raw=$("parkingAsk").value.trim();if(!raw){$("parkingDirections").textContent="Type or say a request such as: Remember I parked at Bally’s Casino, Level 2, Section B.";return;}const command=raw.replace(/^hey\s+roadguardian[, ]*/i,"");if(!/park|parking|car|vehicle/i.test(command)){ $("parkingDirections").textContent="I can save a parking spot from a request like: Remember where I parked at Bally’s, Level 2, Section B.";return;}let note=command.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();if(!note)note="Parking spot";saveParking(note);$("parkingAsk").value="";}
 
 
@@ -459,6 +475,7 @@ window.RoadGuardianCore={
   stateLines.reset();
   if(current)persistTripPoint("end",current);
   window.__roadguardianMasterOn=false;
+  parkingDriving=false;parkingStillSince=null;parkingLastFix=null;
   if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
   if(handsFreeMode)startVoiceAssistant();
   if(drivingModeActive){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));}
@@ -573,7 +590,7 @@ function handleVoiceCommand(raw){
  if(/show (?:my )?(?:saved )?locations|list (?:my )?saved places/.test(q)){voiceReply(savedLocations.length?"You have "+savedLocations.length+" saved locations. They are listed in Location Memory.":"You have no named locations saved yet.");$("locationMemoryStatus").scrollIntoView({behavior:"smooth",block:"center"});return;}
  if(/(take me|directions|navigate|guide).*(back|to).*(car|parked|parking)|back to my car|find my car/.test(q)){
    if(!parking){voiceReply("I don't have a saved parking spot yet. Tell me, remember where I parked, while you're at your car.");return;}
-   voiceReply("Opening walking directions to your saved car location.");returnParking();return;
+   returnParking();voiceReply("Showing your saved car location. The distance and direction are straight line, not a walking route. Check that the pin is right.");return;
  }
  if(/where.*(did i park|is my car)|my parking spot/.test(q)){
    if(!parking){voiceReply("You haven't saved a parking location on this device yet.");return;}
@@ -646,8 +663,8 @@ async function saveNamedLocation(name){
  voiceReply("I've saved this location as "+clean+". "+address+". It is stored on this device.");
 }
 
-function renderParking(){if(parking)$("parkingInfo").textContent="Saved "+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
-function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup("Your saved parking location"+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}const origin=current? "&origin="+current.lat+","+current.lon:"";const url="https://www.google.com/maps/dir/?api=1"+origin+"&destination="+parking.lat+","+parking.lon+"&travelmode=walking";$("parkingDirections").innerHTML="Opening walking directions"+(parking.note?" to <strong>"+escapeHtml(parking.note)+"</strong>":"")+".";window.open(url,"_blank","noopener");addEvent("Walking directions to parked car",{summary:parking.note||"Saved parking pin"});}
+function renderParking(){if(parking)$("parkingInfo").textContent=(parking.automatic?"Possible parking saved automatically ":"Parking saved ")+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
+function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}parkingFinding=true;renderParkingGuidance();$("carGuidance").hidden=false;const link=$("carWalkingLink");link.href="https://www.google.com/maps/dir/?api=1&destination="+parking.lat+","+parking.lon+"&travelmode=walking";link.hidden=false;startGPS();setFullPageMap(true);if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup((parking.automatic?"Estimated parking location; this may be a traffic stop":"Your saved parking location")+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}addEvent("Find parked car",{summary:parking.note||"Saved parking pin"});}
 async function shareText(title,text){
   try{
     if(navigator.share){await navigator.share({title,text});return "Shared successfully.";}
@@ -684,7 +701,7 @@ function setFullPageMap(open){
  requestAnimationFrame(()=>{if(map)map.invalidateSize();});
 }
 $("openFullMap").onclick=()=>setFullPageMap(true);
-$("closeFullMap").onclick=()=>setFullPageMap(false);
+$("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;};
 $("navigateFullMap").onclick=e=>{e.preventDefault();setFullPageMap(true);};
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.

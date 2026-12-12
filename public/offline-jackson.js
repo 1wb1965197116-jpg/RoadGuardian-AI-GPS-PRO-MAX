@@ -22,7 +22,7 @@
    if(!onlineLayers.length)map.eachLayer(x=>{if(x instanceof L.TileLayer)onlineLayers.push(x);});
    onlineLayers.forEach(x=>map.removeLayer(x));labels=[];
    layer=L.geoJSON(data,{style:f=>({color:['motorway','trunk','primary'].includes(f.properties.highway)?'#c57b1b':'#627783',weight:['motorway','trunk','primary'].includes(f.properties.highway)?3:2}),onEachFeature:(f,l)=>{if(f.properties.name){const text=document.createElement('span');text.textContent=f.properties.name;l.bindTooltip(text,{permanent:true,direction:'center',className:'offline-road-label'});labels.push(l);}}}).addTo(map);
-   map.setView([40.10,-74.34],14);updateLabels();map.off('zoomend',updateLabels);map.on('zoomend',updateLabels);
+   updateLabels();map.off('zoomend',updateLabels);map.on('zoomend',updateLabels);
    automatic=isAutomatic;toggle.checked=true;
    set((isAutomatic?'Connection lost. Automatically showing':'Showing')+' saved Jackson-area roads. Zoom in for street names. Offline search and directions do not work yet; other areas are not included.');
   }catch(e){if(seq===operation){toggle.checked=false;set('Cannot show the offline map: '+e.message);}}

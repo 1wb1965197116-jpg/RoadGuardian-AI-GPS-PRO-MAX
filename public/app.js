@@ -324,7 +324,7 @@ function updateTurnInstruction(){
 }
 let routeRequestVersion=0;
 async function drawRouteTo(d){
- if(!d)return false;activeDestination=d;renderStops();const requestVersion=++routeRequestVersion;
+ if(!d)return false;activeDestination=d;setWazeCoordinates($("routeWazeLink"),d);renderStops();const requestVersion=++routeRequestVersion;
  if(!current){pendingDestination=d;$("routeStatus").textContent="Destination found. Waiting for GPS permission to calculate your route…";startGPS();return null;}
  try{
   const waypoints=[...routeStops,d];
@@ -365,7 +365,7 @@ async function navigateNearestPlace(query){
  throw Error("Nearest-place routing is not available for that category yet. Ask for a specific address or destination.");
 }
 async function searchDestination(asStop=false,fromVoice=false){const q=$("destination").value.trim();if(!q)return;if(asStop){await addVerbalStop(q);return;}try{$("routeStatus").textContent="Finding destination…";const r=await fetch(searchUrl(q));if(!r.ok)throw Error("Place search service unavailable");const a=await r.json();if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);routeStops=[];addEvent("Destination selected",{summary:d.display_name});const result=await drawRouteTo(d);if(fromVoice)voiceReply(result===true?"Route ready to "+d.display_name+".":result===null?"Destination found: "+d.display_name+". Waiting for GPS location or permission.":"Destination found, but routing failed. Check route status.");}catch(e){$("routeStatus").textContent="Destination search failed: "+e.message;if(fromVoice)voiceReply("Destination search failed. "+e.message);}}
-async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon+'">Directions</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
+async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://waze.com/ul?ll='+lat+','+lon+'&amp;navigate=yes">Open in Waze</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
 
 const announcedUpcoming=new Map();let lastUpcomingScan=0,lastUpcomingPosition=null;
 function distanceMeters(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),v=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v));}
@@ -499,7 +499,7 @@ function ensureWazeControls(){
  let link=$("wazeOpenLink"),fallback=$("wazeFallbackBtn"),status=$("wazeHandoffStatus");
  const host=document.querySelector(".voice-panel")||$("voiceAssistantBtn")?.parentElement||document.body;
  if(!status){status=document.createElement("div");status.id="wazeHandoffStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");host.appendChild(status);}
- if(!link){link=document.createElement("a");link.id="wazeOpenLink";link.textContent="Open Waze";link.target="_blank";link.rel="noopener noreferrer";host.appendChild(link);}
+ if(!link){link=document.createElement("a");link.id="wazeOpenLink";link.textContent="Open in Waze";link.target="_blank";link.rel="noopener noreferrer";host.appendChild(link);}
  if(!fallback){fallback=document.createElement("button");fallback.id="wazeFallbackBtn";fallback.type="button";fallback.textContent="Use RoadGuardian routing instead";host.appendChild(fallback);}
  return {link,fallback,status};
 }
@@ -513,15 +513,14 @@ function announceDestinationChoices(){
  voiceReply("I found multiple places. "+labels+". Say a number, repeat, or cancel.");
 }
 function openWazeDestination(place){
- const destination=place.display_name, url="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";
+ routeStops=[];drawRouteTo(place);const destination=place.display_name, url="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";
  const {link,fallback,status}=ensureWazeControls();
  const field=$("destination");if(field)field.value=destination;
  link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
  link.style.display="inline-block";fallback.style.display="inline-block";
  fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
- status.textContent="Trying to open Waze. If it does not open, use Open Waze or, while parked, choose RoadGuardian routing. Waze launch cannot be confirmed here.";
- voiceReply("Trying to open Waze for "+destination+". If it does not open, choose Open Waze or RoadGuardian routing while parked.");
- requestAnimationFrame(()=>setTimeout(()=>{try{window.open(url,"_blank","noopener,noreferrer");}catch(e){status.textContent="Waze launch could not be started. While parked, tap Open Waze or choose RoadGuardian routing.";}},0));
+ status.textContent="Destination selected. Route requested for both map views. Tap Open in Waze to hand it off, or use RoadGuardian routing.";
+ voiceReply("Destination selected. I am finding the route. Tap Open in Waze if you want to use Waze.");
 }
 function handoffNavigation(raw){
  const destination=navigationIntent(raw);if(!destination)return false;
@@ -552,6 +551,7 @@ function handleDestinationChoice(raw){
 }
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
+ if(/(back to my car|directions to my car|find my car)/i.test(q)){returnParking();return;}
  if(navigationIntent(q)){handoffNavigation(q);return;}
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
@@ -665,7 +665,7 @@ async function saveNamedLocation(name){
  voiceReply("I've saved this location as "+clean+". "+address+". It is stored on this device.");
 }
 
-function renderParking(){if(parking)$("parkingInfo").textContent=(parking.automatic?"Possible parking saved automatically ":"Parking saved ")+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
+function renderParking(){if(parking)setWazeCoordinates($("parkingWazeLink"),parking);if(parking)$("parkingInfo").textContent=(parking.automatic?"Possible parking saved automatically ":"Parking saved ")+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
 function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}parkingFinding=true;renderParkingGuidance();$("carGuidance").hidden=false;const link=$("carWalkingLink");link.href="https://www.google.com/maps/dir/?api=1&destination="+parking.lat+","+parking.lon+"&travelmode=walking";link.hidden=false;startGPS();setFullPageMap(true);if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup((parking.automatic?"Estimated parking location; this may be a traffic stop":"Your saved parking location")+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}addEvent("Find parked car",{summary:parking.note||"Saved parking pin"});}
 async function shareText(title,text){
   try{
@@ -704,7 +704,11 @@ function setFullPageMap(open){
 }
 $("openFullMap").onclick=()=>setFullPageMap(true);
 $("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;};
-$("navigateFullMap").onclick=e=>{e.preventDefault();setFullPageMap(true);};
+$("navigateOnline").onclick=()=>{setFullPageMap(false);};
+function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return;link.href="https://waze.com/ul?ll="+encodeURIComponent(p.lat+","+p.lon)+"&navigate=yes";link.hidden=!navigator.onLine;}
+function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine){e.preventDefault();input.focus();}});update();}
+$("onlineRouteBtn").onclick=()=>{const q=$("wazeDestination").value.trim();if(q)handoffNavigation("directions to "+q);};
+setWazeTextLink($("wazeDestination"),$("wazeNavigate"));setWazeTextLink($("aiWazeDestination"),$("aiWazeLink"));
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.
 function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}

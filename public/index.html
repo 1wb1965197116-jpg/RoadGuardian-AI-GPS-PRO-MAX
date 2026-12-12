@@ -27,6 +27,7 @@
  <div class="dashcam-controls"><button id="stopDashcam" type="button">Stop recording</button></div>
  <p class="hint">Recording continues when you switch between the map and dashboard in this app. Keep Safari visible and your phone unlocked: recording cannot be relied on in a background tab or with the screen locked.</p>
  <div id="dashcamStatus" class="hint">Camera and AI vision start automatically when available. iPhone Safari will ask for camera permission the first time. While recording with AI vision configured, selected still frames are sent to the configured vision provider; video stays on this device. Keep Safari in the foreground and the phone unlocked. Detection can miss or misidentify features, and may not warn in time. It cannot reliably detect an active laser beam. Watch the road.</div>
+ <details><summary>Playback saved recordings</summary><p>Only use these controls while safely parked. Segments are stored on this device; playback is not guaranteed after interruption.</p><button id="dashcamRecoveryRefresh" type="button">Playback recordings</button><div id="dashcamRecoveryStatus" aria-live="polite"></div><div id="dashcamRecoveryList"></div></details>
  <div id="dashcamAnalysis" class="dashcam-analysis">AI camera observations will appear here while RoadGuardian AI is on.</div>
 
  <p class="voice-examples">Keep the phone securely mounted and do not handle it while driving. The camera may not identify every sign or hazard. Safari must remain open; background recording and locked-screen operation are not guaranteed. AI analysis sends selected still frames to OpenAI; video recordings are not uploaded by this feature.</p>
@@ -86,7 +87,7 @@
 <div class="panel-head"><div><h2>Trip Preview &amp; Review</h2><p>Review trip distance, elapsed time, speed estimates and GPS path</p></div><span class="tag">Saved on this device</span></div>
 <button id="tripReviewBtn" class="wide primary" type="button" aria-expanded="false" aria-controls="tripReviewContent">🧭 Preview &amp; review trips</button>
 <div id="tripReviewContent" class="trip-review-content" hidden>
- <details><summary>Saved dashcam segments</summary><p>Only use these controls while safely parked. Segments are stored on this device; playback is not guaranteed after interruption.</p><button id="dashcamRecoveryRefresh" type="button">Find saved segments</button><div id="dashcamRecoveryStatus" aria-live="polite"></div><div id="dashcamRecoveryList"></div></details>
+
 <section class="vehicle-center">
 <strong>Vehicle &amp; Fleet Center</strong>
 <p class="hint">Create a vehicle profile and assign it to trips. Vehicle profiles and estimates are saved locally on this device.</p>

@@ -82,3 +82,10 @@
 /* Show local road labels only at street-level zoom. */
 .offline-road-label{background:rgba(255,255,255,.8);border:0;box-shadow:none;padding:0 2px;color:#252525;font-size:10px;white-space:nowrap;pointer-events:none}
 .leaflet-zoom-animated .offline-road-label:before{display:none}
+
+.map-panel.map-full-page{position:fixed;inset:0;z-index:1000;margin:0;padding:12px;border:0;border-radius:0;overflow:auto;background:transparent;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.map-panel.map-full-page #map{position:fixed;inset:0;width:100%;height:100%;border-radius:0;pointer-events:auto}
+.map-panel.map-full-page>*:not(#map){position:relative;z-index:500;pointer-events:auto;background:rgba(13,24,41,.94);padding:8px;border-radius:10px;margin:0}
+.map-panel.map-full-page .map-actions{margin-top:auto}
+.map-panel.map-full-page details:not([open]){width:max-content;max-width:100%}
+.map-panel.map-full-page [hidden]{display:none!important}

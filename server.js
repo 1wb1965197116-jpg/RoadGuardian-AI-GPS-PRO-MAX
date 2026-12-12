@@ -9,6 +9,7 @@ const { Pool } = require("pg");
 const root = path.join(__dirname, "public");
 const types = {".jpg":"image/jpeg",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json"};
 const aiProviders = new Map();
+const speechRequests=[];
 let aisPool=null,aisReady=false;
 async function initAIS(){if(!process.env.DATABASE_URL)return;aisPool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000});await aisPool.query("CREATE TABLE IF NOT EXISTS rg_ais_budget (budget TEXT PRIMARY KEY,next_at TIMESTAMPTZ NOT NULL)");aisReady=true;}
 let credentialPool = null;
@@ -127,6 +128,20 @@ const server = http.createServer(async(req,res)=>{
     }catch(e){return send(res,400,{ok:false,error:e.message||"Camera analysis failed."});}
   }
   if(url.pathname.startsWith("/api/ai/")){
+    if(req.method==="POST"&&url.pathname==="/api/ai/speech"){
+      if(!requireAdmin(req,res))return;
+      const now=Date.now();while(speechRequests.length&&speechRequests[0]<now-60000)speechRequests.shift();
+      if(speechRequests.length>=20)return send(res,429,{error:"Voice temporarily limited."});
+      try{
+        const body=await readBody(req);const ids={george:"JBFqnCBsd6RMkjVDRZzb",adam:"pNInz6obpgDQGcFmaJgB"};
+        if(typeof body.text!=="string"||!body.text.trim()||body.text.length>1200||!Object.hasOwn(ids,body.voice))return send(res,400,{error:"Invalid speech request."});
+        if(!process.env.ELEVENLABS_API_KEY)return send(res,503,{error:"Voice unavailable."});
+        speechRequests.push(now);
+        const {response,buffer}=await safeFetch("https://api.elevenlabs.io/v1/text-to-speech/"+ids[body.voice]+"?output_format=mp3_22050_32",{method:"POST",headers:{"content-type":"application/json","xi-api-key":process.env.ELEVENLABS_API_KEY},body:JSON.stringify({text:body.text,model_id:"eleven_flash_v2_5"}),binary:true,timeoutMs:8000});
+        if(!response.ok||!buffer?.length||!String(response.headers.get("content-type")||"").startsWith("audio/"))return send(res,502,{error:"Voice unavailable."});
+        res.writeHead(200,{"content-type":"audio/mpeg","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(buffer);
+      }catch{return send(res,502,{error:"Voice unavailable."});}
+    }
     if(req.method==="GET"&&url.pathname==="/api/ai/voice-status"){if(!requireAdmin(req,res))return;return send(res,200,{elevenLabsKeyPresent:Boolean(process.env.ELEVENLABS_API_KEY)});}
     if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini",credentialStore:"persistent-encrypted"});}
     if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;

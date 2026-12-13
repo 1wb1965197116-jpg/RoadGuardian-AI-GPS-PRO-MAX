@@ -99,6 +99,16 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
+  if(url.pathname==="/api/map-connector/status"){
+    if(req.method!=="GET")return send(res,405,{ok:false,error:"Method not allowed"});
+    const expected=process.env.ROADGUARDIAN_CONNECTOR_SECRET||"";
+    if(expected.length<32)return send(res,503,{ok:false,error:"Connector not configured"});
+    const supplied=String(req.headers.authorization||"");
+    const actual=supplied.startsWith("Bearer ")?supplied.slice(7):"";
+    const a=Buffer.from(expected), b=Buffer.from(actual);
+    if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return send(res,401,{ok:false,error:"Unauthorized"});
+    return send(res,200,{ok:true,service:"roadguardian-map-connector",version:1});
+  }
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:3}));}
 
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){

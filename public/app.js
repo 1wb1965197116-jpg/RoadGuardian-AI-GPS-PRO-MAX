@@ -773,7 +773,7 @@ $("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("car
 $("navigateOnline").onclick=()=>{setFullPageMap(false);};
 function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return;link.href="https://waze.com/ul?ll="+encodeURIComponent(p.lat+","+p.lon)+"&navigate=yes";link.hidden=!navigator.onLine;}
 function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine){e.preventDefault();input.focus();}});update();}
-$("onlineRouteBtn").onclick=()=>{const q=$("wazeDestination").value.trim();if(q)handoffNavigation("directions to "+q);};
+$("onlineRouteBtn").onclick=()=>{const select=$("wazeNavigate").parentElement.querySelector("button");if(select)select.click();};
 setWazeTextLink($("wazeDestination"),$("wazeNavigate"));setWazeTextLink($("aiWazeDestination"),$("aiWazeLink"));
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();initVoicePicker();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.

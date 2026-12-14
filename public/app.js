@@ -314,13 +314,15 @@ function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+ki
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";setLocationGpsStatus("GPS unavailable");},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
 const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q);
+function isUpperCarlton(q){return /\bupper\s+carlton\b/i.test(q||"");}
+function guardDestinationResults(q,places){if(!isUpperCarlton(q))return places;const safe=places.filter(p=>/\bupper\s+carlton\b/i.test(p.display_name||"")&&!/\blower\s+carlton\b/i.test(p.display_name||""));if(!safe.length)throw Error("No verified Upper Carlton match. Check the full address before navigating.");return safe;}
 async function findDestinations(query){
  const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");let places=await r.json();
- if(places.length)return places;
+ if(places.length)return guardDestinationResults(query,places);
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+(current?"&lat="+current.lat+"&lon="+current.lon:"");
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();
- return (data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}}));
+ return guardDestinationResults(query,(data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
 }
 
 function weatherCondition(code){if(code==null)return "Conditions unavailable";if(code>=95&&code<=99)return "Thunderstorm forecast";if(code>=71&&code<=77||code>=85&&code<=86)return "Snow or snow showers";if(code>=51&&code<=67||code>=80&&code<=82)return "Rain or showers";if(code===45||code===48)return "Fog";if(code===0)return "Clear";if(code>=1&&code<=3)return "Partly cloudy / cloudy";return "Conditions unavailable";}
@@ -350,7 +352,7 @@ $("tripWeatherButton").addEventListener("click",checkTripWeather);
 let routeStops=[],routeStopMarkers=[];
 async function geocodeStop(query){
  const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");
- const found=await r.json();if(!found.length)throw Error("I couldn't find "+query);
+ const found=guardDestinationResults(query,await r.json());if(!found.length)throw Error("I couldn't find "+query);
  const p=found[0];return {lat:Number(p.lat),lon:Number(p.lon),display_name:p.display_name};
 }
 function renderStops(){const el=$("routeStopList");if(el)el.textContent=(routeStops.length?routeStops.map((s,i)=>(i+1)+". "+s.display_name).join(" → "):"No intermediate stops")+(activeDestination?" → Destination: "+activeDestination.display_name:"");}
@@ -592,6 +594,7 @@ function openWazeDestination(place){
 function handoffNavigation(raw){
  const destination=navigationIntent(raw);if(!destination)return false;
  const version=++destinationSearchVersion;destinationChoices=null;
+ if(isUpperCarlton(destination)){const controls=ensureWazeControls();controls.link.hidden=true;controls.link.removeAttribute("href");controls.fallback.hidden=true;controls.status.textContent="Searching for Upper Carlton. Do not navigate until a matching place is selected.";const box=$("wazeChoices");if(box)box.replaceChildren();}
  (async()=>{try{
   const found=await findDestinations(destination);if(version!==destinationSearchVersion)return;
   if(!Array.isArray(found))throw Error("Invalid place search response");
@@ -601,7 +604,7 @@ function handoffNavigation(raw){
   const labels=places.map(p=>p.label);
   for(let i=0;i<places.length;i++)if(labels.filter(x=>x===labels[i]).length>1)places[i].label=places[i].display_name;
   destinationChoices=places;announceDestinationChoices();
- }catch(e){if(version===destinationSearchVersion)voiceReply("Destination search failed. "+e.message+". Please try again.");}})();
+ }catch(e){if(version===destinationSearchVersion){if(isUpperCarlton(destination))ensureWazeControls().status.textContent=e.message;voiceReply("Destination search failed. "+e.message+". Please try again.");}}})();
  return true;
 }
 function handleDestinationChoice(raw){
@@ -772,8 +775,8 @@ $("openFullMap").onclick=()=>setFullPageMap(true);
 $("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;};
 $("navigateOnline").onclick=()=>{setFullPageMap(false);};
 function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return;link.href="https://waze.com/ul?ll="+encodeURIComponent(p.lat+","+p.lon)+"&navigate=yes";link.hidden=!navigator.onLine;}
-function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine){e.preventDefault();input.focus();}});update();}
-$("onlineRouteBtn").onclick=()=>{const select=$("wazeNavigate").parentElement.querySelector("button");if(select)select.click();};
+function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value&&!isUpperCarlton(value)?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine||isUpperCarlton(value)));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine||(isUpperCarlton(input.value)&&!new URL(link.href,location.href).searchParams.has("ll"))){e.preventDefault();input.focus();}});update();}
+$("onlineRouteBtn").onclick=()=>{const select=$("wazeNavigate").parentElement.querySelector(".nav-options button");if(select)select.click();};
 setWazeTextLink($("wazeDestination"),$("wazeNavigate"));setWazeTextLink($("aiWazeDestination"),$("aiWazeLink"));
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();initVoicePicker();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.

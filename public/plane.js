@@ -28,10 +28,13 @@ document.getElementById('lookup').onclick=async()=>{
   const airports=[f.origin,...(airportValid(f.midpoint)?[f.midpoint]:[]),f.destination],path=[];
   for(let i=0;i<airports.length-1;i++){const seg=greatCircle([airports[i].latitude,airports[i].longitude],[airports[i+1].latitude,airports[i+1].longitude]);if(path.length){const offset=Math.round((path[path.length-1][1]-seg[0][1])/360)*360;seg.forEach(p=>p[1]+=offset);seg.shift();}path.push(...seg);}
   flightLayer=L.layerGroup().addTo(map);const route=L.polyline(path,{color:'#f8a625',weight:4}).addTo(flightLayer);airports.forEach((a,i)=>{let idx=i===0?0:i===airports.length-1?path.length-1:100;L.marker(path[idx]).addTo(flightLayer).bindPopup(document.createTextNode(airportLabel(a)));});
-  const icon=L.divIcon({className:'flight-plane-icon',html:'<span aria-hidden="true" style="font-size:28px">✈️</span>',iconSize:[32,32],iconAnchor:[16,16]});const plane=L.marker(path[0],{icon,keyboard:false}).addTo(flightLayer);map.fitBounds(route.getBounds(),{padding:[30,30]});
+  const icon=L.divIcon({className:'flight-plane-icon',html:'<span aria-hidden="true" style="font-size:28px">✈️</span>',iconSize:[32,32],iconAnchor:[16,16]});const plane=L.marker(path[0],{icon,keyboard:false}).addTo(flightLayer);expandRouteMap();map.fitBounds(route.getBounds(),{padding:[60,60]});
   flightDetails.textContent=(f.airline?.name||'Airline unavailable')+' · '+[f.callsign_iata,f.callsign_icao].filter(Boolean).join(' / ')+' · '+airports.map(airportLabel).join(' → ');
   flightStatus.textContent='Playing an approximate airport-to-airport route. Not live aircraft position or actual flight path. Source: ADSBdb.';
   const begin=performance.now(),duration=20000;function frame(now){const t=Math.min(1,(now-begin)/duration),index=t*(path.length-1),i=Math.floor(index),next=Math.min(i+1,path.length-1),p=path[i].map((v,j)=>v+(path[next][j]-v)*(index-i));plane.setLatLng(p);if(t<1)animationId=requestAnimationFrame(frame);else{animationId=null;flightStatus.textContent='Simulation complete. Approximate route, not live aircraft position or actual flight path. Source: ADSBdb.';}}animationId=requestAnimationFrame(frame);
  }catch{if(serial===lookupSerial)flightStatus.textContent='Could not look up the flight. Check your connection and try again.';}
 };
 document.getElementById('flightNumber').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('lookup').click();}});
+
+function expandRouteMap(){const wrap=map.getContainer().parentElement;wrap.classList.add('route-expanded');wrap.querySelector('.route-full-controls').hidden=false;map.invalidateSize({pan:false});}
+document.getElementById('routeBack').addEventListener('click',()=>{const wrap=map.getContainer().parentElement;wrap.classList.remove('route-expanded');wrap.querySelector('.route-full-controls').hidden=true;map.invalidateSize({pan:false});document.getElementById('flightNumber').scrollIntoView({block:'center'});});

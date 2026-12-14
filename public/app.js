@@ -322,7 +322,12 @@ async function findDestinations(query){
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+(current?"&lat="+current.lat+"&lon="+current.lon:"");
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();
- return guardDestinationResults(query,(data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
+ const photon=(data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}}));
+ if(photon.length||isUpperCarlton(query))return guardDestinationResults(query,photon);
+ if(!/^\s*\d+\s+/.test(query))return photon;
+ const cr=await fetch("/api/address/census",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({address:query})});
+ if(!cr.ok)throw Error("Address lookup unavailable. Try again online.");
+ const census=await cr.json();return guardDestinationResults(query,census.matches||[]);
 }
 
 function weatherCondition(code){if(code==null)return "Conditions unavailable";if(code>=95&&code<=99)return "Thunderstorm forecast";if(code>=71&&code<=77||code>=85&&code<=86)return "Snow or snow showers";if(code>=51&&code<=67||code>=80&&code<=82)return "Rain or showers";if(code===45||code===48)return "Fog";if(code===0)return "Clear";if(code>=1&&code<=3)return "Partly cloudy / cloudy";return "Conditions unavailable";}

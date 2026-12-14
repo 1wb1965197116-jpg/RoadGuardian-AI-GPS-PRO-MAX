@@ -99,6 +99,19 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
+  if(req.method==="POST"&&url.pathname==="/api/address/census"){
+    try{
+      const body=await readBody(req),address=typeof body.address==="string"?body.address.trim():"";
+      if(!address||address.length>250)return send(res,400,{ok:false,error:"Enter an address up to 250 characters."});
+      const u=new URL("https://geocoding.geo.census.gov/geocoder/locations/onelineaddress");
+      u.search=new URLSearchParams({address,benchmark:"Public_AR_Current",format:"json"}).toString();
+      const response=await fetch(u,{signal:AbortSignal.timeout(10000),redirect:"error"});
+      if(!response.ok)throw Error("Census unavailable");
+      const data=await response.json();
+      const matches=(data.result?.addressMatches||[]).slice(0,5).filter(m=>m.matchedAddress&&Number.isFinite(m.coordinates?.x)&&Number.isFinite(m.coordinates?.y)).map(m=>({lat:m.coordinates.y,lon:m.coordinates.x,display_name:m.matchedAddress+" (Census address-range estimate; verify before navigating)",address:{city:m.addressComponents?.city,state:m.addressComponents?.state}}));
+      return send(res,200,{ok:true,matches});
+    }catch{return send(res,503,{ok:false,error:"Census address lookup unavailable."});}
+  }
   if(url.pathname==="/api/map-connector/status"){
     if(req.method!=="GET")return send(res,405,{ok:false,error:"Method not allowed"});
     const expected=process.env.ROADGUARDIAN_CONNECTOR_SECRET||"";

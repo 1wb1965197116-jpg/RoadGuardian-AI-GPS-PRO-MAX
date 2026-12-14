@@ -1,5 +1,8 @@
 'use strict';
 const shipButton=document.getElementById('shipSearch'),shipStatus=document.getElementById('shipStatus'),shipResults=document.getElementById('shipResults');
+const shipToken=document.getElementById('shipToken');
+try{shipToken.value=localStorage.getItem('rg_ai_admin_token')||sessionStorage.getItem('rg_ai_admin_token')||'';}catch(e){shipStatus.textContent='Device storage unavailable; token cannot be remembered.';}
+shipToken.addEventListener('input',()=>{try{const value=shipToken.value.trim();if(value){localStorage.setItem('rg_ai_admin_token',value);sessionStorage.setItem('rg_ai_admin_token',value);}else{localStorage.removeItem('rg_ai_admin_token');sessionStorage.removeItem('rg_ai_admin_token');}}catch(e){shipStatus.textContent='Device storage unavailable; token cannot be remembered.';}});
 shipButton.addEventListener('click',async()=>{
  const name=document.getElementById('shipName').value.trim(),token=document.getElementById('shipToken').value;
  shipResults.replaceChildren();if(!name){shipStatus.textContent='Enter a ship name.';return;}if(!token){shipStatus.textContent='Enter the RoadGuardian access token.';return;}

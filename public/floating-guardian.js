@@ -11,5 +11,5 @@
  button.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)start.moved=true;if(start.moved)position(start.left+dx,start.top+dy)});
  button.addEventListener('pointerup',e=>{if(!start||e.pointerId!==start.id)return;if(start.moved){const r=shell.getBoundingClientRect();try{localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}))}catch{}suppress=true;setTimeout(()=>{suppress=false},0)}start=null});
  button.addEventListener('pointercancel',()=>{start=null});
- button.addEventListener('click',e=>{if(suppress){e.preventDefault();suppress=false;return}panel.scrollIntoView({behavior:'smooth',block:'start'});if(!voice.disabled&&!/stop|listening|starting|reconnecting/i.test(voice.textContent))voice.click();});
+ button.addEventListener('click',e=>{if(suppress){e.preventDefault();suppress=false;return}if(window.openGuardianPanel)window.openGuardianPanel();else panel.scrollIntoView({behavior:'smooth',block:'start'});if(!voice.disabled&&!/stop|listening|starting|reconnecting/i.test(voice.textContent))voice.click();});
 })();

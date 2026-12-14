@@ -126,3 +126,5 @@
 
 .sidebar-section .panel{margin:4px 0;padding:10px}.sidebar-section input,.sidebar-section button,.sidebar-section select{max-width:100%}.sidebar-section .panel-head{display:block}.sidebar-section p{padding:0}.sidebar-section .tw-day{display:flex;flex-wrap:wrap}#tripWeatherPanel label{display:block}
 @media(min-width:761px){.sidebar-nav{z-index:1150}}
+
+#sidebarContentPage{position:fixed;inset:0 0 0 210px;z-index:1120;overflow:auto;padding:20px;background:#0b1220}#sidebarContentPage>button{margin-bottom:12px}#sidebarContentPage .panel,#sidebarContentPage .hero{max-width:1000px}.sidebar-entry,#openDashcam{width:100%;text-align:left;margin:0;padding:10px}.sidebar-nav #openDashcam{background:transparent;border:0}.sidebar-nav{width:240px}main{margin-left:240px}#sidebarContentPage{left:240px}#map{height:min(70vh,800px)}@media(max-width:760px){main{margin-left:auto}#sidebarContentPage{left:0;z-index:1120;padding:14px 14px 80px}.sidebar-nav{width:min(280px,85vw)}}

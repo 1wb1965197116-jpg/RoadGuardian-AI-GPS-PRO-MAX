@@ -7,3 +7,14 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=false;try{localStorage.setItem('rg_sidebar_open','false')}catch{}render();button.focus()}});
  render();
 })();
+(function(){
+ const nav=document.getElementById('sidebarNav'),main=document.querySelector('main');if(!nav||!main)return;
+ const named=(name)=>[...main.querySelectorAll('h2')].find(h=>h.textContent.trim()===name)?.closest('.panel');
+ const groups=[['Master control',main.querySelector('.hero')],['Talk to Guardian',document.getElementById('guardianConversation')],['AI Location Memory',named('AI Location Memory')],["What's Coming Up?",named("What's Coming Up?")],['Weather Guardian',named('Weather Guardian')],['Nearby Stops',named('Nearby stops')],['Share Location',named('Share location')],['AI ticket & statute assistant',named('AI ticket & statute assistant')],['AI Connection Hub',document.getElementById('aiHub')],['Trip Preview & Review',document.getElementById('tripReviewPanel')],['Driving History',named('Driving history')],['Preview limitations',main.querySelector('.disclaimer')]];
+ const overlay=document.createElement('section');overlay.id='sidebarContentPage';overlay.hidden=true;overlay.setAttribute('aria-label','Selected RoadGuardian section');const close=document.createElement('button');close.type='button';close.textContent='Back to map';close.addEventListener('click',()=>{overlay.hidden=true});overlay.append(close);document.body.append(overlay);
+ const area=document.createElement('div');overlay.append(area);
+ const entries={};for(const [label,element] of groups){if(!element)continue;const btn=document.createElement('button');btn.type='button';btn.className='sidebar-entry';btn.textContent=label;nav.append(btn);element.hidden=true;area.append(element);entries[label]=()=>{for(const [,el] of groups)if(el)el.hidden=true;element.hidden=false;overlay.hidden=false;overlay.scrollTop=0;if(window.innerWidth<=760&&nav.classList.contains('drawer-open'))document.getElementById('sidebarToggle').click()};btn.addEventListener('click',entries[label]);}
+ window.openGuardianPanel=entries['Talk to Guardian'];
+ const dash=document.getElementById('openDashcam');if(dash){dash.classList.remove('wide','primary');nav.append(dash);dash.addEventListener('click',()=>{overlay.hidden=true;if(window.innerWidth<=760&&nav.classList.contains('drawer-open'))document.getElementById('sidebarToggle').click()})}
+ const aliases=[['navigateOnline','Talk to Guardian','onlineNavigate'],[null,'Nearby Stops','nearbyResults'],[null,'Driving History','eventLog'],[null,'AI ticket & statute assistant','ticketQuestion']];for(const [id,label,target] of aliases){const link=id?document.getElementById(id):nav.querySelector('a[href="#'+target+'"]');if(link&&entries[label])link.addEventListener('click',e=>{e.preventDefault();entries[label]();document.getElementById(target)?.scrollIntoView({block:'start'});});}
+})();

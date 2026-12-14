@@ -1,0 +1,10 @@
+'use strict';
+(function(){
+ const status=document.getElementById('topWeatherStatus');if(!status)return;
+ let position=null,request=0;
+ function unavailable(){status.textContent='Weather unavailable. Check your internet connection.';}
+ async function refresh(){if(!position){status.textContent='Location unavailable. Allow location access to see weather.';return;}const id=++request;if(!navigator.onLine){unavailable();return;}status.textContent='Loading local weather…';try{const q=new URLSearchParams({latitude:String(position.latitude),longitude:String(position.longitude),current:'temperature_2m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min',temperature_unit:'fahrenheit',timezone:'auto',forecast_days:'1'});const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();const d=await r.json();if(id!==request)return;const c=d.current,t=d.daily;if(!Number.isFinite(c?.temperature_2m)||!Number.isFinite(t?.temperature_2m_max?.[0])||!Number.isFinite(t?.temperature_2m_min?.[0]))throw Error();status.textContent='Now: '+Math.round(c.temperature_2m)+'°F · '+weatherCondition(c.weather_code)+' | Today: '+weatherCondition(t.weather_code[0])+', high '+Math.round(t.temperature_2m_max[0])+'°F, low '+Math.round(t.temperature_2m_min[0])+'°F. Open-Meteo';}catch{if(id===request)unavailable();}}
+ if(!navigator.geolocation){status.textContent='Location unavailable. This browser does not support location.';return;}
+ navigator.geolocation.watchPosition(p=>{const moved=!position||Math.abs(position.latitude-p.coords.latitude)>0.05||Math.abs(position.longitude-p.coords.longitude)>0.05;position=p.coords;if(moved)refresh();},()=>{position=null;request++;status.textContent='Location unavailable. Allow location access to see weather.';},{enableHighAccuracy:false,maximumAge:60000,timeout:15000});
+ window.addEventListener('online',refresh);window.addEventListener('offline',()=>{request++;unavailable();});setInterval(()=>{if(position)refresh()},600000);
+})();

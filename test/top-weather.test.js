@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const code=fs.readFileSync('public/top-weather.js','utf8');
+function setup(fetcher){let ok,fail;const status={textContent:''},ctx={document:{getElementById:()=>status},navigator:{onLine:true,geolocation:{watchPosition:(s,e)=>{ok=s;fail=e}}},window:{addEventListener:()=>{}},setInterval:()=>{},fetch:fetcher,URLSearchParams,AbortSignal,weatherCondition:()=> 'Clear'};vm.runInNewContext(code,ctx);return {status,ok,fail}}
+test('weather handles location denial',()=>{const x=setup();x.fail();assert.match(x.status.textContent,/Location unavailable/)});
+test('weather reports network failure',async()=>{const x=setup(async()=>{throw Error()});x.ok({coords:{latitude:40,longitude:-74}});await new Promise(r=>setImmediate(r));assert.match(x.status.textContent,/Weather unavailable/)});
+test('weather renders current and forecast',async()=>{const x=setup(async()=>({ok:true,json:async()=>({current:{temperature_2m:70,weather_code:0},daily:{weather_code:[0],temperature_2m_max:[75],temperature_2m_min:[55]}})}));x.ok({coords:{latitude:40,longitude:-74}});await new Promise(r=>setImmediate(r));assert.match(x.status.textContent,/Now: 70°F.*high 75°F, low 55°F/)});

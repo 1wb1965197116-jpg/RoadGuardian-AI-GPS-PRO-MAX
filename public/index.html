@@ -65,7 +65,7 @@
 </div>
 <div class="panel"><div class="panel-head"><div><h2>AI ticket & statute assistant</h2><p>Ask about a ticket, statute, points or possible costs</p></div><span class="tag">Research preview</span></div><textarea id="ticketQuestion" rows="3" placeholder="Example: What does NJSA 39:4-98 mean and what is the fine for 10 MPH over?"></textarea><button id="askTicketBtn" class="wide">Ask RoadGuardian AI</button><details><summary>Photographs of the printed state schedule</summary><p>Undated photographs, reference only. Confirm current rules with MVC.</p><a href="/nj-reference/point-1.jpg" target="_blank" rel="noopener">Point schedule page 1</a> · <a href="/nj-reference/point-2.jpg" target="_blank" rel="noopener">Point schedule page 2</a> · <a href="/nj-reference/suspension.jpg" target="_blank" rel="noopener">Points and suspension table</a></details><div id="ticketAnswer" class="answer">Answers in this preview use cautious guidance and official-source lookup links. A verified legal-cost database is not yet configured.</div></div>
 </section>
-<section class="panel ai-hub" id="aiHub"><div class="panel-head"><div><h2>AI Connection Hub</h2><p>OpenAI is the primary assistant. Additional AI providers will be added after OpenAI is tested.</p></div><span class="tag">Secure server proxy</span></div>
+<section class="panel ai-hub" id="aiHub"><details id="aiHubDetails"><summary><h2 style="display:inline">AI Connection Hub</h2></summary><div class="panel-head"><div><p>OpenAI is the primary assistant. Additional AI providers will be added after OpenAI is tested.</p></div><span class="tag">Secure server proxy</span></div>
 <p class="hint">Navigation, GPS and driving alerts work without an AI provider. General AI answers require a provider connection and the RoadGuardian access token.</p>
 <div class="ai-grid">\n<label class="ai-field">RoadGuardian access token<input id="aiAdminToken" type="password" autocomplete="off" placeholder="Enter your RoadGuardian access token"></label><label class="ai-field"><span><input id="rememberAiAdminToken" type="checkbox"> Remember access token on this device</span></label>
 <label class="ai-field">AI website / documentation URL<input id="aiWebsiteUrl" type="url" placeholder="https://platform.openai.com/docs"></label>
@@ -85,12 +85,11 @@
 <button id="aiAskBtn" type="button" class="wide primary">Ask selected AIs together</button>
 <div id="aiCollabResults" class="results">AI responses will appear here, separately labeled by provider.</div>
 <p class="hint">Security: only HTTPS endpoints resolving to public internet addresses are accepted; redirects and private-network hosts are blocked. AI management is locked behind ROADGUARDIAN_ADMIN_TOKEN; Provider API keys are encrypted with AES-256-GCM before being stored in the separate RoadGuardian database; they are never returned to the browser or committed to GitHub. The access token is remembered on this device only if you select the checkbox. Use only trusted providers. This first integration supports OpenAI-compatible chat-completions APIs; a website URL alone is not an API connection.</p>
-</section>
+</details></section>
 <section class="panel trip-review-panel" id="tripReviewPanel">
-<div class="panel-head"><div><h2>Trip Preview &amp; Review</h2><p>Review trip distance, elapsed time, speed estimates and GPS path</p></div><span class="tag">Saved on this device</span></div>
-<button id="tripReviewBtn" class="wide primary" type="button" aria-expanded="false" aria-controls="tripReviewContent">🧭 Preview &amp; review trips</button>
+<h2><button id="tripReviewBtn" class="wide primary" type="button" aria-expanded="false" aria-controls="tripReviewContent">Trip Preview &amp; Review: Open</button></h2>
 <div id="tripReviewContent" class="trip-review-content" hidden>
-
+<div class="panel-head"><div><p>Review trip distance, elapsed time, speed estimates and GPS path</p></div><span class="tag">Saved on this device</span></div>
 <section class="vehicle-center">
 <strong>Vehicle &amp; Fleet Center</strong>
 <p class="hint">Create a vehicle profile and assign it to trips. Vehicle profiles and estimates are saved locally on this device.</p>

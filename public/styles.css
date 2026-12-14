@@ -115,3 +115,6 @@
 .nav-options{display:inline-flex;gap:.5rem;align-items:center;flex-wrap:wrap}.nav-options a{display:inline-block;padding:.55rem .75rem;border:1px solid currentColor;border-radius:.5rem}.nav-options a[aria-disabled=true]{opacity:.5}.nav-option-note{font-size:.85em}
 
 .nav-options [hidden]{display:none!important}
+
+/* Current conditions remain outside the horizontally scrollable daily forecast. */
+#topWeatherCurrent{font-weight:700;margin:8px 0}.top-weather-days{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 0 12px;max-width:100%;scrollbar-width:thin}.top-weather-day{flex:0 0 140px;box-sizing:border-box;border:1px solid #54749b;border-radius:12px;padding:12px;background:#1e3655;color:white;display:flex;flex-direction:column;gap:6px;line-height:1.3}.top-weather-day strong{white-space:nowrap}.top-weather-day span{overflow-wrap:anywhere}

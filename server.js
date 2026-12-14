@@ -125,6 +125,7 @@ const server = http.createServer(async(req,res)=>{
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:3}));}
 
   if(req.method==="GET"&&url.pathname==="/api/ship/status"){if(!requireAdmin(req,res))return;return send(res,200,require("./wingo-ship").diagnostic(process.env.WINGO_API_KEY));}
+  if(req.method==="GET"&&["/api/ship/ports","/api/ship/eta","/api/ship/route"].includes(url.pathname)){if(!requireAdmin(req,res))return;const r=await require("./wingo-ship").extra({kind:url.pathname.split("/").pop(),id:url.searchParams.get("id"),to:url.searchParams.get("to"),query:url.searchParams.get("query"),key:process.env.WINGO_API_KEY,fetcher:safeFetch});return send(res,r.status,r.body);}
   if(req.method==="GET"&&url.pathname==="/api/ship/search"){if(!requireAdmin(req,res))return;const r=await require("./wingo-ship").searchShip({name:url.searchParams.get("name"),key:process.env.WINGO_API_KEY,fetcher:safeFetch});return send(res,r.status,r.body);}
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
     if(!requireAdmin(req,res))return;

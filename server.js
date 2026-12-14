@@ -124,6 +124,8 @@ const server = http.createServer(async(req,res)=>{
   }
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:3}));}
 
+  if(req.method==="GET"&&url.pathname==="/api/ship/status"){if(!requireAdmin(req,res))return;return send(res,200,require("./wingo-ship").diagnostic(process.env.WINGO_API_KEY));}
+  if(req.method==="GET"&&url.pathname==="/api/ship/search"){if(!requireAdmin(req,res))return;const r=await require("./wingo-ship").searchShip({name:url.searchParams.get("name"),key:process.env.WINGO_API_KEY,fetcher:safeFetch});return send(res,r.status,r.body);}
   if(req.method==="POST"&&url.pathname==="/api/flight/lookup"){
     if(!requireAdmin(req,res))return;
     try{const body=await readBody(req);const result=await require('./flight-lookup').lookupFlight({number:String(body.number||'').trim().toUpperCase().replace(/\s+/g,''),date:String(body.date||''),key:process.env.AERODATABOX_RAPIDAPI_KEY,fetcher:safeFetch});return send(res,200,result);}catch{return send(res,400,{ok:false,error:'Unable to look up flight.'});}

@@ -128,3 +128,7 @@
 @media(min-width:761px){.sidebar-nav{z-index:1150}}
 
 #sidebarContentPage{position:fixed;inset:0 0 0 210px;z-index:1120;overflow:auto;padding:20px;background:#0b1220}#sidebarContentPage>button{margin-bottom:12px}#sidebarContentPage .panel,#sidebarContentPage .hero{max-width:1000px}.sidebar-entry,#openDashcam{width:100%;text-align:left;margin:0;padding:10px}.sidebar-nav #openDashcam{background:transparent;border:0}.sidebar-nav{width:240px}main{margin-left:240px}#sidebarContentPage{left:240px}#map{height:min(70vh,800px)}@media(max-width:760px){main{margin-left:auto}#sidebarContentPage{left:0;z-index:1120;padding:14px 14px 80px}.sidebar-nav{width:min(280px,85vw)}}
+
+.translate-panel label{display:block;margin:16px 0 6px;font-weight:700}.translate-panel select,.translate-panel textarea{width:100%;box-sizing:border-box;font-size:20px}.translate-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.translate-actions button,#translateCopy{min-height:48px;font-size:19px}.translate-display{display:grid;gap:8px;margin:18px 0}.translate-display strong{font-size:18px}.translate-display div{font-size:clamp(26px,5vw,42px);line-height:1.3;overflow-wrap:anywhere;white-space:pre-wrap;padding:14px;border-radius:10px;background:#17253b}.translate-panel #translateStatus{font-size:18px}
+
+.translate-link{display:inline-block;padding:13px 16px;margin:8px 0;background:#244b79;color:white;border-radius:9px;font-size:19px}

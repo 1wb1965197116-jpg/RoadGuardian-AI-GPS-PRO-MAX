@@ -127,13 +127,13 @@
 <div id="maintenanceRecordList" class="maintenance-record-list"></div>
 </div>
 
-<div class="expense-dashboard" id="expenseDashboard">
- <div class="expense-dashboard-head"><div><strong>Vehicle Expense Dashboard</strong><p class="hint">Estimated fuel costs plus recorded maintenance and repair spending</p></div><button id="refreshExpenseDashboard" type="button" class="subtle">Refresh totals</button></div>
+<details class="expense-dashboard" id="expenseDashboard"><summary><strong>Vehicle Expense Dashboard</strong></summary>
+ <div class="expense-dashboard-head"><div><p class="hint">Estimated fuel costs plus recorded maintenance and repair spending</p></div><button id="refreshExpenseDashboard" type="button" class="subtle">Refresh totals</button></div>
  <div class="expense-filters"><label>Vehicle<select id="expenseVehicleFilter"><option value="all">All vehicles</option></select></label><label>Year<select id="expenseYearFilter"><option value="all">All years</option></select></label></div>
  <div class="expense-total-grid"><div class="expense-total"><span>Estimated fuel</span><strong id="expenseFuelTotal">$0.00</strong></div><div class="expense-total"><span>Recorded service &amp; repairs</span><strong id="expenseMaintenanceTotal">$0.00</strong></div><div class="expense-total"><span>Combined operating cost</span><strong id="expenseCombinedTotal">$0.00</strong></div><div class="expense-total"><span>GPS trip distance</span><strong id="expenseMilesTotal">0 mi</strong></div></div>
  <div id="expenseMonthlyTable" class="expense-monthly-table"></div>
  <p class="hint">Fuel is estimated from each vehicle's saved MPG and fuel price. Service/repair amounts are entered costs. Combined cost is an estimate plus recorded expenses, not a bank statement or measured fuel spend. Data stays on this device.</p>
-</div></section>
+</details></section>
 <div id="tripReviewSummary" class="hint">Your saved trips will appear here.</div>
 <div id="tripReviewList" class="trip-review-list"></div>
 <p class="voice-examples">Trip history is stored locally on this device. Distance follows recorded GPS points and is an estimate. Speed metrics require usable GPS speed readings. Long gaps may represent stops or lost GPS/browser updates, so stopped time is only an estimate. Fuel cost uses each assigned vehicle’s entered MPG and price per gallon, not live fuel prices or measured consumption. Maintenance reminders use recorded GPS miles and are estimates, not odometer readings. Export saves the recorded GPS points as CSV.</p>

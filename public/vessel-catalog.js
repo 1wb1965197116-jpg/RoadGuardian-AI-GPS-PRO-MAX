@@ -14,7 +14,7 @@
    const count=add('p',box,'');count.setAttribute('aria-live','polite');
    const selectLabel=add('label',box,'Select a ship');selectLabel.htmlFor=selectId;
    const select=add('select',box);select.id=selectId;select.size=6;
-   const help=add('p',box,'Tap a name to fill the ship fields. Search is not started automatically.');help.className='vessel-selection';
+   const help=add('p',box,'Tap a name to start a ship search (2 credits).');help.className='vessel-selection';
    function render(){
     const term=filter.value.trim().toLocaleLowerCase();select.replaceChildren();
     let n=0;const fragment=document.createDocumentFragment();
@@ -22,7 +22,7 @@
     select.append(fragment);select.selectedIndex=-1;count.textContent=n+' matching records';
    }
    filter.addEventListener('input',render);
-   select.addEventListener('change',()=>{if(select.selectedIndex<0)return;const v=category.vessels[Number(select.value)];if(!v)return;shipName.value=v[0];cruiseShip.value=v[0];shipName.dispatchEvent(new Event('input',{bubbles:true}));cruiseShip.dispatchEvent(new Event('input',{bubbles:true}));help.textContent='Selected '+v[0]+'. Tap Search ships when ready.';});
+   select.addEventListener('change',()=>{if(select.selectedIndex<0)return;const v=category.vessels[Number(select.value)];if(!v)return;shipName.value=v[0];cruiseShip.value=v[0];shipName.dispatchEvent(new Event('input',{bubbles:true}));cruiseShip.dispatchEvent(new Event('input',{bubbles:true}));help.textContent='Selected '+v[0]+'. Starting ship search.';document.getElementById('shipSearch').click();});
    render();
   });
  }

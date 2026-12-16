@@ -148,3 +148,5 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 /* Explore category controls */
 #exploreCategories{display:grid;gap:8px;margin:16px 0}#exploreCategories details{border:2px solid #58a6ff;border-radius:11px;background:#1e4169;padding:0 12px}#exploreCategories summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;list-style:none}#exploreCategories summary::after{content:"▾";margin-left:auto}#exploreCategories label{display:block;margin:4px 0}#exploreCategories select{width:100%;min-height:44px;font-size:16px}#exploreCategories button{width:100%;margin:8px 0 12px}#exploreWazeInput{width:100%;min-height:44px;font-size:16px}#exploreWazeMic,#exploreWazeGo{margin:8px 4px 0 0}
+
+@media(max-width:760px){#sidebarToggle{position:relative;left:auto;bottom:auto;z-index:1200;flex:none;padding:8px;background:#176fc5;border:2px solid #8bd8ff;font-weight:800;box-shadow:none}.topbar{gap:5px;padding:8px}.topbar .brandmark{display:none}.topbar .status{font-size:10px}.sidebar-nav{top:68px;z-index:450}body.sidebar-drawer-open .sidebar-nav{z-index:1150}}

@@ -52,21 +52,27 @@
     const tab = root.open('', '_blank');
     if (!tab) { status.textContent = 'Popup blocked. Allow popups and try again.'; return; }
     try { tab.opener = null; } catch (_) {}
-    status.textContent = 'Finding nearest mapped place within 25 km. Please wait.';
+    status.textContent = 'Finding a nearby mapped place within 25 km. Please wait.';
     try {
       const pos = await new Promise((resolve,reject) => root.navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:6000,maximumAge:60000}));
       const lat=pos.coords.latitude, lon=pos.coords.longitude;
       if (!Number.isFinite(lat)||!Number.isFinite(lon)) throw new Error('Invalid position');
-      const controller=new AbortController(), timer=root.setTimeout(()=>controller.abort(),7000);
-      try {
-        const query='[out:json][timeout:6];nwr["'+tag[0]+'"="'+tag[1]+'"](around:25000,'+lat+','+lon+');out center;';
-        const response=await root.fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:query,signal:controller.signal});
-        if(!response.ok)throw new Error('Lookup failed');
-        const data=await response.json(), place=nearest(data.elements||[],lat,lon);
-        if(!place)throw new Error('No match');
-        tab.location.href=routeUrl(place.lat,place.lon);
-        status.textContent='Opening Waze navigation to nearest mapped match by straight-line distance. Verify destination before driving.';
-      } finally {root.clearTimeout(timer);}
+      async function attempt(url, parse) {
+        const controller=new AbortController(), timer=root.setTimeout(()=>controller.abort(),3000);
+        try {const response=await root.fetch(url,{signal:controller.signal});if(!response.ok)return null;return parse(await response.json());} catch (_) {return null;} finally {root.clearTimeout(timer);}
+      }
+      const maxDistance=25000;
+      const distance=(p)=>{const r=Math.PI/180,a=Math.sin((p.lat-lat)*r/2)**2+Math.cos(lat*r)*Math.cos(p.lat*r)*Math.sin((p.lon-lon)*r/2)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(a)));};
+      const photon='https://photon.komoot.io/api/?q='+encodeURIComponent(phrase)+'&lat='+lat+'&lon='+lon+'&limit=20';
+      let place=await attempt(photon, data=>{
+        const items=(data.features||[]).filter(f=>f.properties && f.properties.osm_key===tag[0] && f.properties.osm_value===tag[1] && f.geometry && Array.isArray(f.geometry.coordinates)).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
+        const p=nearest(items,lat,lon);return p && distance(p)<=maxDistance ? p : null;
+      });
+      if(!place){const query='[out:json][timeout:3];nwr["'+tag[0]+'"="'+tag[1]+'"](around:25000,'+lat+','+lon+');out center;';
+        place=await attempt('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(query),data=>nearest(data.elements||[],lat,lon));}
+      if(!place)throw new Error('No match');
+      tab.location.href=routeUrl(place.lat,place.lon);
+      status.textContent='Opening Waze navigation to a nearby mapped match. Check the destination before driving; results may not be complete.';
     } catch (_) {tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}
   }
   doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openNearby(button.dataset.wazeSearch)));

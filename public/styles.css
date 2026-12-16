@@ -96,7 +96,7 @@
 .map-full-page .stat span,.map-full-page .stat strong{font-size:12px;margin:0}.map-full-page .stat small{display:none}.map-full-page .stat input{font-size:14px;width:42px;padding:0}.map-full-page .stat em{font-size:10px}
 .dashcam-page{position:fixed;inset:0;z-index:1100;margin:0;border:0;border-radius:0;overflow:auto;background:#0b1220;padding:12px}.dashcam-page .dashcam-preview-wrap{max-height:none;height:50vh;aspect-ratio:auto}.dashcam-page .dashcam-controls button{flex:1}
 
-.map-panel.map-full-page>*:not(#map):not(#mapOverlay):not(#carGuidance):not(#carWalkingLink):not(#mapSignalStatus){display:none!important}
+.map-panel.map-full-page>*:not(#map):not(#mapOverlay):not(#carGuidance):not(#carWalkingLink):not(#mapSignalStatus):not(#offlineMapPrompt):not(#mapModeStatus){display:none!important}
 .map-panel.map-full-page #openOfflineRegions{align-self:flex-start;background:#0d1829}
 .map-panel.map-full-page #map{position:fixed!important;inset:0;width:100vw;height:100vh}
 

@@ -143,6 +143,8 @@
     "Public service centers"
   ],
   "Recreation and entertainment": [
+    "Horse Track",
+    "Dog Track",
     "Beaches",
     "Parks",
     "National parks",

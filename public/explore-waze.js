@@ -95,6 +95,13 @@
       details.appendChild(button); categoryRoot.appendChild(details);
     });
   }
+  const aiButton=doc.getElementById('exploreGroq'), aiStatus=doc.getElementById('exploreGroqStatus');
+  if(aiButton && aiStatus){
+    function token(){try{return root.sessionStorage.getItem('rg_ai_admin_token')||root.localStorage.getItem('rg_ai_admin_token')||'';}catch{return '';}}
+    async function refresh(){const t=token();if(!t){aiButton.disabled=true;aiStatus.textContent='Sentence understanding off. Admin access required. Regular search still works.';return;}try{const r=await root.fetch('/api/explore/interpret/status',{headers:{'x-roadguardian-admin-token':t}});const d=await r.json();aiButton.disabled=!r.ok||!d.configured;aiStatus.textContent=aiButton.disabled?'Sentence understanding off or not authorized. Regular search still works.':'Sentence understanding ready. This button sends your sentence to Groq; review its suggestion before searching.';}catch{aiButton.disabled=true;aiStatus.textContent='Sentence understanding unavailable. Regular search still works.';}}
+    aiButton.addEventListener('click',async()=>{const text=input.value.trim();if(!text){aiStatus.textContent='Enter or dictate a sentence first.';return;}aiButton.disabled=true;aiStatus.textContent='Asking Groq for a search suggestion…';try{const r=await root.fetch('/api/explore/interpret',{method:'POST',headers:{'content-type':'application/json','x-roadguardian-admin-token':token()},body:JSON.stringify({text})});const d=await r.json();if(!r.ok||!d.ok||!d.search)throw Error();if(input.value.trim()!==text){aiStatus.textContent='Input changed. Try again if you want a suggestion.';return;}aiStatus.textContent='Groq suggested: '+d.search+'. Your original text is unchanged. Review all conditions; locations and conditions are not verified.';}catch{aiStatus.textContent='Sentence understanding unavailable. Your original text is unchanged; use regular search.';}finally{aiButton.disabled=false;}});
+    refresh();const admin=doc.getElementById('aiAdminToken');if(admin)admin.addEventListener('change',refresh);root.addEventListener('storage',refresh);doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)refresh();});
+  }
   const Recognition = root.SpeechRecognition || root.webkitSpeechRecognition;
   if (!Recognition) { mic.hidden = true; status.textContent = 'Type a place or use your keyboard microphone. Choose a result in Waze for directions.'; return; }
   mic.addEventListener('click', () => {

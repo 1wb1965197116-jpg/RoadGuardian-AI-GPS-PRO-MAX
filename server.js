@@ -124,6 +124,16 @@ const server = http.createServer(async(req,res)=>{
   }
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});return res.end(JSON.stringify({ok:true,app:"RoadGuardian AI GPS PRO MAX",version:"0.2.0",aiHub:true,geminiVoiceAdapter:true,geminiDiagnosticsVersion:3}));}
 
+  if(req.method==="GET"&&url.pathname==="/api/explore/interpret/status"){
+    if(!requireAdmin(req,res))return;
+    return send(res,200,{ok:true,configured:Boolean(process.env.GROQ_API_KEY)});
+  }
+  if(req.method==="POST"&&url.pathname==="/api/explore/interpret"){
+    if(!requireAdmin(req,res))return;
+    try {const body=await readBody(req), text=typeof body.text==='string'?body.text.trim().slice(0,500):'';if(!text)return send(res,400,{ok:false,reason:'empty search'});
+      const result=await require('./explore-groq').interpret({key:process.env.GROQ_API_KEY,text,fetcher:safeFetch});return send(res,200,result);
+    } catch {return send(res,400,{ok:false,reason:'invalid request'});}
+  }
   if(req.method==="GET"&&url.pathname==="/api/ship/status"){if(!requireAdmin(req,res))return;return send(res,200,require("./wingo-ship").diagnostic(process.env.WINGO_API_KEY));}
   if(req.method==="GET"&&["/api/ship/ports","/api/ship/eta","/api/ship/route","/api/ship/track"].includes(url.pathname)){if(!requireAdmin(req,res))return;const r=await require("./wingo-ship").extra({kind:url.pathname.split("/").pop(),id:url.searchParams.get("id"),to:url.searchParams.get("to"),query:url.searchParams.get("query"),hours:url.searchParams.get("hours"),key:process.env.WINGO_API_KEY,fetcher:safeFetch});return send(res,r.status,r.body);}
   if(req.method==="GET"&&url.pathname==="/api/ship/search"){if(!requireAdmin(req,res))return;const r=await require("./wingo-ship").searchShip({name:url.searchParams.get("name"),key:process.env.WINGO_API_KEY,fetcher:safeFetch});return send(res,r.status,r.body);}

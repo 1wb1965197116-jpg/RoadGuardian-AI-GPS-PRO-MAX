@@ -19,3 +19,4 @@ test('typed exact category routes; failure opens search; spoken text uses same p
 });
 
 test('all taxonomy entries are selectable in their dropdown',()=>{for(const [group,phrases] of Object.entries(groups)){assert.ok(phrases.length,group);for(const phrase of phrases)assert.ok(phrase.trim(),group); } const js=fs.readFileSync('public/explore-waze.js','utf8');assert.match(js,/phrases\.forEach\(phrase/);assert.match(js,/select\.appendChild\(option\)/);});
+test('every original requested list entry is represented by a dropdown choice',()=>{const source=require('./explore-taxonomy-source.json');const all=new Set(Object.values(groups).flat());const missing=source.filter(x=>!all.has(x));assert.deepEqual(missing,[]);});

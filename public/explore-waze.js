@@ -76,6 +76,7 @@
     } catch (_) {tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}
   }
   doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openNearby(button.dataset.wazeSearch)));
+  doc.querySelectorAll('[data-track-select]').forEach(select => select.addEventListener('change', () => { const value=select.value; if (!value) return; if(value === 'nearby') openNearby(select.dataset.trackSelect); else openSearch(value); select.value=''; }));
   function runText() { const text=input.value.trim(); if(!text){openSearch(text);return;} const match=matchPhrase(text, root.exploreCategories || {}); const words=normalize(text); const onlyCategory=match && words.length===match.tokens.length; if(onlyCategory) openNearby(match.phrase); else openSearch(text); }
   doc.getElementById('exploreWazeGo').addEventListener('click', runText);
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); runText(); } });

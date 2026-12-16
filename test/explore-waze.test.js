@@ -27,3 +27,5 @@ test('Photon exact category used first and mismatch falls back to mirror',async(
 });
 
 test('track phrases and quick buttons open nearby Waze searches',()=>{for(const name of ['Horse Track','Dog Track']){assert.equal(matchPhrase(name,groups).phrase,name);assert.equal(tags[name.toLowerCase()],undefined);assert.equal(new URL(searchUrl(name+' near me')).searchParams.get('q'),name+' near me');const html=fs.readFileSync('public/index.html','utf8');assert.ok(html.includes('data-track-select="'+name+'"'));}});
+
+test('cruise dropdown contains nearby and named terminals',()=>{const html=fs.readFileSync('public/index.html','utf8');assert.match(html,/data-track-select="Cruise terminal"/);for(const place of ['Cape Liberty Cruise Port, Bayonne, NJ','Manhattan Cruise Terminal, New York, NY','Brooklyn Cruise Terminal, Brooklyn, NY','PortMiami Terminal AA, Miami, FL','Port Everglades Cruise Terminal 2, Fort Lauderdale, FL','Port Canaveral Cruise Terminal 1, Cape Canaveral, FL'])assert.ok(html.includes(place));});

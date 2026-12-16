@@ -1,0 +1,2 @@
+'use strict';
+(()=>{const notice=document.getElementById('offlineAppNotice');if(!notice)return;function update(){notice.textContent=navigator.onLine?'Organic Maps needs to be installed, with maps downloaded before going offline.':'You are offline. Tap Organic Maps · Offline map to open your downloaded maps.';}window.addEventListener('offline',update);window.addEventListener('online',update);update();})();

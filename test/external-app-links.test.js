@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const checks = [
   ['public/plane.html', 'Flight apps', [['Flighty', 'https://flighty.com/']]],
+  ['public/train.html', 'Train apps', [['TrainsFYI', 'https://apps.apple.com/us/app/trainsfyi-train-map-tracker/id6741248139']]],
   ['public/index.html', 'Weather apps', [['Global Weather 3D', 'https://globalweather3d.com/'], ['Weather &amp; Radar', 'https://apps.apple.com/us/app/weather-radar/id545993260'], ['NOAA Weather Radar', 'https://apps.apple.com/ge/app/noaa-weather-radar/id486059426']]]
 ];
 for (const [file, section, links] of checks) test(`${section} links open the requested destinations in new tabs`, () => {

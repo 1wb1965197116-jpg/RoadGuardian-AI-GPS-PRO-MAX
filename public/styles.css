@@ -145,3 +145,6 @@ section[aria-label="Transit apps"] li{margin:8px 0}
 button:hover,.sidebar-nav a:hover,.sidebar-nav summary:hover,.external-app-links a:hover,.nav-options a:hover,section[aria-label="Transit apps"] a:hover{border-color:#8bd8ff;background-color:#285581}
 button:focus-visible,.sidebar-nav a:focus-visible,.sidebar-nav summary:focus-visible,.external-app-links a:focus-visible,.nav-options a:focus-visible,section[aria-label="Transit apps"] a:focus-visible{outline:3px solid #8bd8ff;outline-offset:2px}
 button:disabled{opacity:.6;cursor:not-allowed}
+
+/* Explore category controls */
+#exploreCategories{display:grid;gap:8px;margin:16px 0}#exploreCategories details{border:2px solid #58a6ff;border-radius:11px;background:#1e4169;padding:0 12px}#exploreCategories summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;list-style:none}#exploreCategories summary::after{content:"▾";margin-left:auto}#exploreCategories label{display:block;margin:4px 0}#exploreCategories select{width:100%;min-height:44px;font-size:16px}#exploreCategories button{width:100%;margin:8px 0 12px}#exploreWazeInput{width:100%;min-height:44px;font-size:16px}#exploreWazeMic,#exploreWazeGo{margin:8px 4px 0 0}

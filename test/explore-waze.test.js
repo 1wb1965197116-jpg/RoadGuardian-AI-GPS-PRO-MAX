@@ -1,33 +1,19 @@
 'use strict';
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { searchUrl } = require('../public/explore-waze');
-test('Waze search uses HTTPS, URL encoding and nearby intent', () => {
-  assert.equal(searchUrl('  gas stations  '), 'https://waze.com/ul?q=gas%20stations%20near%20me&utm_source=roadguardian');
-  assert.equal(new URL(searchUrl('coffee & bagels')).searchParams.get('q'), 'coffee & bagels near me');
-  assert.equal(searchUrl('  '), '');
-});
-test('Explore contains requested categories, custom and speech controls', () => {
-  const html = fs.readFileSync('public/index.html', 'utf8');
-  assert.ok(html.includes('href="#explore">Explore'));
-  const panel = html.slice(html.indexOf('id="explore"'), html.indexOf('<h2>Nearby stops</h2>'));
-  for (const term of ['gas stations', 'restaurants', 'shopping malls', 'police stations', 'hospitals', 'parks', 'restrooms']) assert.ok(panel.includes('data-waze-search="' + term + '"'));
-  for (const id of ['exploreWazeInput', 'exploreWazeMic', 'exploreWazeGo']) assert.ok(panel.includes('id="' + id + '"'));
-  assert.ok(html.includes('/explore-waze.js?v=1'));
-});
-test('category and custom clicks hand off the expected URLs and speech fills the input', () => {
-  const vm = require('node:vm');
-  const handlers = {};
-  function el(id) { return { id, value:'', dataset:{}, addEventListener(type, cb){handlers[id+':'+type]=cb;}, focus(){}, hidden:false }; }
-  const input=el('input'), status=el('status'), mic=el('mic'), go=el('go'), gas=el('gas'); gas.dataset.wazeSearch='gas stations';
-  const elements={exploreWazeInput:input,exploreWazeStatus:status,exploreWazeMic:mic,exploreWazeGo:go};
-  const opened=[]; let speech;
-  function Recognition(){speech=this; this.start=()=>{};}
-  const window={document:{getElementById:id=>elements[id],querySelectorAll:()=>[gas]},open:(...args)=>opened.push(args),SpeechRecognition:Recognition};
-  vm.runInNewContext(fs.readFileSync('public/explore-waze.js','utf8'),{window,encodeURIComponent});
-  handlers['gas:click'](); assert.equal(opened[0][0],searchUrl('gas stations'));
-  input.value='coffee & bagels'; handlers['go:click'](); assert.equal(opened[1][0],searchUrl('coffee & bagels'));
-  input.value='  '; handlers['go:click'](); assert.equal(opened.length,2);
-  handlers['mic:click'](); speech.onresult({results:[[{transcript:'parks'}]]}); assert.equal(input.value,'parks');
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
+const {searchUrl,routeUrl,nearest,matchPhrase,tags}=require('../public/explore-waze');const groups=require('../public/explore-categories');
+test('all category phrases are recognized including reordered words',()=>{let count=0;for(const [group,phrases] of Object.entries(groups))for(const phrase of phrases){const match=matchPhrase(phrase,{[group]:phrases});assert.ok(match,phrase);assert.equal(match.phrase,phrase);assert.ok(matchPhrase(phrase.split(' ').reverse().join(' '),{[group]:phrases}),phrase);count++;}console.log('Category entries covered:',count);});
+test('search preserves full query and route is exact destination',()=>{assert.equal(new URL(searchUrl('find diesel & open')).searchParams.get('q'),'find diesel & open');assert.equal(routeUrl(40.1,-74.2),'https://waze.com/ul?ll=40.1%2C-74.2&navigate=yes');assert.equal(searchUrl('  '),'');});
+test('nearest compares nodes and way centers, skipping invalid coordinates',()=>{assert.deepEqual(nearest([{lat:40,lon:-74},{center:{lat:40.01,lon:-74}},{id:4}],40.009,-74),{lat:40.01,lon:-74,d:nearest([{lat:40.01,lon:-74}],40.009,-74).d});assert.equal(nearest([],0,0),undefined);});
+test('key quick categories map to OSM and all groups present',()=>{for(const k of ['gas stations','restaurants','shopping malls','police stations','hospitals','parks','restrooms','coffee shops'])assert.ok(tags[k]);assert.equal(Object.keys(groups).length,15);const html=fs.readFileSync('public/index.html','utf8');assert.ok(html.includes('/explore-categories.js?v=1'));});
+test('typed exact category routes; failure opens search; spoken text uses same path',async()=>{
+ const vm=require('node:vm');const handlers={};function el(id){return {value:'',dataset:{},hidden:false,addEventListener(t,f){handlers[id+':'+t]=f},focus(){}};}
+ const input=el('input'),status=el('status'),mic=el('mic'),go=el('go');let speech,opens=[];
+ function Recognition(){speech=this;this.start=()=>{}};
+ const doc={getElementById(id){return {exploreWazeInput:input,exploreWazeStatus:status,exploreWazeMic:mic,exploreWazeGo:go,exploreCategories:null}[id]},querySelectorAll(){return []}};
+ const win={document:doc,exploreCategories:groups,navigator:{geolocation:{getCurrentPosition(ok){ok({coords:{latitude:40,longitude:-74}})}}},open(url){const tab={location:{href:url}};opens.push(tab);return tab},SpeechRecognition:Recognition,setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({elements:[{lat:40.1,lon:-74.1},{lat:40.01,lon:-74.01}]})})};
+ vm.runInNewContext(fs.readFileSync('public/explore-waze.js','utf8'),{window:win,encodeURIComponent,AbortController});
+ input.value='police stations';await handlers['go:click']();await new Promise(r=>setImmediate(r));assert.equal(opens[0].location.href,routeUrl(40.01,-74.01));
+ handlers['mic:click']();speech.onresult({results:[[{transcript:'dog parks'}]]});await handlers['go:click']();await new Promise(r=>setImmediate(r));assert.equal(opens[1].location.href,routeUrl(40.01,-74.01));
+ win.fetch=async()=>{throw Error('offline')};input.value='police stations';await handlers['go:click']();await new Promise(r=>setImmediate(r));assert.equal(opens[2].location.href,searchUrl('Police stations near me'));assert.match(status.textContent,/search, not a route/);
+ input.value='nearest gas station with diesel open on my route';await handlers['go:click']();assert.equal(opens[3].location.href,searchUrl(input.value));
 });

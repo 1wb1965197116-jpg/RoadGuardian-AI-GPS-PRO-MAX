@@ -2,9 +2,14 @@
   'use strict';
   function searchUrl(value) {
     const query = String(value || '').trim();
-    return query ? 'https://waze.com/ul?q=' + encodeURIComponent(query + ' near me') + '&utm_source=roadguardian' : '';
+    return query ? 'https://waze.com/ul?q=' + encodeURIComponent(query) + '&utm_source=roadguardian' : '';
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { searchUrl };
+  const tags = {'gas stations':['amenity','fuel'],'restaurants':['amenity','restaurant'],'shopping malls':['shop','mall'],'police stations':['amenity','police'],'hospitals':['amenity','hospital'],'parks':['leisure','park'],'restrooms':['amenity','toilets'],'coffee shops':['amenity','cafe'],'fire stations':['amenity','fire_station'],'tire shops':['shop','tyres'],'car rentals':['amenity','car_rental'],'urgent care':['amenity','clinic'],'medical clinic':['amenity','clinic'],'atms':['amenity','atm'],'banks':['amenity','bank'],'post offices':['amenity','post_office'],'public libraries':['amenity','library'],'casinos':['amenity','casino'],'movie theaters':['amenity','cinema'],'museums':['tourism','museum'],'zoos':['tourism','zoo'],'aquariums':['tourism','aquarium'],'hotels':['tourism','hotel'],'motels':['tourism','motel'],'campgrounds':['tourism','camp_site'],'supermarkets':['shop','supermarket'],'convenience stores':['shop','convenience'],'fast food':['amenity','fast_food'],'bakeries':['shop','bakery'],'weigh stations':['amenity','weighbridge'],'recycling centers':['amenity','recycling'],'schools':['amenity','school'],'colleges':['amenity','college'],'universities':['amenity','university'],'daycare center':['amenity','kindergarten'],'public laundromats':['shop','laundry'],'airports':['aeroway','aerodrome'],'train stations':['railway','station'],'bus stations':['amenity','bus_station'],'ferry terminals':['amenity','ferry_terminal'],'waterfalls':['waterway','waterfall'],'dog parks':['leisure','dog_park'],'dump stations':['amenity','sanitary_dump_station']};
+  function routeUrl(lat,lon){return 'https://waze.com/ul?ll='+encodeURIComponent(lat+','+lon)+'&navigate=yes';}
+  function nearest(elements,lat,lon){const r=Math.PI/180;return elements.map(e=>{const p=e.center||e;if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null;const d=Math.sin((p.lat-lat)*r/2)**2+Math.cos(lat*r)*Math.cos(p.lat*r)*Math.sin((p.lon-lon)*r/2)**2;return {lat:p.lat,lon:p.lon,d};}).filter(Boolean).sort((a,b)=>a.d-b.d)[0];}
+  function normalize(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).map(w=>w.endsWith('s')&&w.length>3?w.slice(0,-1):w);}
+  function matchPhrase(text,groups){const words=normalize(text);let best=null;for(const [group,phrases] of Object.entries(groups)){for(const phrase of phrases){const tokens=normalize(phrase);if(tokens.every(t=>words.includes(t)) && (!best || tokens.length>best.tokens.length))best={group,phrase,tokens};}}return best;}
+  if (typeof module !== 'undefined' && module.exports) module.exports = { searchUrl, routeUrl, nearest, matchPhrase, tags };
   if (!root.document) return;
   const doc = root.document;
   const input = doc.getElementById('exploreWazeInput');
@@ -14,11 +19,50 @@
     const url = searchUrl(value);
     if (!url) { status.textContent = 'Enter or dictate a place first.'; input.focus(); return; }
     root.open(url, '_blank', 'noopener,noreferrer');
-    status.textContent = 'Choose a result in Waze for directions. Location access may be needed for nearby results.';
+    status.textContent = 'Waze search, not a route. Choose a result in Waze for directions.';
   }
-  doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openSearch(button.dataset.wazeSearch)));
+  async function openNearby(phrase) {
+    const tag = tags[phrase.toLowerCase()];
+    if (!tag || !root.navigator.geolocation) { status.textContent = 'No mapped category or location available. Opening Waze search, not a route.'; root.open(searchUrl(phrase + ' near me'), '_blank', 'noopener,noreferrer'); return; }
+    const tab = root.open('', '_blank');
+    if (!tab) { status.textContent = 'Popup blocked. Allow popups and try again.'; return; }
+    try { tab.opener = null; } catch (_) {}
+    status.textContent = 'Finding nearest mapped place within 25 km. Please wait.';
+    try {
+      const pos = await new Promise((resolve,reject) => root.navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:6000,maximumAge:60000}));
+      const lat=pos.coords.latitude, lon=pos.coords.longitude;
+      if (!Number.isFinite(lat)||!Number.isFinite(lon)) throw new Error('Invalid position');
+      const controller=new AbortController(), timer=root.setTimeout(()=>controller.abort(),7000);
+      try {
+        const query='[out:json][timeout:6];nwr["'+tag[0]+'"="'+tag[1]+'"](around:25000,'+lat+','+lon+');out center;';
+        const response=await root.fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:query,signal:controller.signal});
+        if(!response.ok)throw new Error('Lookup failed');
+        const data=await response.json(), place=nearest(data.elements||[],lat,lon);
+        if(!place)throw new Error('No match');
+        tab.location.href=routeUrl(place.lat,place.lon);
+        status.textContent='Opening Waze navigation to nearest mapped match by straight-line distance. Verify destination before driving.';
+      } finally {root.clearTimeout(timer);}
+    } catch (_) {tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}
+  }
+  doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openNearby(button.dataset.wazeSearch)));
   doc.getElementById('exploreWazeGo').addEventListener('click', () => openSearch(input.value));
   input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); openSearch(input.value); } });
+
+  const categoryRoot = doc.getElementById('exploreCategories');
+  if (categoryRoot && root.exploreCategories) {
+    Object.entries(root.exploreCategories).forEach(([name, phrases], index) => {
+      const details = doc.createElement('details');
+      const summary = doc.createElement('summary'); summary.textContent = name; details.appendChild(summary);
+      const label = doc.createElement('label'); label.textContent = 'Choose a ' + name + ' phrase'; label.htmlFor = 'exploreCategory' + index; details.appendChild(label);
+      const select = doc.createElement('select'); select.id = label.htmlFor;
+      const placeholder = doc.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose a phrase'; select.appendChild(placeholder);
+      phrases.forEach(phrase => { const option = doc.createElement('option'); option.value = phrase; option.textContent = phrase; select.appendChild(option); });
+      details.appendChild(select);
+      const button = doc.createElement('button'); button.type = 'button'; button.textContent = 'Find nearby in Waze';
+      button.addEventListener('click', () => { if (!select.value) { status.textContent = 'Choose a phrase first.'; select.focus(); return; } openNearby(select.value); });
+      details.appendChild(button); categoryRoot.appendChild(details);
+    });
+  }
   const Recognition = root.SpeechRecognition || root.webkitSpeechRecognition;
   if (!Recognition) { mic.hidden = true; status.textContent = 'Type a place or use your keyboard microphone. Choose a result in Waze for directions.'; return; }
   mic.addEventListener('click', () => {

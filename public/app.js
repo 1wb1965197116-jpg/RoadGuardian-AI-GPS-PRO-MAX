@@ -294,7 +294,7 @@ function setLocationGpsStatus(status){
 }
 function updatePosition(pos){
   const previous=current;
-  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
+  current={timestamp:pos.timestamp,lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);
   alcoholArrival.update(current,Date.now());
@@ -625,7 +625,7 @@ function handleDestinationChoice(raw){
 }
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
- if(/(back to my car|directions to my car|find my car)/i.test(q)){returnParking();return;}
+ if(/(back to my car|directions to my car|find my car)/i.test(q)){returnParking();if(voice)voiceReply(parking?"Choose walking or driving directions to your saved car. Check the pin.":"No car location is saved yet. Say pin my car while at your car.");return;}
  if(navigationIntent(q)){handoffNavigation(q);return;}
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
@@ -653,11 +653,11 @@ function handleVoiceCommand(raw){
   const label=(dropPin?.[1]||"Dropped pin").replace(/[.!?]+$/,"").trim()||"Dropped pin";
   const pin=addPin(label);if(pin)voiceReply("Pin dropped. I saved "+label+" at your current GPS location.");return;
  }
-  const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at/.test(q);
+  const parkingIntent=/(remember|save|mark).*(park|parking|car)|where i parked|i parked at|parked at|^(?:hey\s+roadguardian[, ]*)?pin my car[.!?]*$/.test(q);
  if(parkingIntent){
-   if(!current){startGPS();voiceReply("I need your current location to save the parking pin. Allow location access, then ask me to remember where you parked again.");return;}
+   if(!current||!Number.isFinite(current.timestamp)||Date.now()-current.timestamp>30000||current.timestamp>Date.now()){startGPS();voiceReply("I need your current location to save the parking pin. Allow location access, then ask me to remember where you parked again.");return;}
    let note=raw.replace(/^.*?(?:remember(?:\s+where)?\s+i\s+parked|i\s+parked|parked|save\s+(?:my\s+)?parking|mark\s+(?:my\s+)?parking)\s*(?:at|in|on)?\s*/i,"").replace(/[.!?]+$/,"").trim();
-   if(/^(where|my car|where i parked)$/i.test(note))note="";
+   if(/^(where|my car|where i parked|(?:hey\s+roadguardian[, ]*)?pin my car)$/i.test(note))note="";
    saveParking(note);voiceReply("I've saved your current parking location"+(note?" with the details "+note:"")+". Ask me to take you back to your car whenever you need.");return;
  }
  if(/where am i|what(?:\s+is|\x27s) my location|what is my current location|what street am i on|what town am i in|where am i located/.test(q)){tellWhereAmI();return;}
@@ -666,7 +666,7 @@ function handleVoiceCommand(raw){
  if(/show (?:my )?(?:saved )?locations|list (?:my )?saved places/.test(q)){voiceReply(savedLocations.length?"You have "+savedLocations.length+" saved locations. They are listed in Location Memory.":"You have no named locations saved yet.");$("locationMemoryStatus").scrollIntoView({behavior:"smooth",block:"center"});return;}
  if(/(take me|directions|navigate|guide).*(back|to).*(car|parked|parking)|back to my car|find my car/.test(q)){
    if(!parking){voiceReply("I don't have a saved parking spot yet. Tell me, remember where I parked, while you're at your car.");return;}
-   returnParking();voiceReply("Showing your saved car location. The distance and direction are straight line, not a walking route. Check that the pin is right.");return;
+   returnParking();voiceReply("Showing your saved car. Choose walking or driving directions to the car, and check the pin.");return;
  }
  if(/where.*(did i park|is my car)|my parking spot/.test(q)){
    if(!parking){voiceReply("You haven't saved a parking location on this device yet.");return;}
@@ -740,7 +740,7 @@ async function saveNamedLocation(name){
 }
 
 function renderParking(){if(parking)setWazeCoordinates($("parkingWazeLink"),parking);if(parking)$("parkingInfo").textContent=(parking.automatic?"Possible parking saved automatically ":"Parking saved ")+new Date(parking.time).toLocaleString()+" · "+parking.lat.toFixed(5)+", "+parking.lon.toFixed(5)+(parking.note?" · "+parking.note:"");}
-function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}parkingFinding=true;renderParkingGuidance();$("carGuidance").hidden=false;const link=$("carWalkingLink");link.href="https://www.google.com/maps/dir/?api=1&destination="+parking.lat+","+parking.lon+"&travelmode=walking";link.hidden=false;startGPS();setFullPageMap(true);if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup((parking.automatic?"Estimated parking location; this may be a traffic stop":"Your saved parking location")+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}addEvent("Find parked car",{summary:parking.note||"Saved parking pin"});}
+function returnParking(){if(!parking){$("parkingInfo").textContent="No saved parking location.";return;}parkingFinding=true;renderParkingGuidance();$("carGuidance").hidden=false;const link=$("carWalkingLink");link.href="https://www.google.com/maps/dir/?api=1&destination="+parking.lat+","+parking.lon+"&travelmode=walking";link.hidden=false;const drive=$("carDrivingLink");drive.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(parking.lat+","+parking.lon)+"&travelmode=driving";drive.hidden=false;startGPS();setFullPageMap(true);if(map){map.setView([parking.lat,parking.lon],18);L.marker([parking.lat,parking.lon]).addTo(map).bindPopup((parking.automatic?"Estimated parking location; this may be a traffic stop":"Your saved parking location")+(parking.note?"<br>"+escapeHtml(parking.note):"")).openPopup();}addEvent("Find parked car",{summary:parking.note||"Saved parking pin"});}
 async function shareText(title,text){
   try{
     if(navigator.share){await navigator.share({title,text});return "Shared successfully.";}
@@ -777,7 +777,7 @@ function setFullPageMap(open){
  requestAnimationFrame(()=>{if(map)map.invalidateSize();});
 }
 $("openFullMap").onclick=()=>setFullPageMap(true);
-$("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;};
+$("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;$("carDrivingLink").hidden=true;};
 $("navigateOnline").onclick=()=>{setFullPageMap(false);};
 function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return;link.href="https://waze.com/ul?ll="+encodeURIComponent(p.lat+","+p.lon)+"&navigate=yes";link.hidden=!navigator.onLine;}
 function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value&&!isUpperCarlton(value)?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine||isUpperCarlton(value)));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine||(isUpperCarlton(input.value)&&!new URL(link.href,location.href).searchParams.has("ll"))){e.preventDefault();input.focus();}});update();}

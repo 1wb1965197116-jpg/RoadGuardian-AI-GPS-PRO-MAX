@@ -1,4 +1,5 @@
-const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",pendingDestination=null,activeDestination=null,savedLocations=JSON.parse(localStorage.getItem("rg_saved_locations")||"[]"),events=JSON.parse(localStorage.getItem("rg_events")||"[]"),parking=JSON.parse(localStorage.getItem("rg_parking")||"null"),lastSpeedAlert=0,handsFreeMode=false,voiceSpeaking=false,voiceRestartTimer=null,drivingModeActive=false,drivingIdleSince=0,lastAutoWeather=0,tripActive=JSON.parse(localStorage.getItem("rg_trip_active")||"null"),savedPins=JSON.parse(localStorage.getItem("rg_saved_pins")||"[]"),pinMarkers=[];
+function readSavedJSON(key,fallback){try{const raw=localStorage.getItem(key);if(!raw)return fallback;const value=JSON.parse(raw);if(Array.isArray(fallback))return Array.isArray(value)?value:fallback;if(fallback&&typeof fallback==="object")return value&&typeof value==="object"&&!Array.isArray(value)?value:fallback;if(fallback===null)return value===null||(typeof value==="object"&&!Array.isArray(value))?value:fallback;return value;}catch(error){console.warn("Could not read saved Road Guardian data:",key);return fallback;}}
+const $=id=>document.getElementById(id);let current=null,watchId=null,map=null,marker=null,routeLayer=null,movementTrail=null,lastTrailPoint=null,currentRoad="",lastRoadLookup=0,lastRoadLookupPosition=null,currentAddress="",pendingDestination=null,activeDestination=null,savedLocations=readSavedJSON("rg_saved_locations",[]),events=readSavedJSON("rg_events",[]),parking=readSavedJSON("rg_parking",null),lastSpeedAlert=0,handsFreeMode=false,voiceSpeaking=false,voiceRestartTimer=null,drivingModeActive=false,drivingIdleSince=0,lastAutoWeather=0,tripActive=readSavedJSON("rg_trip_active",null),savedPins=readSavedJSON("rg_saved_pins",[]),pinMarkers=[];
 const mph=m=>m==null?null:Math.round(m*2.236936);const stamp=()=>new Date().toLocaleString();
 const voiceChoiceKey="rg_device_voice";
 function selectedDeviceVoice(){
@@ -66,7 +67,7 @@ function persistTripPoint(kind,position=current){
   tripActive.end=point;const completed=tripActive;tripActive=null;
   localStorage.removeItem("rg_trip_active");
   localStorage.setItem("rg_last_trip",JSON.stringify(completed));
-  const history=JSON.parse(localStorage.getItem("rg_trips")||"[]");
+  const history=readSavedJSON("rg_trips",[]);
   history.unshift(completed);localStorage.setItem("rg_trips",JSON.stringify(history.slice(0,200)));
   addPin("Trip end",position);
   addEvent("Trip GPS end saved",{summary:"Ending GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
@@ -98,16 +99,16 @@ function tripDistanceMeters(a,b){
 }
 function renderTripReview(){
  const list=$("tripReviewList"),summary=$("tripReviewSummary");if(!list||!summary)return;
- const fuelSettings=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
+ const fuelSettings=readSavedJSON("rg_fuel_settings",{});
  renderVehicleCenter();
  const mpgInput=$("fuelMpgInput"),priceInput=$("fuelPriceInput");
  if(mpgInput&&document.activeElement!==mpgInput)mpgInput.value=fuelSettings.mpg??"";
  if(priceInput&&document.activeElement!==priceInput)priceInput.value=fuelSettings.pricePerGallon??"";
  const mpg=Number(fuelSettings.mpg),fuelPrice=Number(fuelSettings.pricePerGallon);
  const fuelReady=Number.isFinite(mpg)&&mpg>0&&Number.isFinite(fuelPrice)&&fuelPrice>0;
- const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]");
+ const trips=readSavedJSON("rg_trips",[]);
  const all=trips.map((trip,index)=>({...trip,_index:index,_active:false}));
- const active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
+ const active=readSavedJSON("rg_trip_active",null);
  if(active?.start)all.unshift({...active,_index:-1,_active:true});
  summary.textContent=all.length+" "+(all.length===1?"trip":"trips")+" available · "+(active?"One trip is currently active. ":"")+"Saved locally on this device.";
  if(!all.length){list.innerHTML='<div class="result">No completed trips yet. Turn RoadGuardian AI ON, allow GPS to record a trip, then turn it OFF to save the ending location.</div>';return;}
@@ -168,9 +169,9 @@ function renderTripReview(){
 
 // Local vehicle garage. Vehicle and trip data remain on this device.
 function getVehicles(){
- let vehicles=JSON.parse(localStorage.getItem("rg_vehicles")||"[]");
+ let vehicles=readSavedJSON("rg_vehicles",[]);
  if(!vehicles.length){
-  const legacy=JSON.parse(localStorage.getItem("rg_fuel_settings")||"{}");
+  const legacy=readSavedJSON("rg_fuel_settings",{});
   vehicles=[{id:"vehicle-"+Date.now(),name:"My vehicle",mpg:legacy.mpg||"",pricePerGallon:legacy.pricePerGallon||"",maintenanceInterval:5000,lastServiceOdometer:0,currentOdometer:"",notes:""}];
   localStorage.setItem("rg_vehicles",JSON.stringify(vehicles));
  }
@@ -186,7 +187,7 @@ function renderVehicleCenter(){
  if(select){select.innerHTML=vehicles.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name||"Vehicle")+'</option>').join("");select.value=chosen.id;}
  const fields={vehicleNameInput:chosen.name,vehicleMpgInput:chosen.mpg,vehiclePriceInput:chosen.pricePerGallon,maintenanceIntervalInput:chosen.maintenanceInterval,lastServiceOdometerInput:chosen.lastServiceOdometer,currentOdometerInput:chosen.currentOdometer};
  Object.entries(fields).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=value??"";});
- const trips=JSON.parse(localStorage.getItem("rg_trips")||"[]"),active=JSON.parse(localStorage.getItem("rg_trip_active")||"null");
+ const trips=readSavedJSON("rg_trips",[]),active=readSavedJSON("rg_trip_active",null);
  const assigned=[...trips,...(active?[active]:[])].filter(t=>t.vehicleId===chosen.id);
  const meters=assigned.reduce((sum,t)=>{const p=Array.isArray(t.track)&&t.track.length?t.track:[t.start,t.end].filter(Boolean);return sum+p.slice(1).reduce((n,x,i)=>n+tripDistanceMeters(p[i],x),0);},0);
  const miles=meters/1609.344,interval=Number(chosen.maintenanceInterval)||0,last=Number(chosen.lastServiceOdometer)||0;
@@ -785,7 +786,7 @@ $("onlineRouteBtn").onclick=()=>{const select=$("wazeNavigate").parentElement.qu
 setWazeTextLink($("wazeDestination"),$("wazeNavigate"));setWazeTextLink($("aiWazeDestination"),$("aiWazeLink"));
 initMap();renderLog();renderParking();renderSavedLocations();initVoiceAssistant();initVoicePicker();setInterval(()=>{if(window.__roadguardianMasterOn)scanUpcoming(false);},15000);$("voiceAssistantBtn").onclick=startVoiceAssistant;if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 // Vehicle maintenance and repair ledger; records are stored locally per vehicle.
-function getMaintenanceRecords(){return JSON.parse(localStorage.getItem("rg_maintenance_records")||"[]");}
+function getMaintenanceRecords(){return readSavedJSON("rg_maintenance_records",[]);}
 function renderMaintenanceRecords(){
  const box=$("maintenanceRecordList");if(!box)return;
  const vehicleId=selectedVehicleId(),records=getMaintenanceRecords().filter(r=>r.vehicleId===vehicleId).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
@@ -827,7 +828,7 @@ if($("maintenanceDateInput")&&!$("maintenanceDateInput").value)$("maintenanceDat
 
 function renderExpenseDashboard(){
  const vehicleSelect=$("expenseVehicleFilter"),yearSelect=$("expenseYearFilter");if(!vehicleSelect||!yearSelect)return;
- const vehicles=getVehicles(),trips=JSON.parse(localStorage.getItem("rg_trips")||"[]"),active=JSON.parse(localStorage.getItem("rg_trip_active")||"null"),allTrips=[...trips,...(active?[active]:[])],records=getMaintenanceRecords(),years=new Set();
+ const vehicles=getVehicles(),trips=readSavedJSON("rg_trips",[]),active=readSavedJSON("rg_trip_active",null),allTrips=[...trips,...(active?[active]:[])],records=getMaintenanceRecords(),years=new Set();
  allTrips.forEach(t=>{const d=t.start?.time?new Date(t.start.time):null;if(d&&!Number.isNaN(d.getTime()))years.add(d.getFullYear());});
  records.forEach(r=>{const d=r.date?new Date(r.date+"T12:00:00"):null;if(d&&!Number.isNaN(d?.getTime()))years.add(d.getFullYear());});
  const oldVehicle=vehicleSelect.value||"all",oldYear=yearSelect.value||"all";
@@ -849,3 +850,5 @@ function renderExpenseDashboard(){
  $("expenseMonthlyTable").innerHTML=rows.length?'<table><thead><tr><th>Month</th><th>Trips</th><th>GPS miles</th><th>Fuel est.</th><th>Service / repair</th><th>Total</th></tr></thead><tbody>'+rows.map(([key,m])=>{const [y,mo]=key.split("-"),label=new Date(Number(y),Number(mo)-1,1).toLocaleDateString(undefined,{month:"short",year:"numeric"});return '<tr><td>'+label+'</td><td>'+m.trips+'</td><td>'+m.miles.toFixed(1)+'</td><td>'+money(m.fuel)+'</td><td>'+money(m.maintenance)+'</td><td>'+money(m.fuel+m.maintenance)+'</td></tr>';}).join("")+'</tbody></table>':'<div class="result">No trips or service expenses match these filters yet.</div>';
 }
 $("expenseVehicleFilter")?.addEventListener("change",renderExpenseDashboard);$("expenseYearFilter")?.addEventListener("change",renderExpenseDashboard);$("refreshExpenseDashboard")?.addEventListener("click",renderExpenseDashboard);
+
+window.roadGuardianAppInitialized=true;

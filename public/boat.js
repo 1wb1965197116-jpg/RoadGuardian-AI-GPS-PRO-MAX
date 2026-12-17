@@ -1,6 +1,6 @@
 'use strict';
 let detectStop=boatStopDetector();
-const map=L.map('boatMap').setView([39.5,-74.2],6);const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);window.RoadGuardianSwitchMap.attach(map,street);
+const map=L.map('boatMap').setView([39.5,-74.2],6);const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);if(typeof window!=='undefined'&&window.RoadGuardianSwitchMap)window.RoadGuardianSwitchMap.attach(map,street);
 let ownMarker=null,ownWatch=null,ownExpiry=null;
 const ownStatus=document.getElementById('ownGpsStatus');
 function clearOwnLocation(message){if(ownMarker){map.removeLayer(ownMarker);ownMarker=null;}ownStatus.textContent=message;if(ownExpiry){clearTimeout(ownExpiry);ownExpiry=null;}}

@@ -1,4 +1,4 @@
-const CACHE="roadguardian-shell-v103";
+const CACHE="roadguardian-shell-v104";
 const FILES=["/","/compass.html","/compass.css?v=5","/vendor/wmm2025.js","/compass.js?v=8","/compass-location.js?v=15","/compass-design.js?v=1","/styles.css","/app.js?v=gps-88","/top-weather.js","/sidebar.js","/floating-guardian.js","/nav-options.js","/online-street-view.js?v=1","/aerial-view.js?v=6","/aerial-sweep.js?v=3","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-loop.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-app-notice.js","/map-signals.js","/map-overlay.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png"];
 
 self.addEventListener("install",event=>{

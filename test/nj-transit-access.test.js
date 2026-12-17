@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+test('all three panels link to official departures, schedules, and tickets',()=>{for(const f of ['index.html','train.html','bus.html']){const s=fs.readFileSync('public/'+f,'utf8');for(const x of ['Departures &amp; Schedules','https://www.njtransit.com/dv-to','https://mybusnow.njtransit.com/bustime/home.jsp','https://www.njtransit.com/all-schedules-to','https://www.njtransit.com/webtickets','Light Rail'])assert.ok(s.includes(x),f+' missing '+x)}});

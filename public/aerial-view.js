@@ -1,0 +1,6 @@
+'use strict';
+(()=>{
+ function url(lat,lon){return 'https://www.google.com/maps/@?api=1&map_action=map&center='+encodeURIComponent(lat+','+lon)+'&zoom=18&basemap=satellite';}
+ if(typeof module!=='undefined')module.exports={url};if(typeof document==='undefined')return;
+ for(const button of document.querySelectorAll('[data-aerial-current]')){const status=document.createElement('span');status.setAttribute('role','status');button.insertAdjacentElement('afterend',status);button.onclick=()=>{status.textContent='Finding current location…';if(!window.isSecureContext||!navigator.geolocation){status.textContent='Location unavailable. Check device permissions.';return;}navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude,lon=p.coords.longitude;if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){status.textContent='Location unavailable.';return;}status.replaceChildren();const link=document.createElement('a');link.href=url(lat,lon);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Google aerial view at current location';status.append(link);},e=>{status.textContent=e.code===1?'Location permission denied. Check location settings.':'Current location unavailable. Try again.';},{enableHighAccuracy:true,maximumAge:0,timeout:20000});};}
+})();

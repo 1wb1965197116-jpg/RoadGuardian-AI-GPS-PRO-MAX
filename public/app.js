@@ -623,8 +623,9 @@ function handleDestinationChoice(raw){
  if(!Number.isInteger(n)||n<1||n>destinationChoices.length){voiceReply("Please say a listed number, repeat, or cancel.");return true;}
  const place=destinationChoices[n-1];destinationChoices=null;if($("wazeChoices"))$("wazeChoices").replaceChildren();++destinationSearchVersion;openWazeDestination(place);return true;
 }
+const savedPlaceCommands=window.RGSavedPlaces?.create({storage:localStorage,reply:voiceReply,navigate:address=>handoffNavigation("directions to "+address)});
 async function askRoadGuardianAI(question,voice=false){
- const q=String(question||"").trim();if(!q)return;
+ const q=String(question||"").trim();if(!q)return; if(savedPlaceCommands?.respond(q))return;
  if(/(back to my car|directions to my car|find my car)/i.test(q)){returnParking();return;}
  if(navigationIntent(q)){handoffNavigation(q);return;}
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
@@ -646,7 +647,7 @@ async function askRoadGuardianAI(question,voice=false){
 }
 
 function handleVoiceCommand(raw){
- const q=raw.toLowerCase().trim();if(!q)return; if(handleDestinationChoice(raw))return;
+ const q=raw.toLowerCase().trim();if(!q)return; if(savedPlaceCommands?.respond(raw))return; if(handleDestinationChoice(raw))return;
  const dropPin=q.match(/^(?:hey\s+roadguardian[, ]*)?(?:drop|place|mark|save)\s+(?:a\s+)?pin(?:\s+(?:here|at\s+this\s+location))?(?:\s+(?:called|named|as)\s+(.+))?$/i);
  if(dropPin||/^(?:pin|drop a pin|mark this spot|mark here)$/.test(q)){
   if(!current){startGPS();voiceReply("Getting your GPS location. Once it appears, ask me to drop the pin again.");return;}

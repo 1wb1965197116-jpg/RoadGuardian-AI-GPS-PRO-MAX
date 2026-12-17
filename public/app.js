@@ -777,7 +777,7 @@ function setFullPageMap(open){
  requestAnimationFrame(()=>{if(map)map.invalidateSize();});
 }
 $("openFullMap").onclick=()=>setFullPageMap(true);
-$("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;$("carDrivingLink").hidden=true;};
+$("closeFullMap").onclick=()=>{setFullPageMap(false);parkingFinding=false;$("carGuidance").hidden=true;$("carWalkingLink").hidden=true;if($("carDrivingLink"))$("carDrivingLink").hidden=true;};
 $("navigateOnline").onclick=()=>{setFullPageMap(false);};
 function setWazeCoordinates(link,p){if(!link||!p||!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lon)))return;link.href="https://waze.com/ul?ll="+encodeURIComponent(p.lat+","+p.lon)+"&navigate=yes";link.hidden=!navigator.onLine;}
 function setWazeTextLink(input,link){function update(){const value=input.value.trim();link.href=value&&!isUpperCarlton(value)?"https://waze.com/ul?q="+encodeURIComponent(value)+"&navigate=yes":"#";link.setAttribute("aria-disabled",String(!value||!navigator.onLine||isUpperCarlton(value)));}input.addEventListener("input",update);window.addEventListener("online",update);window.addEventListener("offline",update);link.addEventListener("click",e=>{if(!input.value.trim()||!navigator.onLine||(isUpperCarlton(input.value)&&!new URL(link.href,location.href).searchParams.has("ll"))){e.preventDefault();input.focus();}});update();}

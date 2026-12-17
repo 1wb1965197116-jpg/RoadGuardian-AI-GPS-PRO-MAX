@@ -46,12 +46,12 @@
     root.open(url, '_blank', 'noopener,noreferrer');
     const match=matchPhrase(value, root.exploreCategories || {}); status.textContent=(match ? 'Recognized ' + match.phrase + '. ' : '') + 'Waze search, not a route. Choose a result; requested filters are not verified.';
   }
-  async function openNearby(phrase) {
+  async function openNearby(phrase, streetResult) {
     const tag = tags[phrase.toLowerCase()];
-    if (!tag || !root.navigator.geolocation) { status.textContent = 'No mapped category or location available. Opening Waze search, not a route.'; root.open(searchUrl(phrase + ' near me'), '_blank', 'noopener,noreferrer'); return; }
-    const tab = root.open('', '_blank');
-    if (!tab) { status.textContent = 'Popup blocked. Allow popups and try again.'; return; }
-    try { tab.opener = null; } catch (_) {}
+    if(streetResult && (!tag || !root.navigator.geolocation)){streetResult.textContent='Cannot determine a nearby place. Choose a specific place.';return;} if (!tag || !root.navigator.geolocation) { status.textContent = 'No mapped category or location available. Opening Waze search, not a route.'; root.open(searchUrl(phrase + ' near me'), '_blank', 'noopener,noreferrer'); return; }
+    const tab = streetResult ? null : root.open('', '_blank');
+    if (!tab && !streetResult) { status.textContent = 'Popup blocked. Allow popups and try again.'; return; }
+    if(tab) try { tab.opener = null; } catch (_) {}
     status.textContent = 'Finding a nearby mapped place within 25 km. Please wait.';
     try {
       const pos = await new Promise((resolve,reject) => root.navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:6000,maximumAge:60000}));
@@ -71,11 +71,11 @@
       if(!place){const query='[out:json][timeout:3];nwr["'+tag[0]+'"="'+tag[1]+'"](around:25000,'+lat+','+lon+');out center;';
         place=await attempt('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(query),data=>nearest(data.elements||[],lat,lon));}
       if(!place)throw new Error('No match');
-      tab.location.href=routeUrl(place.lat,place.lon);
+      if(streetResult){streetResult.replaceChildren();const link=doc.createElement('a');link.href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(place.lat+','+place.lon);link.textContent='Open Street View for nearby '+phrase;link.target='_blank';link.rel='noopener noreferrer';streetResult.append(link);}else tab.location.href=routeUrl(place.lat,place.lon);
       status.textContent='Opening Waze navigation to a nearby mapped match. Check the destination before driving; results may not be complete.';
-    } catch (_) {tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}
+    } catch (_) {if(streetResult){streetResult.textContent='Could not find a nearby match. Check location access and internet.';}else{tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}}
   }
-  doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openNearby(button.dataset.wazeSearch)));
+  doc.querySelectorAll('[data-waze-search]').forEach(button => {button.addEventListener('click', () => openNearby(button.dataset.wazeSearch));const sv=doc.createElement('button'),result=doc.createElement('span');sv.type='button';sv.textContent='Street View';sv.setAttribute('aria-label','Street View for nearby '+button.dataset.wazeSearch);sv.onclick=()=>openNearby(button.dataset.wazeSearch,result);button.insertAdjacentElement('afterend',sv);sv.insertAdjacentElement('afterend',result);});
   doc.querySelectorAll('[data-track-select]').forEach(select => select.addEventListener('change', () => { const value=select.value; if (!value) return; if(value === 'nearby') openNearby(select.dataset.trackSelect); else openSearch(value); select.value=''; }));
   function runText() { const text=input.value.trim(); if(!text){openSearch(text);return;} const match=matchPhrase(text, root.exploreCategories || {}); const words=normalize(text); const onlyCategory=match && words.length===match.tokens.length; if(onlyCategory) openNearby(match.phrase); else openSearch(text); }
   doc.getElementById('exploreWazeGo').addEventListener('click', runText);
@@ -93,7 +93,7 @@
       details.appendChild(select);
       const button = doc.createElement('button'); button.type = 'button'; button.textContent = 'Find nearby in Waze';
       button.addEventListener('click', () => { if (!select.value) { status.textContent = 'Choose a phrase first.'; select.focus(); return; } openNearby(select.value); });
-      details.appendChild(button); categoryRoot.appendChild(details);
+      details.appendChild(button);const sv=doc.createElement('button'),result=doc.createElement('span');sv.type='button';sv.textContent='Street View';sv.onclick=()=>{if(!select.value){result.textContent='Choose a phrase first.';return;}openNearby(select.value,result);};details.appendChild(sv);details.appendChild(result);categoryRoot.appendChild(details);
     });
   }
   const aiButton=doc.getElementById('exploreGroq'), aiStatus=doc.getElementById('exploreGroqStatus');

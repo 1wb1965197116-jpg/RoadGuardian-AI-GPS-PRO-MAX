@@ -1,2 +1,2 @@
 'use strict';
-(()=>{const theme=document.getElementById('themeToggle'),speak=document.getElementById('speakCompass');theme.onclick=()=>{const day=document.body.classList.toggle('compass-day');theme.textContent=day?'Night mode':'Day mode';};speak.onclick=()=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;const heading=document.getElementById('bearing').textContent,coords=document.getElementById('coordinates').textContent;speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(heading+'. '+coords));};})();
+(()=>{const theme=document.getElementById('themeToggle');theme.onclick=()=>{const day=document.body.classList.toggle('compass-day');theme.textContent=day?'Night mode':'Day mode';};})();

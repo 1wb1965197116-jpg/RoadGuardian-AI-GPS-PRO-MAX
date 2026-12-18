@@ -295,7 +295,7 @@ function setLocationGpsStatus(status){
 }
 function updatePosition(pos){
   const previous=current;
-  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null};
+  current={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,speed:pos.coords.speed,heading:Number.isFinite(pos.coords.heading)?pos.coords.heading:null}; window.dispatchEvent(new CustomEvent("roadguardian-live-position",{detail:{lat:current.lat,lon:current.lon}}));
   try{if(Number.isFinite(pos.timestamp))localStorage.setItem("rg_last_gps_fix",JSON.stringify({lat:current.lat,lon:current.lon,time:pos.timestamp}));}catch(_){}
   if(window.__roadguardianMasterOn&&!tripActive)persistTripPoint("start",current);
   if(window.__roadguardianMasterOn&&tripActive)recordTripTrack(current);

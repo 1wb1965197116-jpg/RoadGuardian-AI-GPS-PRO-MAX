@@ -1,12 +1,13 @@
 'use strict';
 (function(root){
- let fix=null,error='Location is not ready. Allow location, then tap again.';
+ let fix=null, error='Finding location. Please wait.', requested=false;
  const MAX_AGE=60000;
- function update(p){const c=p&&p.coords,t=Number(p&&p.timestamp);if(c&&Number.isFinite(c.latitude)&&Number.isFinite(c.longitude)&&Math.abs(c.latitude)<=90&&Math.abs(c.longitude)<=180){fix={lat:c.latitude,lon:c.longitude,time:Number.isFinite(t)?t:Date.now()};error='Location is not ready. Tap again.';}}
- function fail(e){fix=null;error=e&&e.code===1?'Location permission denied. Check location settings.':'Location unavailable. Tap again.';}
- function refresh(){if(!root.isSecureContext||!root.navigator.geolocation){fail();return;}root.navigator.geolocation.getCurrentPosition(update,fail,{enableHighAccuracy:true,maximumAge:0,timeout:10000});}
+ function update(p){const c=p&&p.coords,t=Number(p&&p.timestamp);if(c&&Number.isFinite(c.latitude)&&Number.isFinite(c.longitude)&&Math.abs(c.latitude)<=90&&Math.abs(c.longitude)<=180){const time=Number.isFinite(t)?t:Date.now();if(!fix||time>=fix.time)fix={lat:c.latitude,lon:c.longitude,time};error='Location is ready.';}}
  function current(){return fix&&Date.now()-fix.time>=0&&Date.now()-fix.time<=MAX_AGE?fix:null;}
+ function fail(e){if(e&&e.code===1){fix=null;error='Location denied. Allow location for this website.';}else if(!current())error=e&&e.code===3?'Location timed out. Move near a window and tap again.':'Location unavailable. Tap again.';}
+ function refresh(){if(!root.isSecureContext){error='Location needs HTTPS.';return;}if(!root.navigator.geolocation){error='This browser cannot access location.';return;}requested=true;root.navigator.geolocation.getCurrentPosition(update,fail,{enableHighAccuracy:false,maximumAge:30000,timeout:30000});}
  root.roadGuardianPosition={current,refresh,message:()=>error};
- refresh();if(root.navigator.geolocation&&root.navigator.geolocation.watchPosition)root.navigator.geolocation.watchPosition(update,fail,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
- root.addEventListener('pageshow',refresh);root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)refresh();});
+ refresh();
+ if(root.isSecureContext&&root.navigator.geolocation&&root.navigator.geolocation.watchPosition)root.navigator.geolocation.watchPosition(update,fail,{enableHighAccuracy:false,maximumAge:30000,timeout:60000});
+ root.addEventListener('pageshow',()=>{if(requested)refresh();});root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)refresh();});
 })(window);

@@ -41,11 +41,12 @@
   const status = doc.getElementById('exploreWazeStatus');
   const mic = doc.getElementById('exploreWazeMic');
   let generation=0; const nearbyCache=new Map();
+  function launch(url){const a=doc.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;doc.body.appendChild(a);let left=false;const track=()=>{if(doc.hidden)left=true;};doc.addEventListener('visibilitychange',track);a.click();a.remove();root.setTimeout(()=>{doc.removeEventListener('visibilitychange',track);if(!left&&!doc.hidden){status.textContent='If Waze did not open, tap this link: ';const link=doc.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Waze';status.append(link);}},2500);}
   function openSearch(value) {
     generation++;
     const url = searchUrl(value);
     if (!url) { status.textContent = 'Enter or dictate a place first.'; input.focus(); return; }
-    root.open(url, '_blank', 'noopener,noreferrer');
+    launch(url);
     const match=matchPhrase(value, root.exploreCategories || {}); status.textContent=(match ? 'Recognized ' + match.phrase + '. ' : '') + 'Waze search, not a route. Choose a result; requested filters are not verified.';
   }
   async function openNearby(phrase) {
@@ -55,7 +56,7 @@
     const cache=root.roadGuardianPosition,fix=cache&&cache.current();
     if(!fix){status.textContent=cache?cache.message():'Location unavailable. Try again.';if(cache)cache.refresh();return;}
     const old=nearbyCache.get(phrase);
-    if(old&&Date.now()-old.time<60000&&Math.abs(old.lat-fix.lat)<0.001&&Math.abs(old.lon-fix.lon)<0.001){root.open(old.url,'_blank','noopener,noreferrer');status.textContent='Opening nearby destination. Check it before driving.';return;}
+    if(old&&Date.now()-old.time<60000&&Math.abs(old.lat-fix.lat)<0.001&&Math.abs(old.lon-fix.lon)<0.001){launch(old.url);status.textContent='Opening nearby destination. Check it before driving.';return;}
     status.textContent='Finding a nearby mapped place. Please wait.';
     try {
       const lat=fix.lat,lon=fix.lon;

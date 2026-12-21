@@ -123,7 +123,7 @@ function renderTripReview(){
   const tripFuelReady=Number.isFinite(tripMpg)&&tripMpg>0&&Number.isFinite(tripPrice)&&tripPrice>0;
   const gallons=tripFuelReady?miles/tripMpg:null,estimatedFuelCost=tripFuelReady?gallons*tripPrice:null;
   const fuelText=tripFuelReady&&path.length>1?"~"+gallons.toFixed(2)+" gal · ~$"+estimatedFuelCost.toFixed(2):"Enter MPG and fuel price";
-  const costPerMile=tripFuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/RoadGuardian-AI-GPS-PRO-MAX/mi":"Unavailable";
+  const costPerMile=tripFuelReady&&path.length>1?"$"+((estimatedFuelCost/miles)||0).toFixed(2)+"/mi":"Unavailable";
   const startMs=startDate&&!Number.isNaN(startDate.getTime())?startDate.getTime():null,endMs=endDate&&!Number.isNaN(endDate.getTime())?endDate.getTime():Date.now();
   const elapsed=startMs==null?null:Math.max(0,endMs-startMs),duration=elapsed==null?"Unavailable":Math.floor(elapsed/3600000)+"h "+Math.floor(elapsed%3600000/60000)+"m";
   const speeds=path.filter(p=>p.speedMph!=null).map(p=>Number(p.speedMph)).filter(v=>Number.isFinite(v)&&v>=0&&v<=180);
@@ -139,7 +139,7 @@ function renderTripReview(){
   const trip=all[Number(button.dataset.tripExportIndex)];if(!trip)return;
   const path=Array.isArray(trip.track)&&trip.track.length?trip.track:[trip.start,trip.end].filter(Boolean);
   const rows=[["trip_id","point_number","time","latitude","longitude","accuracy_m","speed_mph"],...path.map((p,n)=>[trip.id||"",n+1,p.time||"",p.lat??"",p.lon??"",p.accuracy??"",p.speedMph??""])];
-  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/RoadGuardian-AI-GPS-PRO-MAX/g,'""')+'"').join(",")).join(String.fromCharCode(10));
+  const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(10));
   const blob=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
   a.href=blob;a.download="roadguardian-trip-"+(trip.id||Date.now())+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(blob),1000);
  }));
@@ -770,7 +770,7 @@ $("generalAiAskBtn").onclick=()=>askRoadGuardianAI($("generalAiQuestion").value,
 document.querySelectorAll("[data-alert]").forEach(b=>b.onclick=()=>{showAlert("Road alert",b.dataset.alert);speak(b.dataset.alert);addEvent("Road alert",{summary:b.dataset.alert});});
 document.querySelectorAll("[data-near]").forEach(b=>b.onclick=()=>nearby(b.dataset.near));
 $("saveEventBtn").onclick=()=>{const type=prompt("Event type (e.g. construction, pothole, stop sign, ticket):");if(type)addEvent(type,{summary:"Manually recorded"});};
-$("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/RoadGuardian-AI-GPS-PRO-MAX/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
+$("exportBtn").onclick=()=>{const rows=[["time","event","details","latitude","longitude"],...events.map(e=>[e.time,e.type,e.details.summary||"",e.lat??"",e.lon??""])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="roadguardian-driving-log.csv";a.click();URL.revokeObjectURL(a.href);};
 $("clearLogBtn").onclick=()=>{if(confirm("Delete all locally saved driving events?")){events=[];saveEvents();}};
 $("limitInput").onchange=()=>{addEvent("Speed limit updated",{summary:"User-entered limit: "+$("limitInput").value+" MPH"});};
 function setFullPageMap(open){
@@ -819,7 +819,7 @@ function exportMaintenanceRecords(){
  const vehicleId=selectedVehicleId(),v=getVehicles().find(x=>x.id===vehicleId),records=getMaintenanceRecords().filter(r=>r.vehicleId===vehicleId);
  if(!records.length){$("maintenanceStatus").textContent="There are no records to export for this vehicle.";return;}
  const rows=[["vehicle","date","type","cost","odometer_miles","shop","notes"],...records.map(r=>[v?.name||"",r.date,r.type,r.cost,r.odometer??"",r.shop||"",r.notes||""])];
- const csv=rows.map(row=>row.map(x=>'"'+String(x??"").replace(/"/RoadGuardian-AI-GPS-PRO-MAX/g,'""')+'"').join(",")).join(String.fromCharCode(10));
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join(String.fromCharCode(10));
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="roadguardian-maintenance-"+(v?.name||"vehicle").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $("saveMaintenanceBtn")?.addEventListener("click",saveMaintenanceRecord);

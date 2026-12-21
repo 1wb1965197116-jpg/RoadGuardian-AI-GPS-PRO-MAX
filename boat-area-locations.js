@@ -3,7 +3,7 @@
  const state=document.getElementById('areaState'), port=document.getElementById('areaPort'), status=document.getElementById('areaStatus'), link=document.getElementById('areaWaze'), input=document.getElementById('boatPlace'), boatStatus=document.getElementById('boatPlaceStatus');
  const groups=new Map();
  function option(parent,label,value){const o=document.createElement('option');o.textContent=label;o.value=value;parent.append(o);}
- fetch('/RoadGuardian-AI-GPS-PRO-MAX/',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.text();}).then(html=>{
+ fetch('/',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.text();}).then(html=>{
   const doc=new DOMParser().parseFromString(html,'text/html'), menu=doc.querySelector('.cruise-menu');if(!menu)throw Error();let current='';
   for(const node of menu.children){if(node.tagName==='STRONG'){current=node.textContent.trim();if(current)groups.set(current,[]);}else if(node.tagName==='A'&&current){const u=new URL(node.getAttribute('href'),location.origin);if((u.hostname==='waze.com'||u.hostname==='www.waze.com')&&u.protocol==='https:')groups.get(current).push({name:node.textContent.trim(),url:u.href});}}
   if(!groups.size)throw Error();state.replaceChildren();option(state,'Choose a state','');for(const [name,items] of groups)if(items.length)option(state,name,name);status.textContent='Choose a state and terminal.';

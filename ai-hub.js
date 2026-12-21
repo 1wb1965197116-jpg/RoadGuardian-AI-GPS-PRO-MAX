@@ -57,5 +57,5 @@ $("aiConnectBtn")?.addEventListener("click",connect);
 $("aiInspectBtn")?.addEventListener("click",inspect);
 $("aiAskBtn")?.addEventListener("click",ask);
 $("aiRefreshBtn")?.addEventListener("click",loadProviders);
-loadProviders();
+status("AI services are unavailable in this static test preview.");
 })();

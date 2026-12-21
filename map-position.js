@@ -8,6 +8,7 @@
  function fail(e){if(e&&e.code===1){fix=null;error='Location denied. In Safari, open Page Menu > Website Settings > Location > Allow. Check iPhone Location Services too.';}else if(!current())error=e&&e.code===3?'Location timed out. Move near a window and tap Try location again.':'Location could not be determined. Check iPhone Location Services, move near a window, then try again.';display(current()?'Location found. You can test the map buttons.':error);}
  function refresh(){if(!root.isSecureContext){error='Location needs HTTPS.';display(error);return;}if(!root.navigator.geolocation){error='This browser cannot access location.';display(error);return;}requested=true;root.navigator.geolocation.getCurrentPosition(update,fail,{enableHighAccuracy:false,maximumAge:30000,timeout:30000});}
  root.roadGuardianPosition={current,refresh,message:()=>error};
+ display('Finding location. If Safari asks, choose Allow.');
  root.document.getElementById('previewLocationRetry')?.addEventListener('click',refresh);
  refresh();
  if(root.isSecureContext&&root.navigator.geolocation&&root.navigator.geolocation.watchPosition)root.navigator.geolocation.watchPosition(update,fail,{enableHighAccuracy:false,maximumAge:30000,timeout:60000});

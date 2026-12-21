@@ -40,23 +40,25 @@
   const input = doc.getElementById('exploreWazeInput');
   const status = doc.getElementById('exploreWazeStatus');
   const mic = doc.getElementById('exploreWazeMic');
+  let generation=0; const nearbyCache=new Map();
   function openSearch(value) {
+    generation++;
     const url = searchUrl(value);
     if (!url) { status.textContent = 'Enter or dictate a place first.'; input.focus(); return; }
     root.open(url, '_blank', 'noopener,noreferrer');
     const match=matchPhrase(value, root.exploreCategories || {}); status.textContent=(match ? 'Recognized ' + match.phrase + '. ' : '') + 'Waze search, not a route. Choose a result; requested filters are not verified.';
   }
   async function openNearby(phrase) {
+    const serial=++generation;
     const tag = tags[phrase.toLowerCase()];
-    if (!tag || !root.navigator.geolocation) { status.textContent = 'No mapped category or location available. Opening Waze search, not a route.'; root.open(searchUrl(phrase + ' near me'), '_blank', 'noopener,noreferrer'); return; }
-    const tab = root.open('', '_blank');
-    if (!tab) { status.textContent = 'Popup blocked. Allow popups and try again.'; return; }
-    try { tab.opener = null; } catch (_) {}
-    status.textContent = 'Finding a nearby mapped place within 25 km. Please wait.';
+    if(!tag){openSearch(phrase+' near me');return;}
+    const cache=root.roadGuardianPosition,fix=cache&&cache.current();
+    if(!fix){status.textContent=cache?cache.message():'Location unavailable. Try again.';if(cache)cache.refresh();return;}
+    const old=nearbyCache.get(phrase);
+    if(old&&Date.now()-old.time<60000&&Math.abs(old.lat-fix.lat)<0.001&&Math.abs(old.lon-fix.lon)<0.001){root.open(old.url,'_blank','noopener,noreferrer');status.textContent='Opening nearby destination. Check it before driving.';return;}
+    status.textContent='Finding a nearby mapped place. Please wait.';
     try {
-      const pos = await new Promise((resolve,reject) => root.navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:6000,maximumAge:60000}));
-      const lat=pos.coords.latitude, lon=pos.coords.longitude;
-      if (!Number.isFinite(lat)||!Number.isFinite(lon)) throw new Error('Invalid position');
+      const lat=fix.lat,lon=fix.lon;
       async function attempt(url, parse) {
         const controller=new AbortController(), timer=root.setTimeout(()=>controller.abort(),3000);
         try {const response=await root.fetch(url,{signal:controller.signal});if(!response.ok)return null;return parse(await response.json());} catch (_) {return null;} finally {root.clearTimeout(timer);}
@@ -71,9 +73,10 @@
       if(!place){const query='[out:json][timeout:3];nwr["'+tag[0]+'"="'+tag[1]+'"](around:25000,'+lat+','+lon+');out center;';
         place=await attempt('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(query),data=>nearest(data.elements||[],lat,lon));}
       if(!place)throw new Error('No match');
-      tab.location.href=routeUrl(place.lat,place.lon);
-      status.textContent='Opening Waze navigation to a nearby mapped match. Check the destination before driving; results may not be complete.';
-    } catch (_) {tab.location.href=searchUrl(phrase+' near me');status.textContent='Location or lookup failed. Opening Waze search, not a route.';}
+      if(serial!==generation)return;
+      nearbyCache.set(phrase,{url:routeUrl(place.lat,place.lon),lat,lon,time:Date.now()});
+      status.textContent='Nearby place found. Tap again to open Waze.';
+    } catch (_) {if(serial===generation)status.textContent='Nearby lookup failed. Check internet and try again.';}
   }
   doc.querySelectorAll('[data-waze-search]').forEach(button => button.addEventListener('click', () => openNearby(button.dataset.wazeSearch)));
   doc.querySelectorAll('[data-track-select]').forEach(select => select.addEventListener('change', () => { const value=select.value; if (!value) return; if(value === 'nearby') openNearby(select.dataset.trackSelect); else openSearch(value); select.value=''; }));

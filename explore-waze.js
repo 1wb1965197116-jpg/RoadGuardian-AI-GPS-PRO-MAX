@@ -41,7 +41,7 @@
   const status = doc.getElementById('exploreWazeStatus');
   const mic = doc.getElementById('exploreWazeMic');
   let generation=0; const nearbyCache=new Map();
-  function launch(url){const a=doc.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;doc.body.appendChild(a);let left=false;const track=()=>{if(doc.hidden)left=true;};doc.addEventListener('visibilitychange',track);a.click();a.remove();root.setTimeout(()=>{doc.removeEventListener('visibilitychange',track);if(!left&&!doc.hidden){status.textContent='If Waze did not open, tap this link: ';const link=doc.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Waze';status.append(link);}},2500);}
+  function launch(url){const serial=generation;const a=doc.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;doc.body.appendChild(a);let left=false;const track=()=>{if(doc.hidden)left=true;};doc.addEventListener('visibilitychange',track);a.click();a.remove();root.setTimeout(()=>{doc.removeEventListener('visibilitychange',track);if(serial===generation&&!left&&!doc.hidden){status.textContent='If Waze did not open, tap this link: ';const link=doc.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Waze';status.append(link);}},2500);}
   function openSearch(value) {
     generation++;
     const url = searchUrl(value);

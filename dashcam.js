@@ -128,7 +128,7 @@ master?.addEventListener("click",async()=>{
  }
  await startSystems();
 });
-window.addEventListener("load",()=>{startSystems();});
+// Preview: no automatic camera, microphone, or master startup.
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")interruptRecording();else resumeRecording();});
 window.addEventListener("pagehide",()=>{interruptRecording();if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;});
 window.addEventListener("pageshow",()=>resumeRecording());

@@ -1,0 +1,40 @@
+'use strict';
+const map=L.map('planeMap').setView([39.5,-74.2],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+let watch=null,point=null,marker=null,record=null;const line=L.polyline([],{color:'#38c2ff'}).addTo(map),status=document.getElementById('status'),start=document.getElementById('start'),stop=document.getElementById('stop');
+start.onclick=()=>{if(watch!==null)return;if(!navigator.geolocation){status.textContent='GPS unavailable on this device.';return;}try{const previous=localStorage.getItem('rg_plane_trip');if(previous){const history=JSON.parse(localStorage.getItem('rg_plane_history')||'[]');history.push(JSON.parse(previous));localStorage.setItem('rg_plane_history',JSON.stringify(history));localStorage.removeItem('rg_plane_trip');}}catch{status.textContent='Could not preserve previous trip. Recording was not started.';return;}record={mode:'plane',start:new Date().toISOString(),points:[]};line.setLatLngs([]);start.disabled=true;stop.disabled=false;status.textContent='Waiting for GPS permission and location.';watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude))return;point=[c.latitude,c.longitude];record.points.push({lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,time:new Date(p.timestamp).toISOString()});if(record.points.length>12000){record.points.pop();navigator.geolocation.clearWatch(watch);watch=null;start.disabled=false;stop.disabled=true;status.textContent='Point limit reached. Recording stopped; trip saved on this device.';return;}try{localStorage.setItem('rg_plane_trip',JSON.stringify(record));}catch{navigator.geolocation.clearWatch(watch);watch=null;start.disabled=false;stop.disabled=true;status.textContent='Storage full. Recording stopped; latest point may not be saved.';return;}line.addLatLng(point);if(!marker)marker=L.marker(point).addTo(map);else marker.setLatLng(point);status.textContent='Recording GPS · accuracy ±'+Math.round(c.accuracy)+' m · '+new Date(p.timestamp).toLocaleString();},()=>{status.textContent='GPS unavailable or permission denied. Waiting for a fix.';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});};
+stop.onclick=()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;start.disabled=false;stop.disabled=true;if(record){record.end=new Date().toISOString();try{localStorage.setItem('rg_plane_trip',JSON.stringify(record));status.textContent='GPS trip ended and saved on this device.';}catch{status.textContent='Unable to save trip on this device.';}}};document.getElementById('center').onclick=()=>{if(point)map.setView(point,9)};
+try{const saved=JSON.parse(localStorage.getItem('rg_plane_trip')||'null');if(saved?.points?.length){line.setLatLngs(saved.points.map(p=>[p.lat,p.lon]));map.fitBounds(line.getBounds());status.textContent='Previous flight GPS trip shown. Start to record a new trip.';}}catch{}
+// ADSBdb accepts IATA and ICAO callsigns and returns both forms when known.
+const flightStatus=document.getElementById('flightStatus'),flightDetails=document.getElementById('flightDetails');
+let flightLayer=null,animationId=null,lookupSerial=0;
+function greatCircle(a,b,count=100){
+ const rad=Math.PI/180, lat1=a[0]*rad,lon1=a[1]*rad,lat2=b[0]*rad,lon2=b[1]*rad;
+ const v1=[Math.cos(lat1)*Math.cos(lon1),Math.cos(lat1)*Math.sin(lon1),Math.sin(lat1)],v2=[Math.cos(lat2)*Math.cos(lon2),Math.cos(lat2)*Math.sin(lon2),Math.sin(lat2)];
+ const omega=Math.acos(Math.max(-1,Math.min(1,v1.reduce((sum,v,i)=>sum+v*v2[i],0)))),sin=Math.sin(omega);let prev=a[1];
+ return Array.from({length:count+1},(_,i)=>{const t=i/count;let v;if(Math.abs(sin)<1e-8)v=v1.map((x,j)=>x*(1-t)+v2[j]*t);else v=v1.map((x,j)=>(Math.sin((1-t)*omega)*x+Math.sin(t*omega)*v2[j])/sin);const lat=Math.atan2(v[2],Math.hypot(v[0],v[1]))/rad;let lon=Math.atan2(v[1],v[0])/rad;while(lon-prev>180)lon-=360;while(lon-prev< -180)lon+=360;prev=lon;return [lat,lon];});
+}
+function airportValid(a){return a&&Number.isFinite(a.latitude)&&Number.isFinite(a.longitude)&&Math.abs(a.latitude)<=90&&Math.abs(a.longitude)<=180;}
+function airportLabel(a){return (a.name||'Airport')+' ('+(a.iata_code||a.icao_code||'code unavailable')+')';}
+document.getElementById('lookup').onclick=async()=>{
+ const serial=++lookupSerial,number=document.getElementById('flightNumber').value.toUpperCase().replace(/\s+/g,'');
+ if(animationId!==null)cancelAnimationFrame(animationId);animationId=null;if(flightLayer){map.removeLayer(flightLayer);flightLayer=null;}flightDetails.textContent='';
+ if(!/^(?:[A-Z][A-Z0-9]|[A-Z]{3})\d{1,4}[A-Z]?$/.test(number)){flightStatus.textContent='Enter a flight number such as UA123 or UAL123.';return;}
+ flightStatus.textContent='Looking up flight route…';
+ try{
+  const res=await fetch('https://api.adsbdb.com/v0/callsign/'+encodeURIComponent(number),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(serial!==lookupSerial)return;
+  if(res.status===404){flightStatus.textContent='No route found for this flight number. Try its operating airline’s flight number.';return;}if(!res.ok)throw Error();
+  const data=await res.json(),f=data.response?.flightroute;if(serial!==lookupSerial)return;
+  if(!f||!airportValid(f.origin)||!airportValid(f.destination)){flightStatus.textContent='Route or airport coordinates are missing for this flight.';return;}
+  const airports=[f.origin,...(airportValid(f.midpoint)?[f.midpoint]:[]),f.destination],path=[];
+  for(let i=0;i<airports.length-1;i++){const seg=greatCircle([airports[i].latitude,airports[i].longitude],[airports[i+1].latitude,airports[i+1].longitude]);if(path.length){const offset=Math.round((path[path.length-1][1]-seg[0][1])/360)*360;seg.forEach(p=>p[1]+=offset);seg.shift();}path.push(...seg);}
+  flightLayer=L.layerGroup().addTo(map);const route=L.polyline(path,{color:'#f8a625',weight:4}).addTo(flightLayer);airports.forEach((a,i)=>{let idx=i===0?0:i===airports.length-1?path.length-1:100;L.marker(path[idx]).addTo(flightLayer).bindPopup(document.createTextNode(airportLabel(a)));});
+  const icon=L.divIcon({className:'flight-plane-icon',html:'<span aria-hidden="true" style="font-size:28px">✈️</span>',iconSize:[32,32],iconAnchor:[16,16]});const plane=L.marker(path[0],{icon,keyboard:false}).addTo(flightLayer);expandRouteMap();map.fitBounds(route.getBounds(),{padding:[60,60]});
+  flightDetails.textContent=(f.airline?.name||'Airline unavailable')+' · '+[f.callsign_iata,f.callsign_icao].filter(Boolean).join(' / ')+' · '+airports.map(airportLabel).join(' → ');
+  flightStatus.textContent='Playing an approximate airport-to-airport route. Not live aircraft position or actual flight path. Source: ADSBdb.';
+  const begin=performance.now(),duration=20000;function frame(now){const t=Math.min(1,(now-begin)/duration),index=t*(path.length-1),i=Math.floor(index),next=Math.min(i+1,path.length-1),p=path[i].map((v,j)=>v+(path[next][j]-v)*(index-i));plane.setLatLng(p);if(t<1)animationId=requestAnimationFrame(frame);else{animationId=null;flightStatus.textContent='Simulation complete. Approximate route, not live aircraft position or actual flight path. Source: ADSBdb.';}}animationId=requestAnimationFrame(frame);
+ }catch{if(serial===lookupSerial)flightStatus.textContent='Could not look up the flight. Check your connection and try again.';}
+};
+document.getElementById('flightNumber').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('lookup').click();}});
+
+function expandRouteMap(){const wrap=map.getContainer().parentElement;wrap.classList.add('route-expanded');wrap.querySelector('.route-full-controls').hidden=false;map.invalidateSize({pan:false});}
+document.getElementById('routeBack').addEventListener('click',()=>{const wrap=map.getContainer().parentElement;wrap.classList.remove('route-expanded');wrap.querySelector('.route-full-controls').hidden=true;map.invalidateSize({pan:false});document.getElementById('flightNumber').scrollIntoView({block:'center'});});

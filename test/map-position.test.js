@@ -21,3 +21,11 @@ test('Waze handoff clicks a coordinate anchor synchronously and supplies fallbac
  vm.runInNewContext(fs.readFileSync('public/aerial-view.js','utf8'),{document:doc,window:win,MutationObserver:class{observe(){}},URL,WeakMap,Map,Number,String,encodeURIComponent,AbortController,setTimeout:(fn)=>timers.push(fn),clearTimeout,Date});
  pair.onclick();assert.equal(opens.length,1);assert.equal(opens[0].href,'https://waze.com/ul?ll=40.12%2C-74.28&navigate=yes');assert.equal(opens[0].target,'_blank');assert.match(opens[0].rel,/noopener/);timers[0]();assert.match(statusText,/did not open/);assert.equal(children[0].href,opens[0].href);
 });
+test('a stale Waze timer cannot overwrite a newer location failure',()=>{
+ let timers=[],text='',fix={lat:40,lon:-74};const status={setAttribute(){},replaceChildren(){},append(){},set textContent(v){text=v},get textContent(){return text}};
+ const pair={dataset:{}},button={dataset:{},closest(){return null},getAttribute(){return ''},after(){}};
+ const doc={hidden:false,addEventListener(){},removeEventListener(){},documentElement:{nodeType:1,matches(){return false},querySelectorAll(){return [button]}},body:{appendChild(){}},createElement(t){return t==='button'?pair:t==='a'?{style:{},click(){},remove(){}}:status},createTextNode(t){return t}};
+ const win={roadGuardianPosition:{current:()=>fix,message:()=> 'Location unavailable.',refresh(){}}};
+ vm.runInNewContext(fs.readFileSync('public/aerial-view.js','utf8'),{document:doc,window:win,MutationObserver:class{observe(){}},URL,WeakMap,Map,Number,String,encodeURIComponent,AbortController,setTimeout:f=>timers.push(f),clearTimeout,Date});
+ pair.onclick();fix=null;button.onclick();timers[0]();assert.equal(text,'Location unavailable.');
+});

@@ -5,7 +5,7 @@ let initPromise;const COOKIE="rg_session",DEVICE="rg_device",OWNER_EMAIL=String(
 function eq(a,b){const x=Buffer.from(String(a||"")),y=Buffer.from(String(b||""));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function ck(req){const o={};for(const p of String(req.headers.cookie||"").split(";")){const i=p.indexOf("=");if(i>0)o[p.slice(0,i).trim()]=decodeURIComponent(p.slice(i+1).trim());}return o;}
 function setCookie(n,v,age){return n+"="+encodeURIComponent(v)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+age;}
-function send(res,s,d){res.writeHead(s,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});res.end(JSON.stringify(d));}
+function send(res,s,d){if(res.headersSent||res.writableEnded)return;res.writeHead(s,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});res.end(JSON.stringify(d));}
 function read(req){return new Promise((ok,no)=>{let s="",n=0;req.on("data",c=>{n+=c.length;if(n>32768){no(Error("Too large"));req.destroy();return;}s+=c;});req.on("end",()=>{try{ok(s?JSON.parse(s):{});}catch{no(Error("Invalid JSON"));}});req.on("error",no);});}
 function hash(p){const salt=crypto.randomBytes(16).toString("hex");return salt+":"+crypto.scryptSync(p,salt,64).toString("hex");}
 function valid(p,h){try{const [s,v]=h.split(":");return eq(crypto.scryptSync(p,s,64).toString("hex"),v);}catch{return false;}}

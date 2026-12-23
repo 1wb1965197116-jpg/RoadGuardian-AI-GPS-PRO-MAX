@@ -6,6 +6,7 @@ const dns = require("node:dns").promises;
 const net = require("node:net");
 const crypto = require("node:crypto");
 const { Pool } = require("pg");
+const accessControl = require("./access-control");
 const root = path.join(__dirname, "public");
 const types = {".jpg":"image/jpeg",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json"};
 const aiProviders = new Map();
@@ -71,6 +72,7 @@ async function validatePublicHttps(raw){
 }
 const safeFetch = require("./pinned-fetch").createPinnedFetch();
 function requireAdmin(req,res){
+  if(req.roadguardianUser)return true;
   const expected=process.env.ROADGUARDIAN_ADMIN_TOKEN||"";
   const supplied=String(req.headers["x-roadguardian-admin-token"]||"");
   if(!expected){send(res,503,{ok:false,error:"AI Hub is locked until ROADGUARDIAN_ADMIN_TOKEN is configured in Render environment variables."});return false;}
@@ -99,6 +101,8 @@ async function callProvider(provider,prompt,system){
 }
 const server = http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
+  if(await accessControl.handle(req,res))return;
+  if(!await accessControl.authenticate(req,res))return;
   if(req.method==="POST"&&url.pathname==="/api/address/census"){
     try{
       const body=await readBody(req),address=typeof body.address==="string"?body.address.trim():"";
@@ -179,8 +183,8 @@ const server = http.createServer(async(req,res)=>{
       }catch{return send(res,502,{error:"Voice unavailable."});}
     }
     if(req.method==="GET"&&url.pathname==="/api/ai/voice-status"){if(!requireAdmin(req,res))return;return send(res,200,{elevenLabsKeyPresent:Boolean(process.env.ELEVENLABS_API_KEY)});}
-    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini",credentialStore:"persistent-encrypted"});}
-    if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;
+    if(req.method==="GET"&&url.pathname==="/api/ai/providers"){if(!req.roadguardianUser||req.roadguardianUser.role!=="owner"){send(res,403,{ok:false,error:"Only the owner can manage AI provider credentials."});return;}if(!requireCredentialStore(res))return;return send(res,200,{providers:allProviders().map(publicProvider),openAIEnvConfigured:Boolean(process.env.OPENAI_API_KEY),openAIModel:process.env.OPENAI_MODEL||"gpt-4o-mini",credentialStore:"persistent-encrypted"});}
+    if(req.method==="POST"&&url.pathname==="/api/ai/connect"){if(!req.roadguardianUser||req.roadguardianUser.role!=="owner"){send(res,403,{ok:false,error:"Only the owner can manage AI provider credentials."});return;}if(!requireCredentialStore(res))return;
       try{
         const body=await readBody(req),name=String(body.name||"").trim().slice(0,60),endpoint=await validatePublicHttps(String(body.endpoint||"")),model=String(body.model||"").trim().slice(0,160),apiKey=String(body.apiKey||"").trim();
         if(!name||!model||!apiKey)throw new Error("Provider name, model and API key are required.");
@@ -193,7 +197,7 @@ const server = http.createServer(async(req,res)=>{
         return send(res,200,{ok:true,provider:publicProvider(provider),test:test.slice(0,180),notice:"Provider key encrypted and saved to RoadGuardian's database. It will remain connected after server restarts."});
       }catch(e){return send(res,400,{ok:false,error:e.message||"Could not connect provider."});}
     }
-    if(req.method==="POST"&&url.pathname==="/api/ai/disconnect"){if(!requireAdmin(req,res)||!requireCredentialStore(res))return;
+    if(req.method==="POST"&&url.pathname==="/api/ai/disconnect"){if(!req.roadguardianUser||req.roadguardianUser.role!=="owner"){send(res,403,{ok:false,error:"Only the owner can manage AI provider credentials."});return;}if(!requireCredentialStore(res))return;
       try{const body=await readBody(req),id=String(body.id||"");const result=await credentialPool.query("DELETE FROM roadguardian_ai_credentials WHERE id=$1 RETURNING id",[id]);if(!result.rowCount)throw new Error("Provider not found.");aiProviders.delete(id);return send(res,200,{ok:true});}catch(e){return send(res,400,{ok:false,error:e.message});}
     }
     if(req.method==="POST"&&url.pathname==="/api/ai/chat"){if(!requireAdmin(req,res))return;

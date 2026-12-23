@@ -58,7 +58,7 @@ Turn on Offline map mode to view the saved map even with internet. When the brow
 
 ### First-time owner setup
 1. Open the Render app URL. It should redirect to `/login.html`.
-2. Use the Owner sign-in box and enter the current `ROADGUARDIAN_ADMIN_TOKEN` from Render. If owner TOTP is enabled, enter the current six-digit code too.
+2. Use the Owner sign-in box and enter the current `ROADGUARDIAN_ADMIN_TOKEN` from Render. Owner bootstrap sign-in uses that token; member accounts can enable TOTP from Account Security.
 3. Open `/access-admin.html`, create each approved person's account, and share the temporary password privately.
 4. Have each approved person sign in on the device they will keep using, then open `/account-security.html` to enable an authenticator.
 5. To revoke a person immediately, disable their account or revoke their session from Access Manager.

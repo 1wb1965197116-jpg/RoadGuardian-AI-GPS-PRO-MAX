@@ -5,10 +5,11 @@
  let pending=null;
  const confirm=document.createElement('div');confirm.className='vessel-confirm';confirm.hidden=true;root.before(confirm);
  const question=add('p',confirm,'');question.setAttribute('role','status');
- const yes=add('button',confirm,'Yes, search');yes.type='button';
+ const yes=add('button',confirm,'Yes, this is the boat');yes.type='button';
  const cancel=add('button',confirm,'Cancel');cancel.type='button';
- yes.addEventListener('click',()=>{if(!pending)return;const v=pending;pending=null;confirm.hidden=true;shipName.value=v[0];document.getElementById('shipSearch').click();});
- cancel.addEventListener('click',()=>{pending=null;confirm.hidden=true;});
+ const result=add('p',confirm,'');result.setAttribute('role','status');
+ yes.addEventListener('click',()=>{if(!pending)return;const v=pending;pending=null;yes.hidden=true;cancel.hidden=true;question.textContent='Selected '+v[0]+'.';const link=add('a',result,'Tap to search Waze for '+v[0]);link.href='https://waze.com/ul?q='+encodeURIComponent(v[0]);link.target='_blank';link.rel='noopener noreferrer';add('p',result,'Search results may not identify this ship or its pickup point. Verify the terminal with the cruise line before navigating.');});
+ cancel.addEventListener('click',()=>{pending=null;confirm.hidden=true;result.replaceChildren();});
  function add(tag,parent,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el;}
  function makeCategory(category,index){
   const box=add('details',root);add('summary',box,category.type+' ('+category.vessels.length+')');
@@ -21,7 +22,7 @@
    const count=add('p',box,'');count.setAttribute('aria-live','polite');
    const selectLabel=add('label',box,'Select a ship');selectLabel.htmlFor=selectId;
    const select=add('select',box);select.id=selectId;select.size=6;
-   const help=add('p',box,'Tap a name, then confirm to search (2 credits).');help.className='vessel-selection';
+   const help=add('p',box,'Tap a name, then confirm to search Waze. Confirm the pickup location before navigating.');help.className='vessel-selection';
    function render(){
     const term=filter.value.trim().toLocaleLowerCase();select.replaceChildren();
     let n=0;const fragment=document.createDocumentFragment();
@@ -29,7 +30,7 @@
     select.append(fragment);select.selectedIndex=-1;count.textContent=n+' matching records';
    }
    filter.addEventListener('input',render);
-   select.addEventListener('change',()=>{if(select.selectedIndex<0)return;const v=category.vessels[Number(select.value)];if(!v)return;shipName.value=v[0];cruiseShip.value=v[0];shipName.dispatchEvent(new Event('input',{bubbles:true}));cruiseShip.dispatchEvent(new Event('input',{bubbles:true}));pending=v;question.textContent='Search this ship: '+v[0]+'? This search costs 2 credits.';confirm.hidden=false;help.textContent='Selected '+v[0]+'. Confirm above before searching.';confirm.scrollIntoView({behavior:'smooth',block:'center'});});
+   select.addEventListener('change',()=>{if(select.selectedIndex<0)return;const v=category.vessels[Number(select.value)];if(!v)return;shipName.value=v[0];cruiseShip.value=v[0];shipName.dispatchEvent(new Event('input',{bubbles:true}));cruiseShip.dispatchEvent(new Event('input',{bubbles:true}));pending=v;result.replaceChildren();yes.hidden=false;cancel.hidden=false;question.textContent='Is this the right boat: '+v[0]+'?';confirm.hidden=false;help.textContent='Selected '+v[0]+'. Confirm above to search Waze.';confirm.scrollIntoView({behavior:'smooth',block:'center'});});
    render();
   });
  }

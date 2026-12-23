@@ -43,3 +43,24 @@ The first connector supports OpenAI-compatible `/chat/completions` APIs. Anthrop
 An optional small Jackson-area road extract from the 2026-12-11 Geofabrik New Jersey extract (OpenStreetMap contributors, https://download.geofabrik.de/north-america/us/new-jersey.html) is displayed with bundled Leaflet. Download it with the button while online; it is saved in a separate browser cache and can be displayed without tile requests. It is a road-only experimental map, not full New Jersey coverage; it has no offline address search, routing, turn instructions, walking mode or driving mode. Existing routing and place search require internet. It must not be relied on for navigation. Open the installed app once online before testing offline. Browser storage may be evicted by iOS and separate Safari and Home Screen installations may not share storage. License: OpenStreetMap data © contributors, ODbL https://www.openstreetmap.org/copyright; Leaflet license in public/vendor/leaflet-LICENSE. The bounding rectangle is approximately 40.05–40.15 latitude, -74.39–-74.29 longitude, with complete intersecting roads, not municipal boundaries.
 
 Turn on Offline map mode to view the saved map even with internet. When the browser reports the device is offline, the saved map is shown automatically and returns to online mode upon reconnection unless manually selected. Browser network detection can miss an internet outage when Wi-Fi remains connected; in that case use the toggle. The app must have been opened online at least once, and map downloaded on that same browser or installed app.
+
+## Private owner-approved access (December 2026)
+- The app requires an authenticated session before the dashboard and application APIs are available. The public health endpoint and sign-in assets remain available.
+- There is no public registration. The owner signs in using the existing `ROADGUARDIAN_ADMIN_TOKEN`, then opens `/access-admin.html` to create approved member accounts.
+- Members sign in using the email and temporary password supplied by the owner. Passwords are stored as salted scrypt hashes; raw passwords are not stored.
+- Accounts are restricted to the first approved browser/device and one active session. A later login on another device is rejected until the owner resets the device binding. Logging out preserves the device binding.
+- The owner can disable or re-enable an account, revoke its active session, reset its device binding, set an expiration date when creating it, and review recent account events.
+- Users can enable time-based one-time-password (TOTP) two-factor authentication from `/account-security.html` using an authenticator app. The login form accepts the six-digit code.
+- Sessions use HttpOnly, Secure, SameSite cookies, a 30-day absolute lifetime and a 12-hour inactivity limit. Session tokens are hashed in PostgreSQL.
+- The service worker no longer caches HTML navigation pages for offline access, avoiding a cached private dashboard bypass.
+- Existing AI provider credential management remains owner-only; authenticated members can use the app's member-facing functions.
+- Keep `ROADGUARDIAN_ADMIN_TOKEN` private. The owner token is the bootstrap credential and must never be shared with members. The owner email defaults to `owner@roadguardian.local`; set `ROADGUARDIAN_OWNER_EMAIL` in Render if you want a different owner identity. Do not add secrets to GitHub.
+
+### First-time owner setup
+1. Open the Render app URL. It should redirect to `/login.html`.
+2. Use the Owner sign-in box and enter the current `ROADGUARDIAN_ADMIN_TOKEN` from Render. If owner TOTP is enabled, enter the current six-digit code too.
+3. Open `/access-admin.html`, create each approved person's account, and share the temporary password privately.
+4. Have each approved person sign in on the device they will keep using, then open `/account-security.html` to enable an authenticator.
+5. To revoke a person immediately, disable their account or revoke their session from Access Manager.
+
+This is application-level access control, not DRM: it blocks unapproved accounts and ordinary credential sharing, but cannot prevent an authorized user from photographing, recording, or copying information displayed on an approved device. Use a separate account per person and do not share the owner token.

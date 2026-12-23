@@ -8,7 +8,7 @@
  const yes=add('button',confirm,'Yes, this is the boat');yes.type='button';
  const cancel=add('button',confirm,'Cancel');cancel.type='button';
  const result=add('p',confirm,'');result.setAttribute('role','status');
- yes.addEventListener('click',()=>{if(!pending)return;const v=pending;pending=null;yes.hidden=true;cancel.hidden=true;question.textContent='Selected '+v[0]+'.';const link=add('a',result,'Tap to search Waze for '+v[0]);link.href='https://waze.com/ul?q='+encodeURIComponent(v[0]);link.target='_blank';link.rel='noopener noreferrer';add('p',result,'Search results may not identify this ship or its pickup point. Verify the terminal with the cruise line before navigating.');});
+ yes.addEventListener('click',()=>{if(!pending)return;const v=pending;pending=null;yes.hidden=true;cancel.hidden=true;question.textContent='Selected '+v[0]+'.';const link=add('a',result,'Tap to search Waze for '+v[0]+' marina or dock');link.href='https://waze.com/ul?q='+encodeURIComponent(v[0]+' marina dock');link.target='_blank';link.rel='noopener noreferrer';add('p',result,'Choose a matching place in Waze. This is not a verified slip or pickup point; confirm the location before navigating.');});
  cancel.addEventListener('click',()=>{pending=null;confirm.hidden=true;result.replaceChildren();});
  function add(tag,parent,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.append(el);return el;}
  function makeCategory(category,index){

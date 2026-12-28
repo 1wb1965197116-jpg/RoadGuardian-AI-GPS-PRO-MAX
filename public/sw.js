@@ -1,17 +1,21 @@
-const CACHE="roadguardian-shell-v114";
-const FILES=["/compass-app-rows.js?v=3","/compass-app-rows.js?v=3","/compass.css?v=5","/vendor/wmm2025.js","/compass.js?v=8","/compass-location.js?v=15","/compass-design.js?v=2","/styles.css","/app.js?v=smart-handoff-1","/smart-handoff.js?v=1","/top-weather.js","/sidebar.js","/floating-guardian.js","/nav-options.js","/online-street-view.js?v=1","/map-position.js?v=shared-3","/aerial-view.js?v=visible-3","/aerial-sweep.js?v=5","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-loop.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-app-notice.js?v=shared-3","/map-signals.js","/map-overlay.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png"];
+const CACHE="roadguardian-shell-v115";
+const FILES=["/compass-app-rows.js?v=3","/compass.css?v=5","/vendor/wmm2025.js","/compass.js?v=8","/compass-location.js?v=15","/compass-design.js?v=2","/styles.css","/app.js?v=smart-handoff-1","/smart-handoff.js?v=1","/top-weather.js","/sidebar.js","/floating-guardian.js","/nav-options.js","/online-street-view.js?v=1","/map-position.js?v=shared-3","/aerial-view.js?v=visible-3","/aerial-sweep.js?v=5","/alcohol-arrival.js","/state-lines.js","/state-boundaries.json","/dashcam.js","/dashcam-loop.js","/dashcam-recovery.js","/ai-hub.js","/ai-hub.css","/manifest.webmanifest","/offline-app-notice.js?v=shared-3","/map-signals.js","/map-overlay.js","/vendor/leaflet.js","/vendor/leaflet.css","/vendor/images/marker-icon.png","/vendor/images/marker-icon-2x.png","/vendor/images/marker-shadow.png","/vendor/images/layers.png","/vendor/images/layers-2x.png","/styles.css?v=map-mode-3","/ai-hub.css?v=rg-20261203-fixes1","/explore-categories.js?v=2","/explore-waze.js?v=visible-2","/map-signals.js?v=2","/map-overlay.js?v=1","/nj-ticket-lookup.js","/dashcam-loop.js?v=rg-loop-1","/dashcam.js?v=rg-camera-alerts-1","/ai-hub.js?v=rg-20261203-fixes1","/permission-diagnostics.js?v=rg-permissions-1","/fixer-ai.js?v=rg-fixer-1","/translate.js?v=1","/sidebar.js?v=6","/nav-options.js?v=offline-choice-1","/top-weather.js?v=days-2","/forecast-radar.js?v=4"];
 
 self.addEventListener("install",event=>{
- event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);await self.skipWaiting();})());
+ event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES);
+  try{const shell=await fetch("/",{cache:"no-store",credentials:"same-origin"});if(shell.ok&&!shell.redirected)await cache.put("/",shell);}catch(e){}
+  await self.skipWaiting();})());
 });
 self.addEventListener("activate",event=>{
  event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("roadguardian-shell-")&&key!==CACHE).map(key=>caches.delete(key)));await caches.delete("roadguardian-offline-jackson-v1");await self.clients.claim();})());
 });
 self.addEventListener("fetch",event=>{
- if(event.request.method!=="GET"||new URL(event.request.url).origin!==location.origin)return;
+ if(new URL(event.request.url).origin!==location.origin)return;
+ if(event.request.method==="POST"&&new URL(event.request.url).pathname==="/api/access/logout"){event.respondWith((async()=>{const response=await fetch(event.request);if(response.ok)await (await caches.open(CACHE)).delete("/");return response;})());return;}
+ if(event.request.method!=="GET")return;
  const requestURL=new URL(event.request.url);
  if(event.request.mode==="navigate"||requestURL.pathname==="/"){
-  event.respondWith(fetch(event.request,{cache:"no-store"}).catch(()=>Response.error()));
+  event.respondWith((async()=>{try{const response=await fetch(event.request,{cache:"no-store"}); if(requestURL.pathname==="/"||requestURL.pathname==="/index.html"){const cache=await caches.open(CACHE);if(response.ok&&!response.redirected)await cache.put("/",response.clone());else if(response.redirected||response.status===401||response.status===403)await cache.delete("/");} return response;}catch(error){if(requestURL.pathname==="/"||requestURL.pathname==="/index.html")return (await (await caches.open(CACHE)).match("/"))||Response.error();return Response.error();}})());
   return;
  }
  event.respondWith((async()=>{try{const fresh=await fetch(event.request,{cache:"no-cache"});if(fresh.ok){const cache=await caches.open(CACHE);cache.put(event.request,fresh.clone());}return fresh;}catch(error){return (await caches.match(event.request))||(await caches.match(requestURL.pathname))||Response.error();}})());

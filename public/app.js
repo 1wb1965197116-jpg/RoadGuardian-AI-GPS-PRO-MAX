@@ -600,6 +600,8 @@ function openWazeDestination(place){
  voiceReply("Destination selected. I am finding the route. Tap Open in Waze if you want to use Waze.");
 }
 function handoffNavigation(raw){
+ const smartText=String(raw||"").trim().replace(/^(?:hey\s+)?(?:roadguardian|ai)[,\s]+/i,"").replace(/^open\s+directions\s+to\s+/i,"directions to ");
+ if(/\s+(?:in|on|using|with)\s+waze[.!?]*$/i.test(smartText) && navigationIntent(smartText) && window.RGSmartHandoff?.voice){window.RGSmartHandoff.voice(smartText);return true;}
  const destination=navigationIntent(raw);if(!destination)return false;
  const version=++destinationSearchVersion;destinationChoices=null;
  if(isUpperCarlton(destination)){const controls=ensureWazeControls();controls.link.hidden=true;controls.link.removeAttribute("href");controls.fallback.hidden=true;controls.status.textContent="Searching for Upper Carlton. Do not navigate until a matching place is selected.";const box=$("wazeChoices");if(box)box.replaceChildren();}
@@ -629,7 +631,7 @@ function handleDestinationChoice(raw){
 async function askRoadGuardianAI(question,voice=false){
  const q=String(question||"").trim();if(!q)return;
  if(/(back to my car|directions to my car|find my car)/i.test(q)){returnParking();return;}
- if(navigationIntent(q)){handoffNavigation(q);return;}
+ if(handoffNavigation(q))return;
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
  const token=sessionStorage.getItem("rg_ai_admin_token")||"";

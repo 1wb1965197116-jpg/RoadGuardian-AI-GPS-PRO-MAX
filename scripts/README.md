@@ -1,0 +1,7 @@
+# Offline region preparation (experimental)
+
+Jackson is the first test region. Requested later individual downloads: New Jersey, New York including Buffalo, Connecticut, Pennsylvania, Nevada including Las Vegas, Delaware, Maryland, Virginia, North Carolina, South Carolina, Georgia, and Florida. Other states can follow later. No statewide package has been built or sized. State-boundary crossing between packages is not designed yet. The requested storage size is an on-device measurement, not server file size.
+
+Run `python3 scripts/extract-jackson-routing.py new-jersey.osm.pbf output.json` with pyosmium. This extracts candidate ways, node places, barriers and restrictions from an OSM PBF. OSM data © contributors, ODbL: https://www.openstreetmap.org/copyright . Source: https://download.geofabrik.de/north-america/us/new-jersey.html .
+
+This experimental data inspection tool is not loaded by the app or a downloadable package. It does not implement directions, routing, region management, device testing or offline search. It misses address and POI polygons, interpolation and all route relations. Bounding-box selection misses segments crossing the rectangle without vertices inside, and can leave restriction members outside the extract. Do not use as a navigation graph until extraction, topology, access rules, turn and conditional restrictions, pedestrian logic, address coverage, caching, storage limits and routing are addressed and independently tested. Existing offline map and state-line features are untouched.

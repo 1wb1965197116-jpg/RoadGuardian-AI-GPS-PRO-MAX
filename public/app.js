@@ -601,6 +601,7 @@ function showPrimaryMapChoices(place,app){
  const host=$("wazeChoices");if(!host)return;host.replaceChildren();const options=window.RGMapDestinations?.(place.lat,place.lon);if(!options?.organic)return;const waze="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";const links=[["Waze",waze],["Organic Maps",options.organic]];if(app==="organic")links.reverse();for(const [name,url] of links){const a=document.createElement("a");a.href=url;a.textContent="Open in "+name;a.className="primary";a.dataset.navOption="primary";a.target="_blank";a.rel="noopener noreferrer";host.appendChild(a);}
 }
 function openWazeDestination(place){
+ window.RGSetMapDestination?.(place);
  routeStops=[];drawRouteTo(place);const destination=place.display_name, url="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";
  const {link,fallback,status}=ensureWazeControls();
  const field=$("destination");if(field)field.value=destination;

@@ -598,7 +598,7 @@ function announceDestinationChoices(){
  voiceReply((destinationChoices.length===1?"I found a place outside the nearby radius. ":"I found multiple places. ")+labels+". Tap a place or say a number, repeat, or cancel.");
 }
 function showPrimaryMapChoices(place,app){
- const host=$("wazeChoices");if(!host)return;host.replaceChildren();const options=window.RGMapDestinations?.(place.lat,place.lon);if(!options?.organic)return;const waze="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";const links=[["Waze",waze],["Organic Maps",options.organic]];if(app==="organic")links.reverse();for(const [name,url] of links){const a=document.createElement("a");a.href=url;a.textContent="Open in "+name;a.className="primary";a.dataset.navOption="primary";a.target="_blank";a.rel="noopener noreferrer";host.appendChild(a);}
+ const host=$("wazeChoices");if(!host)return;host.replaceChildren();const options=window.RGMapDestinations?.(place.lat,place.lon,typeof currentSearchLocation==='function'?currentSearchLocation():null,place.display_name);if(!options?.organic)return;const waze="https://waze.com/ul?ll="+encodeURIComponent(place.lat+","+place.lon)+"&navigate=yes";const links=[["Waze",waze],["Organic Maps",options.organic]];if(app==="organic")links.reverse();for(const [name,url] of links){const a=document.createElement("a");a.href=url;a.textContent="Open in "+name;a.className="primary";a.dataset.navOption="primary";a.target="_blank";a.rel="noopener noreferrer";host.appendChild(a);}
 }
 function openWazeDestination(place){
  window.RGSetMapDestination?.(place);
@@ -608,7 +608,7 @@ function openWazeDestination(place){
  link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
  link.style.display="inline-block";fallback.style.display="inline-block";
  fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
- const names={waze:"Waze",organic:"Organic Maps",osmand:"OsmAnd",here:"HERE WeGo",google:"Google Maps",aerial:"Google aerial map",fallback:"OpenStreetMap"};const app=destinationMapApp==="automatic"?(window.navigator?.onLine===false?"organic":"waze"):destinationMapApp;const options=window.RGMapDestinations?.(place.lat,place.lon);const selectedUrl=app==="waze"?url:options?.[app];const name=names[app]||"Waze";
+ const names={waze:"Waze",organic:"Organic Maps",osmand:"OsmAnd",here:"HERE WeGo",google:"Google Maps",aerial:"Google aerial map",fallback:"OpenStreetMap"};const app=destinationMapApp==="automatic"?(window.navigator?.onLine===false?"organic":"waze"):destinationMapApp;const options=window.RGMapDestinations?.(place.lat,place.lon,typeof currentSearchLocation==='function'?currentSearchLocation():null,place.display_name);const selectedUrl=app==="waze"?url:options?.[app];const name=names[app]||"Waze";
  showPrimaryMapChoices(place,app);
  let opened=null;try{if(selectedUrl){opened=window.open(selectedUrl,"_blank");if(opened)opened.opener=null;}}catch(e){console.warn("Map did not open automatically:",e);}
  const caveat=app==="aerial"?" Satellite view only; use the Google Maps link below to start directions.":app==="organic"?" Organic Maps needs to be installed and may need a recent version.":app==="osmand"?" Check and start the route in OsmAnd.":app==="fallback"?" OpenStreetMap opens web directions and may need a starting point.":"";

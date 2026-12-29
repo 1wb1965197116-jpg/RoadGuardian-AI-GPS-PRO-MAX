@@ -329,7 +329,7 @@ function dedupeDestinationPlaces(places,query){
 function normalizedPlaceWords(text){return String(text||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).reduce((a,w)=>{if(w.length===1&&a.length&&a[a.length-1].length<=2)a[a.length-1]+=w;else a.push(w);return a},[]).filter(w=>w!=='and');}
 async function findSmartFallback(query,location,rank){
  const terms=normalizedPlaceWords(query);if(!terms.length)return [];
- const variants=[query,query.replace(/\s+[^\s,]+\s*$/,'').trim()].filter((v,i,a)=>v&&a.indexOf(v)===i);
+ const noTown=query.replace(/\s+[^\s,]+\s*$/,'').trim();const variants=[query,noTown,noTown.replace(/\s+(?:and|&)\s+/gi,' ')].filter((v,i,a)=>v&&a.indexOf(v)===i);
  for(const q of variants){const u='https://photon.komoot.io/api/?limit=50&q='+encodeURIComponent(q)+'&lat='+location.lat+'&lon='+location.lon;const r=await fetch(u);if(!r.ok)throw Error('Place search service unavailable');const data=await r.json();
  const matches=(data.features||[]).filter(f=>{const name=normalizedPlaceWords(f.properties?.name);const wanted=normalizedPlaceWords(q);return wanted.length&&wanted.every(w=>name.includes(w))&&f.geometry?.coordinates?.length>=2}).map(f=>{const p=f.properties;return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[p.name,p.housenumber,p.street,p.city||p.locality,p.state,p.postcode,p.country].filter(Boolean).join(', '),address:{house_number:p.housenumber,road:p.street,city:p.city||p.locality,state:p.state,country:p.country,country_code:(p.countrycode||'').toLowerCase()}}});if(matches.length)return rank(matches);
  }

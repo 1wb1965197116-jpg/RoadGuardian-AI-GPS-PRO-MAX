@@ -596,15 +596,15 @@ function openWazeDestination(place){
  link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
  link.style.display="inline-block";fallback.style.display="inline-block";
  fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
- const names={waze:"Waze",organic:"Organic Maps",osmand:"OsmAnd",here:"HERE WeGo",google:"Google Maps",fallback:"OpenStreetMap"};const app=destinationMapApp;const options=window.RGMapDestinations?.(place.lat,place.lon);const selectedUrl=app==="waze"?url:options?.[app];const name=names[app]||"Waze";
+ const names={waze:"Waze",organic:"Organic Maps",osmand:"OsmAnd",here:"HERE WeGo",google:"Google Maps",aerial:"Google aerial map",fallback:"OpenStreetMap"};const app=destinationMapApp;const options=window.RGMapDestinations?.(place.lat,place.lon);const selectedUrl=app==="waze"?url:options?.[app];const name=names[app]||"Waze";
  let opened=null;try{if(selectedUrl){opened=window.open(selectedUrl,"_blank");if(opened)opened.opener=null;}}catch(e){console.warn("Map did not open automatically:",e);}
- const caveat=app==="organic"?" Organic Maps needs to be installed and may need a recent version.":app==="osmand"?" Check and start the route in OsmAnd.":app==="fallback"?" OpenStreetMap opens web directions and may need a starting point.":"";
+ const caveat=app==="aerial"?" Satellite view only; use the Google Maps link below to start directions.":app==="organic"?" Organic Maps needs to be installed and may need a recent version.":app==="osmand"?" Check and start the route in OsmAnd.":app==="fallback"?" OpenStreetMap opens web directions and may need a starting point.":"";
  status.textContent=opened?"Opening "+name+". If it did not open, tap its link below."+caveat:name+" could not open automatically. Tap its link below."+caveat;
  voiceReply(status.textContent);
 }
 function handoffNavigation(raw){
- const names={"waze":"waze","organic maps":"organic","osmand":"osmand","here wego":"here","google maps":"google","openstreetmap":"fallback","open street map":"fallback"};
- let text=String(raw||"").trim().replace(/^open\s+directions\s+to\s+/i,"directions to ");const match=text.match(/\s+(?:in|on|using|with)\s+(waze|organic maps|osmand|here wego|google maps|openstreetmap|open street map)[.!?]*$/i);const mapApp=match?names[match[1].toLowerCase()]:"waze";if(match)text=text.slice(0,match.index);
+ const names={"waze":"waze","organic maps":"organic","osmand":"osmand","here wego":"here","google maps":"google","google aerial map":"aerial","google satellite map":"aerial","openstreetmap":"fallback","open street map":"fallback"};
+ let text=String(raw||"").trim().replace(/^open\s+directions\s+to\s+/i,"directions to ");const match=text.match(/\s+(?:in|on|using|with)\s+(waze|organic maps|osmand|here wego|google aerial map|google satellite map|google maps|openstreetmap|open street map)[.!?]*$/i);const mapApp=match?names[match[1].toLowerCase()]:"waze";if(match)text=text.slice(0,match.index);
  const destination=navigationIntent(text);if(!destination)return false;destinationMapApp=mapApp;
  const version=++destinationSearchVersion;destinationChoices=null;
  if(isUpperCarlton(destination)){const controls=ensureWazeControls();controls.link.hidden=true;controls.link.removeAttribute("href");controls.fallback.hidden=true;controls.status.textContent="Searching for Upper Carlton. Do not navigate until a matching place is selected.";const box=$("wazeChoices");if(box)box.replaceChildren();}

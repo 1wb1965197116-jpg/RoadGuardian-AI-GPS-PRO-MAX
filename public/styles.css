@@ -165,3 +165,17 @@ button:disabled{opacity:.6;cursor:not-allowed}
 /* Full-page map must sit above sidebar, voice and panel overlays. */
 .map-panel.map-full-page{z-index:20000; background:#0b1220}
 .map-panel.map-full-page #mapOverlay{z-index:501}
+
+/* Speed-only home; controls remain in their navigation view. */
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>*:not(.stats){display:none!important}
+body:not(.navigation-view) #mapPanel:not(.map-full-page) .stats .stat:not(:first-child){display:none!important}
+body:not(.navigation-view) #mapPanel:not(.map-full-page){background:transparent;border:0;box-shadow:none}
+body:not(.navigation-view) main>div:has(#openFullMap),body:not(.navigation-view) main>.grid{display:none}
+body:not(.navigation-view) #globalVoiceButton,body:not(.navigation-view) .topbar .brand,body:not(.navigation-view) .topbar .status{display:none}
+#smart-search-version{position:static!important;font-size:12px!important;padding:6px!important;border:0!important}
+#navigationBack{display:none}
+body.navigation-view #mapPanel:not(.map-full-page){position:fixed;inset:0;z-index:1120;overflow:auto;background:#0b1220;margin:0;padding:16px;border-radius:0}
+body.navigation-view #mapPanel:not(.map-full-page) #navigationBack{display:block}
+body.navigation-view #sidebarToggle{position:fixed;top:12px;right:12px;left:auto;bottom:auto;z-index:1200}
+.map-panel.map-full-page #mapOverlay{max-height:40vh;overflow:auto}
+@media(min-width:761px){#sidebarToggle{display:block;position:fixed;top:12px;left:12px;z-index:1200}body:not(.sidebar-drawer-open) .sidebar-nav{visibility:hidden}body.sidebar-drawer-open .sidebar-nav{visibility:visible}main{margin-left:auto}#sidebarContentPage{left:0}}

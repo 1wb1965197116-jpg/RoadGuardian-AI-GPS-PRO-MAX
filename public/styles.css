@@ -163,5 +163,5 @@ button:disabled{opacity:.6;cursor:not-allowed}
 #globalVoiceButton{position:fixed;z-index:2100;top:max(12px,env(safe-area-inset-top));right:12px;min-height:48px;background:#176fc5;color:white;border:2px solid #8bd8ff;border-radius:10px;box-shadow:0 4px 16px #0009}
 
 /* Full-page map must sit above sidebar, voice and panel overlays. */
-.map-panel.map-full-page{z-index:5000; background:#0b1220}
+.map-panel.map-full-page{z-index:20000; background:#0b1220}
 .map-panel.map-full-page #mapOverlay{z-index:501}

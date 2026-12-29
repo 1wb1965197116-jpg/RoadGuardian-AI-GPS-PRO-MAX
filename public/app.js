@@ -327,23 +327,23 @@ function dedupeDestinationPlaces(places,query){
  const out=[];for(const p of places){const key=address(p);const existing=key?out.findIndex(x=>address(x)===key&&family(x)===family(p)&&distanceMeters({lat:Number(x.lat),lon:Number(x.lon)},{lat:Number(p.lat),lon:Number(p.lon)})<161):-1;if(existing<0){out.push(p);continue;}const target=normalize(query);if(name(p)===target&&name(out[existing])!==target)out[existing]=p;}return out.sort((a,b)=>a.distanceMiles-b.distanceMiles);
 }
 function normalizedPlaceWords(text){return String(text||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).reduce((a,w)=>{if(w.length===1&&a.length&&a[a.length-1].length<=2)a[a.length-1]+=w;else a.push(w);return a},[]).filter(w=>w!=='and');}
-async function findSmartFallback(query,location,rank,accept){
+async function findSmartFallback(query,location,rank){
  const terms=normalizedPlaceWords(query);if(!terms.length)return [];
  const noTown=query.replace(/\s+[^\s,]+\s*$/,'').trim();const variants=[query,noTown,noTown.replace(/\s+(?:and|&)\s+/gi,' ')].filter((v,i,a)=>v&&a.indexOf(v)===i);
- for(const q of variants){const u='https://photon.komoot.io/api/?limit=50&q='+encodeURIComponent(q)+'&lat='+location.lat+'&lon='+location.lon;const r=await fetch(u);if(!r.ok)throw Error('Place search service unavailable');const data=await r.json();
- const matches=(data.features||[]).filter(f=>{const name=normalizedPlaceWords(f.properties?.name);const wanted=normalizedPlaceWords(q);return wanted.length&&wanted.every(w=>name.includes(w))&&f.geometry?.coordinates?.length>=2}).map(f=>{const p=f.properties;return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[p.name,p.housenumber,p.street,p.city||p.locality,p.state,p.postcode,p.country].filter(Boolean).join(', '),address:{house_number:p.housenumber,road:p.street,city:p.city||p.locality,state:p.state,country:p.country,country_code:(p.countrycode||'').toLowerCase()}}});const accepted=accept(rank(matches));if(accepted.length)return accepted;
+ let collected=[];for(const q of variants){const u='https://photon.komoot.io/api/?limit=50&q='+encodeURIComponent(q)+'&lat='+location.lat+'&lon='+location.lon;const r=await fetch(u);if(!r.ok)throw Error('Place search service unavailable');const data=await r.json();
+ const matches=(data.features||[]).filter(f=>{const name=normalizedPlaceWords(f.properties?.name);const wanted=normalizedPlaceWords(q);return wanted.length&&wanted.every(w=>name.includes(w))&&f.geometry?.coordinates?.length>=2}).map(f=>{const p=f.properties;return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[p.name,p.housenumber,p.street,p.city||p.locality,p.state,p.postcode,p.country].filter(Boolean).join(', '),address:{house_number:p.housenumber,road:p.street,city:p.city||p.locality,state:p.state,country:p.country,country_code:(p.countrycode||'').toLowerCase()}}});collected.push(...matches);
  }
- const r=await fetch(searchUrl(query,location,false,50));if(!r.ok)throw Error('Place search service unavailable');return accept(rank(await r.json()));
+ if(!collected.length){const r=await fetch(searchUrl(query,location,false,50));if(!r.ok)throw Error('Place search service unavailable');collected.push(...await r.json());}return rank(collected);
 }
 async function findDestinations(query,includeAlternatives=false){
  const location=currentSearchLocation();if(!location)throw Error("GPS location is not ready. Enable location and try again");
  const rank=places=>places.filter(p=>p.lat!=null&&p.lon!=null&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))).map(p=>({...p,distanceMiles:distanceMeters(location,{lat:Number(p.lat),lon:Number(p.lon)})/1609.344})).sort((a,b)=>a.distanceMiles-b.distanceMiles);
  if(includeAlternatives){
-  const rr=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat="+location.lat+"&lon="+location.lon);if(!rr.ok)throw Error("Could not verify your state and country");const a=(await rr.json()).address||{};if(!a.state||!a.country_code)throw Error("Could not verify your state and country");
   const radius=typeof window!=="undefined"?window.RGSmartHandoff?.radiusMiles?.()??50:50;
-  const accept=results=>dedupeDestinationPlaces(guardDestinationResults(query,results),query).filter(p=>p.address?.state===a.state&&p.address?.country_code===a.country_code&&p.distanceMiles<=radius);
-  const r=await fetch(searchUrl(query,location,true,50));if(!r.ok)throw Error("Place search service unavailable");const nearby=accept(rank(await r.json()));if(nearby.length)return nearby;
-  return findSmartFallback(query,location,rank,accept);
+  const r=await fetch(searchUrl(query,location,true,50));if(!r.ok)throw Error("Place search service unavailable");const bounded=rank(await r.json());
+  const extra=query.trim().split(/\s+/).length>1?await findSmartFallback(query,location,rank):[];
+  const unique=[];for(const p of [...bounded,...extra]){if(!unique.some(x=>x.display_name===p.display_name&&Math.abs(Number(x.lat)-Number(p.lat))<0.00001&&Math.abs(Number(x.lon)-Number(p.lon))<0.00001))unique.push(p);}
+  return dedupeDestinationPlaces(guardDestinationResults(query,unique),query).filter(p=>p.distanceMiles<=radius);
  }
  let places=[];for(const bounded of (query.includes(",")?[false]:[true,false])){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return dedupeDestinationPlaces(guardDestinationResults(query,places),query);}catch(e){if(!bounded)throw e;}}}
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+"&lat="+location.lat+"&lon="+location.lon;

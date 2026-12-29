@@ -638,12 +638,12 @@ async function askRoadGuardianAI(question,voice=false){
  const output=$("generalAiAnswer");if(output)output.textContent="RoadGuardian AI is thinking…";
 
  const token=sessionStorage.getItem("rg_ai_admin_token")||"";
- if(!token){const msg="Connect an AI provider in AI Hub to answer this question.";if(output)output.textContent=msg;if(voice)voiceReply(msg);return;}
+
  const selected=$("aiProviderSelect");
  const providerIds=selected?[...selected.selectedOptions].map(o=>o.value):[];
  try{
   const controller=new AbortController();let timeout;
-  const request=(async()=>{const response=await fetch("/api/ai/chat",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token},body:JSON.stringify({prompt:q,providerIds,singleResponse:true}),signal:controller.signal});const data=await response.json().catch(()=>({error:"AI server returned an invalid response."}));return {response,data};})();
+  const request=(async()=>{const response=await fetch("/api/ai/chat",{method:"POST",headers:{"content-type":"application/json","x-roadguardian-admin-token":token},body:JSON.stringify({prompt:q,providerIds,singleResponse:true}),signal:controller.signal});let data;try{data=await response.json();}catch{throw new Error("RoadGuardian server returned a non-JSON response (HTTP "+response.status+", content type "+(response.headers?.get("content-type")||"unknown")+"). Reload and try again.");}return {response,data};})();
   const {response,data}=await Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(new Error("The AI request timed out. Please try again."));controller.abort();},30000);})]).finally(()=>clearTimeout(timeout));
   if(!response.ok||!data.ok){const d=data.geminiDiagnostic;throw new Error((data.error||"AI request failed.")+(d&&d.error?" Gemini "+d.status+(d.httpStatus?" (HTTP "+d.httpStatus+")":"")+": "+d.error:""));}
   const successful=(data.results||[]).filter(x=>x.ok).slice(0,1);

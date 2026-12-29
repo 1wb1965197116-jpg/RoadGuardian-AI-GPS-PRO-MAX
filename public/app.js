@@ -326,10 +326,10 @@ function dedupeDestinationPlaces(places,query){
  const name=x=>normalize(x.name||String(x.display_name||"").split(",")[0]);const family=x=>name(x).replace(/\s+(?:supercenter|pharmacy|visioncenter|vision center|garden center|auto care center)$/,'');
  const out=[];for(const p of places){const key=address(p);const existing=key?out.findIndex(x=>address(x)===key&&family(x)===family(p)&&distanceMeters({lat:Number(x.lat),lon:Number(x.lon)},{lat:Number(p.lat),lon:Number(p.lon)})<161):-1;if(existing<0){out.push(p);continue;}const target=normalize(query);if(name(p)===target&&name(out[existing])!==target)out[existing]=p;}return out.sort((a,b)=>a.distanceMiles-b.distanceMiles);
 }
-async function findDestinations(query){
+async function findDestinations(query,includeAlternatives=false){
  const location=currentSearchLocation();if(!location)throw Error("GPS location is not ready. Enable location and try again");
  const rank=places=>places.filter(p=>p.lat!=null&&p.lon!=null&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))).map(p=>({...p,distanceMiles:distanceMeters(location,{lat:Number(p.lat),lon:Number(p.lon)})/1609.344})).sort((a,b)=>a.distanceMiles-b.distanceMiles);
- let places=[];for(const bounded of (query.includes(",")?[false]:[true,false])){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return dedupeDestinationPlaces(guardDestinationResults(query,places),query);}catch(e){if(!bounded)throw e;}}}
+ let places=[];for(const bounded of (includeAlternatives||query.includes(",")?[false]:[true,false])){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return dedupeDestinationPlaces(guardDestinationResults(query,places),query);}catch(e){if(!bounded)throw e;}}}
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+"&lat="+location.lat+"&lon="+location.lon;
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();

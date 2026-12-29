@@ -316,21 +316,21 @@ function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5)
 function showAlert(title,msg,kind="neutral"){$("alertBox").className="alert "+kind;$("alertBox").innerHTML="<strong>"+escapeHtml(title)+"</strong><span>"+escapeHtml(msg)+"</span>";}
 function startGPS(){if(!navigator.geolocation){showAlert("GPS unavailable","This browser does not support location.","warning");return;}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(updatePosition,e=>{if(window.roadGuardianPosition)window.roadGuardianPosition.fail(e);showAlert("Location error",e.message+" Check location permission and HTTPS.","warning");$("gpsStatus").textContent="GPS unavailable";setLocationGpsStatus("GPS unavailable");},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});if($("locateBtn"))$("locateBtn").textContent="GPS enabled";}
 async function getWeather(){if(!current){showAlert("GPS needed","Enable GPS before checking local weather.","warning");return;}$("weather").innerHTML="<strong>Loading local forecast…</strong>";try{const p=await fetch("https://api.weather.gov/points/"+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}});if(!p.ok)throw Error("NWS location lookup unavailable");const point=await p.json();const [f,a]=await Promise.all([fetch(point.properties.forecast,{headers:{"Accept":"application/geo+json"}}),fetch(point.properties.forecastHourly,{headers:{"Accept":"application/geo+json"}})]);const forecast=await f.json();const alerts=await fetch("https://api.weather.gov/alerts/active?point="+current.lat+","+current.lon,{headers:{"Accept":"application/geo+json"}}).then(r=>r.json());const period=forecast.properties.periods[0];const alert=alerts.features?.[0]?.properties?.headline;$("weather").innerHTML="<strong>"+escapeHtml(period.name+": "+period.temperature+"°"+period.temperatureUnit+" · "+period.shortForecast)+"</strong><span>"+escapeHtml(period.detailedForecast)+"</span>"+(alert?'<div class="alert warning">'+escapeHtml(alert)+'</div>':"<span>No active NWS alert returned for this point.</span>");addEvent("Weather checked",{summary:period.shortForecast});}catch(e){$("weather").textContent="Weather unavailable: "+e.message;}}
-const searchUrl=q=>"https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q="+encodeURIComponent(q);
+function searchUrl(q,location,bounded=false){let url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&q="+encodeURIComponent(q);if(location){const lat=location.lat,lon=location.lon,dy=0.12,dx=Math.min(180,dy/Math.max(0.01,Math.cos(lat*Math.PI/180)));url+="&viewbox="+[Math.max(-180,lon-dx),Math.min(90,lat+dy),Math.min(180,lon+dx),Math.max(-90,lat-dy)].join(",")+(bounded?"&bounded=1":"");}return url;}
 function isUpperCarlton(q){return /\bupper\s+carlton\b/i.test(q||"");}
 function guardDestinationResults(q,places){if(!isUpperCarlton(q))return places;const safe=places.filter(p=>/\bupper\s+carlton\b/i.test(p.display_name||"")&&!/\blower\s+carlton\b/i.test(p.display_name||""));if(!safe.length)throw Error("No verified Upper Carlton match. Check the full address before navigating.");return safe;}
+function currentSearchLocation(){return current&&Number.isFinite(current.lat)&&Number.isFinite(current.lon)?{lat:current.lat,lon:current.lon}:null;}
 async function findDestinations(query){
- const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");let places=await r.json();
- if(places.length)return guardDestinationResults(query,places);
- const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+(current?"&lat="+current.lat+"&lon="+current.lon:"");
+ const location=currentSearchLocation();if(!location)throw Error("GPS location is not ready. Enable location and try again");
+ const rank=places=>places.filter(p=>p.lat!=null&&p.lon!=null&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))).map(p=>({...p,distanceMiles:distanceMeters(location,{lat:Number(p.lat),lon:Number(p.lon)})/1609.344})).sort((a,b)=>a.distanceMiles-b.distanceMiles);
+ let places=[];for(const bounded of [true,false]){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return guardDestinationResults(query,places);}catch(e){if(!bounded)throw e;}}}
+ const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+"&lat="+location.lat+"&lon="+location.lon;
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();
- const photon=(data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}}));
+ const photon=rank((data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
  if(photon.length||isUpperCarlton(query))return guardDestinationResults(query,photon);
  if(!/^\s*\d+\s+/.test(query))return photon;
- const cr=await fetch("/api/address/census",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({address:query})});
- if(!cr.ok)throw Error("Address lookup unavailable. Try again online.");
- const census=await cr.json();return guardDestinationResults(query,census.matches||[]);
+ const cr=await fetch("/api/address/census",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({address:query})});if(!cr.ok)throw Error("Address lookup unavailable. Try again online.");const census=await cr.json();return guardDestinationResults(query,rank(census.matches||[]));
 }
 
 function weatherCondition(code){if(code==null)return "Conditions unavailable";if(code>=95&&code<=99)return "Thunderstorm forecast";if(code>=71&&code<=77||code>=85&&code<=86)return "Snow or snow showers";if(code>=51&&code<=67||code>=80&&code<=82)return "Rain or showers";if(code===45||code===48)return "Fog";if(code===0)return "Clear";if(code>=1&&code<=3)return "Partly cloudy / cloudy";return "Conditions unavailable";}
@@ -359,8 +359,7 @@ async function checkTripWeather(){
 $("tripWeatherButton").addEventListener("click",checkTripWeather);
 let routeStops=[],routeStopMarkers=[];
 async function geocodeStop(query){
- const r=await fetch(searchUrl(query));if(!r.ok)throw Error("Place search service unavailable");
- const found=guardDestinationResults(query,await r.json());if(!found.length)throw Error("I couldn't find "+query);
+ const found=await findDestinations(query);if(!found.length)throw Error("I couldn't find "+query);
  const p=found[0];return {lat:Number(p.lat),lon:Number(p.lon),display_name:p.display_name};
 }
 function renderStops(){const el=$("routeStopList");if(el)el.textContent=(routeStops.length?routeStops.map((s,i)=>(i+1)+". "+s.display_name).join(" → "):"No intermediate stops")+(activeDestination?" → Destination: "+activeDestination.display_name:"");}
@@ -586,9 +585,10 @@ function destinationLabel(place){
  const a=place.address||{}, town=a.city||a.town||a.village||a.municipality||a.hamlet||a.county||place.name||place.display_name.split(",")[0];
  return [town,a.state||a.country].filter(Boolean).join(", ");
 }
+function distanceLabel(place){return Number.isFinite(place.distanceMiles)?" · "+(Math.round(place.distanceMiles*10)/10)+" miles away (straight line)":" · distance unavailable";}
 function announceDestinationChoices(){
- const box=$("wazeChoices");if(box){box.replaceChildren();destinationChoices.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p.display_name;b.onclick=()=>handleDestinationChoice(String(i+1));box.appendChild(b);});}
- const labels=destinationChoices.map((p,i)=>(i+1)+", "+p.label).join("; ");
+ const box=$("wazeChoices");if(box){box.replaceChildren();destinationChoices.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p.display_name+distanceLabel(p);b.onclick=()=>handleDestinationChoice(String(i+1));box.appendChild(b);});}
+ const labels=destinationChoices.map((p,i)=>(i+1)+", "+p.label+distanceLabel(p)).join("; ");
  voiceReply("I found multiple places. "+labels+". Tap a place or say a number, repeat, or cancel.");
 }
 function openWazeDestination(place){

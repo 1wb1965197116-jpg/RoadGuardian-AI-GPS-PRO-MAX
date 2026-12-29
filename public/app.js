@@ -598,7 +598,7 @@ function openWazeDestination(place){
  fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
  const names={waze:"Waze",organic:"Organic Maps",osmand:"OsmAnd",here:"HERE WeGo",google:"Google Maps",fallback:"OpenStreetMap"};const app=destinationMapApp;const options=window.RGMapDestinations?.(place.lat,place.lon);const selectedUrl=app==="waze"?url:options?.[app];const name=names[app]||"Waze";
  let opened=null;try{if(selectedUrl){opened=window.open(selectedUrl,"_blank");if(opened)opened.opener=null;}}catch(e){console.warn("Map did not open automatically:",e);}
- const caveat=app==="organic"||app==="osmand"||app==="fallback"?" It opens the selected place; start directions there.":"";
+ const caveat=app==="organic"?" Organic Maps needs to be installed and may need a recent version.":app==="osmand"?" Check and start the route in OsmAnd.":app==="fallback"?" OpenStreetMap opens web directions and may need a starting point.":"";
  status.textContent=opened?"Opening "+name+". If it did not open, tap its link below."+caveat:name+" could not open automatically. Tap its link below."+caveat;
  voiceReply(status.textContent);
 }

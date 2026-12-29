@@ -320,15 +320,20 @@ const searchUrl=(q,location,bounded=false)=>{let url="https://nominatim.openstre
 function isUpperCarlton(q){return /\bupper\s+carlton\b/i.test(q||"");}
 function guardDestinationResults(q,places){if(!isUpperCarlton(q))return places;const safe=places.filter(p=>/\bupper\s+carlton\b/i.test(p.display_name||"")&&!/\blower\s+carlton\b/i.test(p.display_name||""));if(!safe.length)throw Error("No verified Upper Carlton match. Check the full address before navigating.");return safe;}
 function currentSearchLocation(){return current&&Number.isFinite(current.lat)&&Number.isFinite(current.lon)?{lat:current.lat,lon:current.lon}:null;}
+function dedupeDestinationPlaces(places,query){
+ const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ function address(p){const a=p.address||{};let number=a.house_number,road=a.road||a.pedestrian||a.street;const parts=String(p.display_name||"").split(",").map(x=>x.trim());if(!number||!road){let i=parts.findIndex(x=>/^\d+[a-z]?$/i.test(x));if(i>=0&&parts[i+1]){number=parts[i];road=parts[i+1];}}return number&&road?normalize(number)+"|"+normalize(road):"";}
+ const out=[];for(const p of places){const key=address(p);const existing=key?out.findIndex(x=>address(x)===key&&distanceMeters({lat:Number(x.lat),lon:Number(x.lon)},{lat:Number(p.lat),lon:Number(p.lon)})<161):-1;if(existing<0){out.push(p);continue;}const target=normalize(query),name=x=>normalize(x.name||String(x.display_name||"").split(",")[0]);if(name(p)===target&&name(out[existing])!==target)out[existing]=p;}return out.sort((a,b)=>a.distanceMiles-b.distanceMiles);
+}
 async function findDestinations(query){
  const location=currentSearchLocation();if(!location)throw Error("GPS location is not ready. Enable location and try again");
  const rank=places=>places.filter(p=>p.lat!=null&&p.lon!=null&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))).map(p=>({...p,distanceMiles:distanceMeters(location,{lat:Number(p.lat),lon:Number(p.lon)})/1609.344})).sort((a,b)=>a.distanceMiles-b.distanceMiles);
- let places=[];for(const bounded of (query.includes(",")?[false]:[true,false])){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return guardDestinationResults(query,places);}catch(e){if(!bounded)throw e;}}}
+ let places=[];for(const bounded of (query.includes(",")?[false]:[true,false])){const r=await fetch(searchUrl(query,location,bounded));if(!r.ok)throw Error("Place search service unavailable");places=rank(await r.json());if(places.length){try{return dedupeDestinationPlaces(guardDestinationResults(query,places),query);}catch(e){if(!bounded)throw e;}}}
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+"&lat="+location.lat+"&lon="+location.lon;
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();
  const photon=rank((data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
- if(photon.length||isUpperCarlton(query))return guardDestinationResults(query,photon);
+ if(photon.length||isUpperCarlton(query))return dedupeDestinationPlaces(guardDestinationResults(query,photon),query);
  return photon;
 }
 

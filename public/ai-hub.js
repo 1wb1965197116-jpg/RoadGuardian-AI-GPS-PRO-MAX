@@ -47,10 +47,10 @@ async function ask(){
  $("aiAskBtn").disabled=true;$("aiCollabResults").innerHTML="<p>Asking selected AI providers independently…</p>";
  try{
   const d=await api("/api/ai/chat",{prompt,providerIds:ids});
-  $("aiCollabResults").innerHTML="<p>"+esc(d.summary)+"</p>"+(d.results||[]).map(r=>'<div class="ai-result"><strong>'+esc(r.provider)+(r.ok?"":" · Failed")+'</strong><p>'+esc(r.ok?r.answer:r.error)+'</p></div>').join("");
-  status(d.mode==="multi-ai collaboration"?"Multi-AI collaboration completed. Compare provider answers and disagreements.":"AI response completed.");
+  const answers=(d.results||[]).filter(r=>r.ok&&r.answer);$("aiCollabResults").innerHTML=answers.length?answers.map(r=>'<div class="ai-result"><p>'+esc(r.answer)+'</p></div>').join(""):"<p>Can't reach the AI right now, try again in a moment.</p>";
+  status(answers.length?(d.mode==="multi-ai collaboration"?"AI responses completed. Compare the answers.":"AI response completed."):"Can't reach the AI right now, try again in a moment.");
   if(typeof window.addEvent==="function")window.addEvent("Multi-AI question",{summary:prompt.slice(0,160)});
- }catch(e){$("aiCollabResults").textContent=e.message;status(e.message);}
+  }catch(e){const message="Can't reach the AI right now, try again in a moment.";$("aiCollabResults").textContent=message;status(message);}
  finally{$("aiAskBtn").disabled=false;}
 }
 $("aiConnectBtn")?.addEventListener("click",connect);

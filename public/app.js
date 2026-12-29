@@ -338,13 +338,13 @@ async function findSmartFallback(query,location,rank){
  }
  if(!collected.length){logSearchAttempt('Nominatim unbounded',query,location);const r=await fetch(searchUrl(query,location,false,50));if(!r.ok)throw Error('Place search service unavailable');collected.push(...await r.json());}return rank(collected);
 }
-async function findDestinations(query,includeAlternatives=false){
+async function findDestinations(query,includeAlternatives=false,tightOnly=false){
  const location=currentSearchLocation();if(!location)throw Error("Location needed: allow location in Safari and wait for a current GPS fix, then try again");
  const rank=places=>places.filter(p=>p.lat!=null&&p.lon!=null&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))).map(p=>({...p,searchCenter:{lat:location.lat,lon:location.lon},distanceMiles:distanceMeters(location,{lat:Number(p.lat),lon:Number(p.lon)})/1609.344})).sort((a,b)=>a.distanceMiles-b.distanceMiles);
  if(includeAlternatives){
   const radius=typeof window!=="undefined"?window.RGSmartHandoff?.radiusMiles?.()??50:50;
   logSearchAttempt("Nominatim bounded",query,location);const r=await fetch(searchUrl(query,location,true,50));if(!r.ok)throw Error("Place search service unavailable");const bounded=rank(await r.json());
-  const extra=query.trim().split(/\s+/).length>1?await findSmartFallback(query,location,rank):[];
+  const extra=!tightOnly&&query.trim().split(/\s+/).length>1?await findSmartFallback(query,location,rank):[];
   const unique=[];for(const p of [...bounded,...extra]){if(!unique.some(x=>x.display_name===p.display_name&&Math.abs(Number(x.lat)-Number(p.lat))<0.00001&&Math.abs(Number(x.lon)-Number(p.lon))<0.00001))unique.push(p);}
   return dedupeDestinationPlaces(guardDestinationResults(query,unique),query).filter(p=>p.distanceMiles<=radius);
  }

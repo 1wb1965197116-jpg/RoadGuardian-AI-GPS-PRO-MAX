@@ -99,7 +99,7 @@ async function callProvider(provider,prompt,system,timeoutMs=15000){
   if(typeof answer!=="string"||!answer.trim())throw new Error("Provider returned no assistant text.");
   return answer.trim();
 }
-const server = http.createServer(async(req,res)=>{
+async function handleRequest(req,res){
   const url=new URL(req.url,"http://localhost");
   if(await accessControl.handle(req,res))return;
   if(!await accessControl.authenticate(req,res))return;
@@ -234,6 +234,7 @@ const server = http.createServer(async(req,res)=>{
     res.writeHead(200,{"content-type":types[path.extname(file)]||"application/octet-stream","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin"});
     res.end(data);
   });
-});
+}
+const server = http.createServer((req,res)=>{handleRequest(req,res).catch(()=>{console.error("RoadGuardian request failed unexpectedly",req.method,new URL(req.url,"http://localhost").pathname);if(!res.headersSent&&!res.writableEnded)send(res,500,{ok:false,error:"RoadGuardian server encountered an error. Please try again."});else if(!res.writableEnded)res.end();});});
 const port=Number(process.env.PORT||3000);
 Promise.allSettled([initAIS(),initCredentialStore()]).then(results=>{if(results.some(x=>x.status==="rejected"))console.error("A server storage component failed to initialize.");}).catch(error=>{console.error("RoadGuardian credential store initialization failed:",error.message);}).finally(()=>server.listen(port,"0.0.0.0",()=>console.log("RoadGuardian listening on "+port)));

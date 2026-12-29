@@ -18,3 +18,9 @@
  const dash=document.getElementById('openDashcam');if(dash){dash.classList.remove('wide','primary');nav.append(dash);dash.addEventListener('click',()=>{overlay.hidden=true;if(window.innerWidth<=760&&nav.classList.contains('drawer-open'))document.getElementById('sidebarToggle').click()})}
  const aliases=[['navigateOnline','Talk to Guardian','onlineNavigate'],[null,'Nearby Stops','nearbyResults'],[null,'Driving History','eventLog'],[null,'AI ticket & statute assistant','ticketQuestion']];for(const [id,label,target] of aliases){const link=id?document.getElementById(id):nav.querySelector('a[href="#'+target+'"]');if(link&&entries[label])link.addEventListener('click',e=>{e.preventDefault();entries[label]();document.getElementById(target)?.scrollIntoView({block:'start'});});}
 })();
+
+(function(){
+ const button=document.getElementById('globalVoiceButton');if(!button)return;
+ button.addEventListener('click',()=>{if(window.openGuardianPanel)window.openGuardianPanel();const overlay=document.getElementById('sidebarContentPage');if(overlay)overlay.style.zIndex='2200';const voice=document.getElementById('voiceAssistantBtn');if(voice&&!voice.disabled&&!/stop|listening|starting|reconnecting/i.test(voice.textContent))voice.click();});
+ document.getElementById('sidebarContentPage')?.querySelector('button')?.addEventListener('click',()=>{document.getElementById('sidebarContentPage').style.zIndex='';});
+})();

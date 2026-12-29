@@ -323,7 +323,8 @@ function currentSearchLocation(){return current&&Number.isFinite(current.lat)&&N
 function dedupeDestinationPlaces(places,query){
  const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  function address(p){const a=p.address||{};let number=a.house_number,road=a.road||a.pedestrian||a.street;const parts=String(p.display_name||"").split(",").map(x=>x.trim());if(!number||!road){let i=parts.findIndex(x=>/^\d+[a-z]?$/i.test(x));if(i>=0&&parts[i+1]){number=parts[i];road=parts[i+1];}}return number&&road?normalize(number)+"|"+normalize(road):"";}
- const out=[];for(const p of places){const key=address(p);const existing=key?out.findIndex(x=>address(x)===key&&distanceMeters({lat:Number(x.lat),lon:Number(x.lon)},{lat:Number(p.lat),lon:Number(p.lon)})<161):-1;if(existing<0){out.push(p);continue;}const target=normalize(query),name=x=>normalize(x.name||String(x.display_name||"").split(",")[0]);if(name(p)===target&&name(out[existing])!==target)out[existing]=p;}return out.sort((a,b)=>a.distanceMiles-b.distanceMiles);
+ const name=x=>normalize(x.name||String(x.display_name||"").split(",")[0]);const family=x=>name(x).replace(/\s+(?:supercenter|pharmacy|visioncenter|vision center|garden center|auto care center)$/,'');
+ const out=[];for(const p of places){const key=address(p);const existing=key?out.findIndex(x=>address(x)===key&&family(x)===family(p)&&distanceMeters({lat:Number(x.lat),lon:Number(x.lon)},{lat:Number(p.lat),lon:Number(p.lon)})<161):-1;if(existing<0){out.push(p);continue;}const target=normalize(query);if(name(p)===target&&name(out[existing])!==target)out[existing]=p;}return out.sort((a,b)=>a.distanceMiles-b.distanceMiles);
 }
 async function findDestinations(query){
  const location=currentSearchLocation();if(!location)throw Error("GPS location is not ready. Enable location and try again");
@@ -332,7 +333,7 @@ async function findDestinations(query){
  const url="https://photon.komoot.io/api/?limit=10&q="+encodeURIComponent(query)+"&lat="+location.lat+"&lon="+location.lon;
  const pr=await fetch(url);if(!pr.ok)throw Error("Place search service unavailable");const data=await pr.json();
  const terms=query.trim().split(/\s+/),business=terms[0].toLowerCase();
- const photon=rank((data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
+ const photon=rank((data.features||[]).filter(f=>f.properties?.name?.toLowerCase().includes(business)&&f.geometry?.coordinates?.length>=2).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],display_name:[f.properties.name,f.properties.housenumber,f.properties.street,f.properties.city||f.properties.locality,f.properties.state,f.properties.country].filter(Boolean).join(", "),address:{house_number:f.properties.housenumber,road:f.properties.street,city:f.properties.city||f.properties.locality,state:f.properties.state,country:f.properties.country}})));
  if(photon.length||isUpperCarlton(query))return dedupeDestinationPlaces(guardDestinationResults(query,photon),query);
  return photon;
 }

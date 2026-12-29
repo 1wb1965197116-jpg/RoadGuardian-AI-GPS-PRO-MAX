@@ -860,3 +860,5 @@ function renderExpenseDashboard(){
 $("expenseVehicleFilter")?.addEventListener("change",renderExpenseDashboard);$("expenseYearFilter")?.addEventListener("change",renderExpenseDashboard);$("refreshExpenseDashboard")?.addEventListener("click",renderExpenseDashboard);
 
 window.roadGuardianAppInitialized=true;
+
+window.RGStopAssistant=()=>{if(handsFreeMode)startVoiceAssistant();}; window.addEventListener("pagehide",()=>{if(handsFreeMode)startVoiceAssistant();else if(voiceSessionActive){try{voiceRecognition?.abort();}catch(e){}}});

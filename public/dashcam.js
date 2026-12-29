@@ -128,7 +128,7 @@ master?.addEventListener("click",async()=>{
  }
  await startSystems();
 });
-window.addEventListener("load",()=>{startSystems();});
+window.addEventListener("load",()=>{if(new URLSearchParams(location.search).get("assistantEmbed")!=="1")startSystems();});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")interruptRecording();else resumeRecording();});
 window.addEventListener("pagehide",()=>{interruptRecording();if(state.timer)clearInterval(state.timer);if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;});
 window.addEventListener("pageshow",()=>resumeRecording());

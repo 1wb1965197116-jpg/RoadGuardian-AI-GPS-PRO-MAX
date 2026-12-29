@@ -596,8 +596,9 @@ function openWazeDestination(place){
  link.href=url;link.classList.add("primary");link.style.textDecoration="none";link.style.margin="8px 8px 8px 0";link.hidden=false;fallback.hidden=false;
  link.style.display="inline-block";fallback.style.display="inline-block";
  fallback.onclick=()=>{status.textContent="Using RoadGuardian routing instead.";routeStops=[];drawRouteTo(place);voiceReply("Using RoadGuardian routing instead for "+destination+".");};
- status.textContent="Destination selected. Route requested for both map views. Tap Open in Waze to hand it off, or use RoadGuardian routing.";
- voiceReply("Destination selected. I am finding the route. Tap Open in Waze if you want to use Waze.");
+ let opened=null;try{opened=window.open(url,"_blank");if(opened)opened.opener=null;}catch(e){console.warn("Waze did not open automatically:",e);}
+ status.textContent=opened?"Opening Waze. If it did not open, tap Open in Waze. You can also use RoadGuardian routing.":"Waze could not open automatically. Tap Open in Waze, or use RoadGuardian routing.";
+ voiceReply(opened?"Destination selected. Opening Waze. If it did not open, tap Open in Waze.":"Destination selected. Tap Open in Waze to start directions.");
 }
 function handoffNavigation(raw){
  const smartText=String(raw||"").trim().replace(/^(?:hey\s+)?(?:roadguardian|ai)[,\s]+/i,"").replace(/^open\s+directions\s+to\s+/i,"directions to ");

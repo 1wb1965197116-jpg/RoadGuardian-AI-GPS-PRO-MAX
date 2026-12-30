@@ -192,3 +192,7 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page) .leaflet-top.leaflet-ri
 body:not(.navigation-view) .topbar{position:relative;z-index:1000;pointer-events:none;background:transparent;border:0}
 body:not(.navigation-view) #sidebarToggle{pointer-events:auto}
 .map-panel.map-full-page>#homeRecenter,body.navigation-view #homeRecenter{display:none!important}
+
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#homeStreetView{display:block!important;position:absolute;right:12px;bottom:100px;z-index:701;max-width:min(90vw,340px)}
+body.navigation-view #homeStreetView,.map-panel.map-full-page #homeStreetView{display:none!important}
+.nav-options a[aria-disabled=true]{opacity:1}

@@ -209,3 +209,5 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#resetVehicleTracking:n
 body:not(.navigation-view) #mapPanel:not(.map-full-page) .stats,body:not(.navigation-view) #homeStreetView,body:not(.navigation-view) #homeRecenter,body:not(.navigation-view) #resetVehicleTracking,body:not(.navigation-view) #sidebarToggle,body:not(.navigation-view) #map .leaflet-control-zoom,body:not(.navigation-view) #map .leaflet-control-layers{touch-action:none}
 body:not(.navigation-view) .rg-moved-control{position:fixed!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;z-index:1201!important}
 #rgControlReset{position:fixed;top:12px;right:12px;z-index:1202;background:#102b3c;border:1px solid #65c3ff;border-radius:9px;padding:8px;color:white}#rgControlReset summary{cursor:pointer;font-weight:700}#rgControlReset select,#rgControlReset button{display:block;margin-top:6px;max-width:75vw}#rgControlReset{z-index:10010;max-width:calc(100vw - 24px)}
+
+.rg-vehicle-icon{display:grid!important;place-items:center;pointer-events:auto;touch-action:none}

@@ -239,3 +239,5 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-pane
 #mapTurnMessage{flex:1 1 100%;font-size:13px;font-weight:bold}#mapTurnMessage:empty{display:none}.map-panel.map-full-page>#mapRouteForm{display:flex!important;position:fixed}
 
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{display:flex!important}
+
+#mapPanel #mapAlternative{position:absolute;z-index:700;right:12px;bottom:135px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}

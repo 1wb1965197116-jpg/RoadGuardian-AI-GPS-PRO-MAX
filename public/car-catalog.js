@@ -145,6 +145,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 18 L10 33 Q11 39 16 40 H26 Q31 39 32 33 L33 18 L30 9 Q28 2 21 2Z\" fill=\"#325da3\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#233b49\"/><path d=\"M14 22 Q12 26 14 31 M28 22 Q30 26 28 31\" fill=\"none\" stroke=\"#e5e9f0\" stroke-width=\"1.5\"/><path d=\"M15 33 H27 M16 36 H26\" stroke=\"#111d29\" stroke-width=\"1.5\"/></svg>"
   },
   {
+    "id": "lamborghini-aventador-svj",
+    "name": "Lamborghini Aventador SVJ-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 19 L32 34 L28 40 H14 L10 34 L8 19 L11 10 L14 5Z\" fill=\"#e6b12b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 L21 10 L28 14 L27 20 H15Z\" fill=\"#233c4b\"/><path d=\"M11 10 L15 14 L11 18 M31 10 L27 14 L31 18\" stroke=\"#263139\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M11 36 H31 M14 33 H28\" stroke=\"#242d34\" stroke-width=\"2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

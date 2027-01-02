@@ -253,6 +253,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 11 L33 20 L32 33 L28 40 H14 L10 33 L9 20 L11 11 L14 5Z\" fill=\"#d74523\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M9 35 L33 38 M11 23 L15 27 M31 23 L27 27\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "ssc-tuatara",
+    "name": "SSC Tuatara-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 20 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 20 L30 9 Q28 2 21 2Z\" fill=\"#e5e8e9\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M13 9 L17 13 M29 9 L25 13 M11 27 L15 30 M31 27 L27 30 M13 36 H29\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

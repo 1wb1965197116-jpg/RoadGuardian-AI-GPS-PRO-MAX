@@ -247,3 +247,11 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{top:auto;
 #mapRouteForm input{min-height:32px;padding:4px 6px;font-size:14px;touch-action:pan-y}
 #mapRouteForm button{min-height:36px;padding:4px 6px;font-size:13px}
 #mapRouteForm #mapRouteMessage{max-height:3em}
+
+#rgControlReset{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:180px;max-width:calc(100vw - 24px);box-sizing:border-box;touch-action:none}
+#rgControlReset>button,#rgControlReset>details{position:static!important;margin:0!important;width:100%;box-sizing:border-box}
+#rgControlReset summary{position:static!important;display:list-item;min-height:36px;padding:8px 4px;box-sizing:border-box;touch-action:manipulation}
+#rgControlReset .rg-reset-list{display:flex;flex-direction:column;gap:4px;max-height:min(45vh,320px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#rgControlReset .rg-reset-list button{position:static!important;width:100%;min-height:38px;margin:0;text-align:left;touch-action:manipulation}
+.rg-collapse-pill{z-index:10011}
+#rgControlReset{padding-top:42px}

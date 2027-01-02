@@ -255,3 +255,5 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{top:auto;
 #rgControlReset .rg-reset-list button{position:static!important;width:100%;min-height:38px;margin:0;text-align:left;touch-action:manipulation}
 .rg-collapse-pill{z-index:10011}
 #rgControlReset{padding-top:8px;padding-right:8px} #rgControlReset .rg-reset-grab{min-height:36px;display:flex;align-items:center;padding:0 40px 0 4px;font-weight:700;font-size:13px;cursor:grab;touch-action:none;user-select:none} #rgControlReset summary::marker{content:"▸  "} #rgControlReset details[open] summary::marker{content:"▾  "}
+
+.rg-collapse-pill.rg-pill-header{width:auto!important;max-width:180px!important;padding:0 10px;font:bold 14px/1 system-ui;border-radius:9px;white-space:nowrap}

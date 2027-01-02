@@ -331,6 +331,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#bd242b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 16 Q21 11 28 16 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M15 8 L17 12 M27 8 L25 12 M11 25 L15 27 M31 25 L27 27 M13 35 H29\" fill=\"none\" stroke=\"#29343b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e8d6cc\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "ferrari-250-gto",
+    "name": "Ferrari 250 GTO-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q16 2 13 9 L11 19 L11 33 Q12 39 16 40 H26 Q30 39 31 33 L31 19 L29 9 Q26 2 21 2Z\" fill=\"#ba2725\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M15 8 H27 M13 25 L16 28 M29 25 L26 28 M15 35 H27\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

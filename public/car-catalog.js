@@ -211,6 +211,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 20 L32 34 L28 40 H14 L10 34 L8 20 L11 10 L14 5Z\" fill=\"#697176\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 11 L28 15 L27 21 H15Z\" fill=\"#223b4b\"/><path d=\"M11 11 L15 15 M31 11 L27 15 M10 30 L14 33 M32 30 L28 33\" stroke=\"#e9dd31\" stroke-width=\"1.5\"/><path d=\"M12 37 H30 M15 34 H27\" stroke=\"#222b30\" stroke-width=\"2\"/></svg>"
   },
   {
+    "id": "mclaren-elva",
+    "name": "McLaren Elva-style open-cockpit speedster",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 9 Q28 2 21 2Z\" fill=\"#df821c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 21 Q21 18 28 21 V29 H14Z M16 23 H19 V27 H16Z M23 23 H26 V27 H23Z\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1\"/><path d=\"M14 34 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

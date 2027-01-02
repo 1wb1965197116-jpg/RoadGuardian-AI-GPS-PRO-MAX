@@ -283,6 +283,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L9 20 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 20 L30 9 Q27 2 21 2Z\" fill=\"#ca2733\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z M12 35 H30 M14 33 H28\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "lamborghini-veneno-roadster",
+    "name": "Lamborghini Veneno Roadster-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 19 L32 34 L28 40 H14 L10 34 L8 19 L11 10 L14 5Z\" fill=\"#a7adb1\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M15 20 H19 V27 H15Z M23 20 H27 V27 H23Z M10 36 H32\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

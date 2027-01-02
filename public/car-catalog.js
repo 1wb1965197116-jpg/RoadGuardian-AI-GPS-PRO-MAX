@@ -199,6 +199,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L10 20 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L32 20 L30 9 Q27 2 21 2Z\" fill=\"#c0c9ce\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M16 24 H19 V29 H16Z M23 24 H26 V29 H23Z\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "aston-martin-dbs-superleggera",
+    "name": "Aston Martin DBS Superleggera-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#426b69\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 11 28 15 L28 20 H14Z\" fill=\"#273f4d\"/><path d=\"M15 8 L17 11 M27 8 L25 11 M11 24 L15 26 M31 24 L27 26\" stroke=\"#d0e2df\" stroke-width=\"1.2\"/><path d=\"M13 34 H29\" stroke=\"#26343a\" stroke-width=\"2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

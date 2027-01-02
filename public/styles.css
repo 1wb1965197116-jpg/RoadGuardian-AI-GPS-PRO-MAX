@@ -217,4 +217,6 @@ body:not(.navigation-view) .rg-moved-control{position:fixed!important;right:auto
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#vehicleSizeToggle{display:block!important;position:absolute;z-index:702;right:12px;bottom:210px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}
 .map-panel.map-full-page>#vehicleSizeToggle{display:block!important;position:fixed;z-index:702;right:12px;bottom:155px;pointer-events:auto;min-height:44px}
 
-.rg-car-marker{width:38px!important;height:38px!important;box-sizing:border-box}.rg-car-marker.rg-car-half{width:19px!important;height:19px!important}
+.rg-car-marker{box-sizing:border-box}
+
+#vehicleSizeToggle{background:#075db5;color:white;border:2px solid white;border-radius:11px;padding:8px;min-width:175px}#vehicleSizeToggle label{display:block;font-weight:700}#vehicleSizeRange{width:155px;min-height:44px;padding:0;touch-action:pan-x}

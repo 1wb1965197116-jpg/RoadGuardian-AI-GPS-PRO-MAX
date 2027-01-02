@@ -313,6 +313,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 19 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 19 L30 8 Q27 2 21 2Z\" fill=\"#516d8f\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M11 22 Q15 24 14 30 M31 22 Q27 24 28 30 M12 36 H30\" fill=\"none\" stroke=\"#dae1e7\" stroke-width=\"1.5\"/><path d=\"M17 33 H25\" stroke=\"#24323b\" stroke-width=\"2\"/></svg>"
   },
   {
+    "id": "lamborghini-sesto-elemento",
+    "name": "Lamborghini Sesto Elemento-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 20 L32 34 L28 40 H14 L10 34 L8 20 L11 10 L14 5Z\" fill=\"#464b4d\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 10 L28 15 L27 21 H15Z\" fill=\"#1e3541\"/><path d=\"M10 18 L16 22 M32 18 L26 22 M11 29 L15 33 M31 29 L27 33 M10 37 H32\" fill=\"none\" stroke=\"#ed4b35\" stroke-width=\"1.5\"/><path d=\"M17 34 H25\" stroke=\"#d9e1e3\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

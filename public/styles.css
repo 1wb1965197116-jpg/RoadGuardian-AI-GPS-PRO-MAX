@@ -231,3 +231,9 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-pane
 
 #rgControlReset>button{margin:0;min-height:44px}
 #rgControlReset>details{margin-top:4px}
+
+#mapRouteForm{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:705;width:min(72vw,440px);display:flex;flex-wrap:wrap;gap:4px;background:#101b2aee;padding:6px;border-radius:8px;color:white}#mapRouteForm input{flex:1 1 100%;min-width:0;font-size:16px}#mapRouteForm button{flex:1;min-height:40px}#mapRouteMessage{flex:1 1 100%;max-height:5em;overflow:auto;font-size:12px}#mapRouteMessage:empty{display:none}.route-pin{background:#0668ca;color:white;border:2px solid white;border-radius:50%;width:28px;height:28px;text-align:center;font:bold 15px/24px system-ui}.route-pin-destination{background:#ad2020}
+
+.route-pin-origin{background:#167644}
+
+#mapTurnMessage{flex:1 1 100%;font-size:13px;font-weight:bold}#mapTurnMessage:empty{display:none}.map-panel.map-full-page>#mapRouteForm{display:flex!important;position:fixed}

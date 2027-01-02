@@ -56,7 +56,7 @@ function persistTripPoint(kind,position=current){
  if(kind==="start"){
   if(tripActive)return tripActive;
   tripActive={id:Date.now(),vehicleId:selectedVehicleId(),start:point,end:null,track:[point]};localStorage.setItem("rg_trip_active",JSON.stringify(tripActive));
-  addPin("Trip start",position);
+  addPin("Trip start",position,false);
   addEvent("Trip GPS start saved",{summary:"Starting GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip started",{summary:"GPS start location recorded"},position);
   return tripActive;
@@ -69,17 +69,17 @@ function persistTripPoint(kind,position=current){
   localStorage.setItem("rg_last_trip",JSON.stringify(completed));
   const history=readSavedJSON("rg_trips",[]);
   history.unshift(completed);localStorage.setItem("rg_trips",JSON.stringify(history.slice(0,200)));
-  addPin("Trip end",position);
+  addPin("Trip end",position,false);
   addEvent("Trip GPS end saved",{summary:"Ending GPS pin · "+point.lat.toFixed(5)+", "+point.lon.toFixed(5)},position);
   addEvent("Trip ended",{summary:"Trip start and end GPS locations saved on this device"},position);
   return completed;
  }
 }
-function addPin(label="Dropped pin",position=current){
+function addPin(label="Dropped pin",position=current,focus=true){
  if(!position){showAlert("GPS needed","Wait for GPS to find your location, then ask me to drop a pin.","warning");return null;}
  const pin={id:Date.now(),label:String(label||"Dropped pin").trim().slice(0,70),lat:position.lat,lon:position.lon,accuracy:position.accuracy??null,time:new Date().toISOString()};
  savedPins.unshift(pin);localStorage.setItem("rg_saved_pins",JSON.stringify(savedPins));
- if(map){const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());m.openPopup();pinMarkers.push(m);map.setView([pin.lat,pin.lon],17);}
+ if(map){const m=L.marker([pin.lat,pin.lon]).addTo(map).bindPopup("<strong>"+escapeHtml(pin.label)+"</strong><br>"+new Date(pin.time).toLocaleString());pinMarkers.push(m);if(focus){m.openPopup();map.setView([pin.lat,pin.lon],17);}}
  addEvent("GPS pin dropped",{summary:pin.label},position);
  $("locationMemoryStatus").textContent=pin.label+" saved at "+pin.lat.toFixed(5)+", "+pin.lon.toFixed(5);
  return pin;
@@ -228,9 +228,14 @@ function saveEvents(){localStorage.setItem("rg_events",JSON.stringify(events));r
 function addEvent(type,details={},position=current){const e={id:Date.now()+Math.random(),time:new Date().toISOString(),type,details,lat:position?.lat??null,lon:position?.lon??null};events.unshift(e);saveEvents();return e;}
 function renderLog(){$("eventLog").innerHTML=events.length?events.slice(0,60).map(e=>'<div class="log-item"><div><strong>'+escapeHtml(e.type)+'</strong><br><span>'+new Date(e.time).toLocaleString()+' · '+escapeHtml(e.details.summary||"")+'</span></div><span>'+(e.lat?e.lat.toFixed(4)+", "+e.lon.toFixed(4):"No GPS")+'</span></div>').join(""):"<p>No events recorded yet.</p>";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-let mapFollowing=true;
-function centerOnVehicle(){if(vehicleManuallyMoved){vehicleManuallyMoved=false;vehicleDragging=false;const reset=$("resetVehicleTracking");if(reset)reset.hidden=true;if(current)updateVehicleMarker();}mapFollowing=true;parkingFinding=false;if(current&&map)map.setView([current.lat,current.lon],Math.max(map.getZoom(),16));else startGPS();}
-function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);map.createPane("vehiclePane");map.getPane("vehiclePane").style.zIndex="1100";map.getPane("vehiclePane").style.pointerEvents="none";map.on("dragstart",()=>{mapFollowing=false;});const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri and contributors"}).addTo(map);const streets=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});L.control.layers({"Satellite":satellite,"Streets":streets},null,{collapsed:true,position:"topright"}).addTo(map);window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:satellite}));map.on("baselayerchange",e=>window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:e.layer})));renderSavedPins();}
+let mapFollowing=true, mapFollowPaused=false, mapFollowTimer=null, mapDragActive=false;
+function freshMapFix(){return current&&Number.isFinite(current.lat)&&Number.isFinite(current.lon)&&Number.isFinite(current.fixTime)&&Date.now()-current.fixTime>=-5000&&Date.now()-current.fixTime<=30000;}
+function resumeMapFollowing(){clearTimeout(mapFollowTimer);mapFollowTimer=null;mapFollowPaused=false;if(freshMapFix()&&map&&!parkingFinding){map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}else if(!freshMapFix()){startGPS();const status=$("gpsStatus");if(status)status.textContent="Waiting for current GPS location";}}
+function pauseMapFollowing(){if(!mapFollowing||parkingFinding)return;clearTimeout(mapFollowTimer);mapFollowPaused=true;mapDragActive=true;}
+function scheduleFollowResume(){if(!mapFollowPaused)return;mapDragActive=false;clearTimeout(mapFollowTimer);mapFollowTimer=setTimeout(()=>{if(!mapDragActive&&mapFollowing&&!parkingFinding)resumeMapFollowing();},5000);}
+
+function centerOnVehicle(){if(vehicleManuallyMoved){vehicleManuallyMoved=false;vehicleDragging=false;const reset=$("resetVehicleTracking");if(reset)reset.hidden=true;if(freshMapFix())updateVehicleMarker();}mapFollowing=true;parkingFinding=false;resumeMapFollowing();}
+function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);map.createPane("vehiclePane");map.getPane("vehiclePane").style.zIndex="1100";map.getPane("vehiclePane").style.pointerEvents="none";map.on("dragstart",pauseMapFollowing);map.on("dragend",scheduleFollowResume);const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri and contributors"}).addTo(map);const streets=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});L.control.layers({"Satellite":satellite,"Streets":streets},null,{collapsed:true,position:"topright"}).addTo(map);window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:satellite}));map.on("baselayerchange",e=>window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:e.layer})));renderSavedPins();}
 function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI;const p1=toRad(a.lat),p2=toRad(b.lat),dl=toRad(b.lon-a.lon);const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (toDeg(Math.atan2(y,x))+360)%360;}
 let vehicleManuallyMoved=false,vehicleDragging=false;
 const vehicleSizeKey="rg_vehicle_size_v4";
@@ -241,7 +246,7 @@ function renderVehicleSize(){const input=$("vehicleSizeRange"),value=$("vehicleS
 $("vehicleSizeRange")?.addEventListener("input",e=>setVehicleSize(Number(e.target.value)));
 window.addEventListener("rg-restore-all-controls",()=>setVehicleSize(100));
 renderVehicleSize();
-function resetVehicleTracking(){vehicleManuallyMoved=false;vehicleDragging=false;const reset=$("resetVehicleTracking");if(reset)reset.hidden=true;if(current){updateVehicleMarker();centerOnVehicle();}else {mapFollowing=true;parkingFinding=false;startGPS();}}
+function resetVehicleTracking(){vehicleManuallyMoved=false;vehicleDragging=false;const reset=$("resetVehicleTracking");if(reset)reset.hidden=true;centerOnVehicle();}
 $("resetVehicleTracking")?.addEventListener("click",resetVehicleTracking);
 const vehicleCatalog=Array.isArray(window.roadGuardianCarCatalog)?window.roadGuardianCarCatalog:[];
 const defaultVehicle=vehicleCatalog.find(item=>item.id==="maserati")||vehicleCatalog[0];
@@ -345,7 +350,7 @@ function updatePosition(pos){
   $("gpsStatus").textContent="GPS active · ±"+Math.round(current.accuracy)+" m";
   setLocationGpsStatus("GPS active");
   $("locationText").textContent=current.lat.toFixed(5)+", "+current.lon.toFixed(5);
-  if(map){updateVehicleMarker();updateMovementTrail();if(mapFollowing&&!parkingFinding)map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
+  if(map){updateVehicleMarker();updateMovementTrail();if(mapFollowing&&!mapFollowPaused&&!parkingFinding&&freshMapFix())map.setView([current.lat,current.lon],Math.max(map.getZoom(),16),{animate:true,duration:.4});}
   if(window.__roadguardianMasterOn)updateAutoParking(current,Date.now(),pos.timestamp);if(parkingFinding)renderParkingGuidance();
   const speed=mph(current.speed);$("speed").textContent=speed==null?"--":speed+" MPH";updateDrivingMode(speed);if(speed!=null){const over=speed-Number($("limitInput").value||0);$("overBy").textContent=(over>0?over:0)+" MPH";$("speedState").textContent=over>=Number($("threshold").value)?"Above selected warning threshold":"Within selected threshold";if(over>=Number($("threshold").value)&&Date.now()-lastSpeedAlert>45000){lastSpeedAlert=Date.now();const msg="Warning. GPS speed is approximately "+speed+" miles per hour. The speed limit you entered is "+$("limitInput").value+".";showAlert("Speed warning",msg,"warning");speak(msg);addEvent("Possible speeding event",{summary:speed+" MPH / entered limit "+$("limitInput").value+" MPH"});}}}
 function updateDrivingMode(speed){const now=Date.now();if(speed!=null&&speed>=5){drivingIdleSince=0;if(!drivingModeActive){drivingModeActive=true;window.__roadguardianDrivingMode=true;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:true}}));addEvent("Driving mode started",{summary:"Automatic GPS movement detection"});showAlert("Driving mode active","GPS, trip monitoring, mapped-ahead alerts and available safety checks are active. Keep your attention on the road.","neutral");scanUpcoming(true);if(now-lastAutoWeather>10*60*1000){lastAutoWeather=now;getWeather();}}}else if(drivingModeActive){if(!drivingIdleSince)drivingIdleSince=now;if(now-drivingIdleSince>=120000){drivingModeActive=false;drivingIdleSince=0;window.__roadguardianDrivingMode=false;window.dispatchEvent(new CustomEvent("roadguardian:driving-mode",{detail:{active:false}}));addEvent("Driving mode ended",{summary:"Vehicle remained below driving-speed threshold"});showAlert("Driving mode paused","Trip monitoring has paused while the vehicle appears stationary.","neutral");}}}
@@ -416,8 +421,9 @@ async function checkTripWeather(){
   const daily=d.daily;function addDaily(title,predicate){card.append(weatherElement("h4","",title));let count=0;daily.time.forEach((date,j)=>{if(!predicate(date,j))return;count++;const row=weatherElement("div","tw-day");row.append(weatherElement("strong","tw-date",date),weatherElement("span","tw-icon",weatherIcon(daily.weather_code?.[j])),weatherElement("span","tw-description",weatherCondition(daily.weather_code?.[j])),weatherElement("strong","tw-range",weatherValue(daily.temperature_2m_min?.[j],"°")+" / "+weatherValue(daily.temperature_2m_max?.[j],"°")),weatherElement("span","tw-details","Precipitation chance "+weatherValue(daily.precipitation_probability_max?.[j],"%")+" · rain "+weatherValue(daily.rain_sum?.[j]," in")+" · snow "+weatherValue(daily.snowfall_sum?.[j]," in")+" · max wind "+weatherValue(daily.wind_speed_10m_max?.[j]," mph")));card.append(row);});return count;}addDaily("16-day forecast (local dates)",(date,j)=>j<16);const count=addDaily("Travel-day forecast · "+start+" to "+end,date=>date>=start&&date<=end);if(!count)card.append(weatherElement("p","","Selected travel dates are outside the available forecast."));else if(start<daily.time[0]||end>daily.time[daily.time.length-1])card.append(weatherElement("p","","Some selected travel dates are outside the available forecast."));return card;});
  out.replaceChildren(...cards,weatherElement("p","hint","Source: Open-Meteo. Current and hourly forecasts are for now, not necessarily when you reach this point. Daily figures cover the whole local day, not the entire route. Thunderstorm wording is based on forecast codes, not a probability. Tornado warnings are not provided."));
 }
-$("tripWeatherButton").addEventListener("click",checkTripWeather);
-let routeStops=[],routeStopMarkers=[];
+$("tripWeatherButton").addEventListener("click",checkTripWeather);$("mapRouteForm").addEventListener("submit",async e=>{e.preventDefault();const q=$("mapRouteInput").value.trim(),from=$("mapFromInput").value.trim(),msg=$("mapRouteMessage");if(!q){msg.textContent="Enter a destination town and state or full address.";return;}msg.textContent="Finding places and route…";try{centerOnVehicle();plannedOrigin=from?await geocodeStop(from):null;$("destination").value=q;await searchDestination();msg.textContent=$("routeStatus").textContent;}catch(err){msg.textContent="From location unavailable: "+err.message;}});
+$("mapAddStop").addEventListener("click",async()=>{const q=$("mapRouteInput").value.trim(),msg=$("mapRouteMessage");if(!q){msg.textContent="Enter a stop address or town.";return;}if(!activeDestination){msg.textContent="Set a destination first, then enter a stop.";return;}msg.textContent="Finding stop and updating route…";if(navigationFinished){msg.textContent="Trip complete. Start a new route to add stops.";return;}if(routeStops.length>=24){msg.textContent="This route supports up to 24 intermediate stops.";return;}const destination=activeDestination;try{const stop=await geocodeStop(q);if(destination!==activeDestination)throw Error("Destination changed; add the stop again.");routeStops.push(stop);renderStops();if(current&&plannedOrigin&&tripDistanceMeters(current,plannedOrigin)>200)plannedOrigin=null;await drawRouteTo(destination);msg.textContent=$("routeStatus").textContent;}catch(err){msg.textContent="Stop unavailable: "+err.message;}});
+const mapTurnObserver=new MutationObserver(()=>{$("mapTurnMessage").textContent=$("turnInstruction").textContent;});mapTurnObserver.observe($("turnInstruction"),{childList:true,subtree:true,characterData:true}); let routeStops=[],routeStopMarkers=[],plannedOrigin=null;
 async function geocodeStop(query){
  const found=await findDestinations(query);if(!found.length)throw Error("I couldn't find "+query);
  const p=found[0];return {lat:Number(p.lat),lon:Number(p.lon),display_name:p.display_name};
@@ -426,8 +432,8 @@ function renderStops(){const el=$("routeStopList");if(el)el.textContent=(routeSt
 async function addVerbalStop(query){
  const name=String(query||"").trim().replace(/[.!?]+$/,"");if(!name)return;
  if(!activeDestination){voiceReply("Choose a destination first, then add a stop.");return;}
- if(routeStops.length>=24){voiceReply("The route has reached its waypoint limit.");return;}
- try{voiceReply("Finding your stop at "+name+".");const destination=activeDestination,stop=await geocodeStop(name);if(destination!==activeDestination){voiceReply("The destination changed. Please add the stop again.");return;}routeStops.push(stop);renderStops();const ok=await drawRouteTo(destination);voiceReply("Added stop "+routeStops.length+": "+stop.display_name+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}catch(e){voiceReply("I couldn't add that stop. "+e.message);}
+ if(navigationFinished){voiceReply("Trip complete. Start a new route to add stops.");return;} if(routeStops.length>=24){voiceReply("The route has reached its waypoint limit.");return;}
+ try{voiceReply("Finding your stop at "+name+".");const destination=activeDestination,stop=await geocodeStop(name);if(destination!==activeDestination){voiceReply("The destination changed. Please add the stop again.");return;}routeStops.push(stop);renderStops();if(current&&plannedOrigin&&tripDistanceMeters(current,plannedOrigin)>200)plannedOrigin=null;const ok=await drawRouteTo(destination);voiceReply("Added stop "+routeStops.length+": "+stop.display_name+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}catch(e){voiceReply("I couldn't add that stop. "+e.message);}
 }
 function stopNumber(w){return ({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10})[w]||Number(w);}
 async function editStop(from,to){if(!Number.isInteger(from)||from<1||from>routeStops.length||to!==null&&(!Number.isInteger(to)||to<1||to>routeStops.length)){voiceReply("That stop number is not in the list. Say list stops to hear the order.");return;}const item=routeStops.splice(from-1,1)[0];if(to!==null)routeStops.splice(to-1,0,item);renderStops();const ok=await drawRouteTo(activeDestination);voiceReply((to===null?"Removed "+item.display_name:"Moved "+item.display_name+" to stop "+to)+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}
@@ -468,7 +474,7 @@ async function drawRouteTo(d){
  try{
   const waypoints=[...routeStops,d];
   if(waypoints.length>25)throw Error("This route has reached the waypoint limit.");
-  const coords=[current,...waypoints].map(p=>p.lon+","+p.lat).join(";");
+  if(!freshMapFix())throw Error("Current GPS location unavailable. Wait for a fresh GPS fix and try again."); const origin=(!navigationRerouting&&plannedOrigin)?plannedOrigin:current; const coords=[origin,...waypoints].map(p=>p.lon+","+p.lat).join(";");
   const route=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=true");
   if(!route.ok)throw Error("Routing service unavailable");
   const data=await route.json();if(requestVersion!==routeRequestVersion)return false;if(!data.routes?.length)throw Error("No driving route returned");
@@ -479,9 +485,9 @@ async function drawRouteTo(d){
   if(routeLayer&&map)map.removeLayer(routeLayer);
   if(map)routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#35c58b",weight:5}}).addTo(map);
   routeStopMarkers.forEach(m=>map.removeLayer(m));routeStopMarkers=[];
-  if(map){waypoints.forEach((stop,i)=>{const m=L.marker([stop.lat,stop.lon]).addTo(map).bindPopup((i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+escapeHtml(stop.display_name));routeStopMarkers.push(m);});map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}
+  if(map){if(plannedOrigin){const icon=L.divIcon({className:"route-pin route-pin-origin",html:"F",iconSize:[28,28],iconAnchor:[14,28]});const m=L.marker([plannedOrigin.lat,plannedOrigin.lon],{icon}).addTo(map).bindPopup("From: "+escapeHtml(plannedOrigin.display_name));routeStopMarkers.push(m);}waypoints.forEach((stop,i)=>{const isDestination=i===waypoints.length-1;const icon=L.divIcon({className:"route-pin "+(isDestination?"route-pin-destination":"route-pin-stop"),html:isDestination?"D":String(i+1),iconSize:[28,28],iconAnchor:[14,28]});const m=L.marker([stop.lat,stop.lon],{icon}).addTo(map).bindPopup((isDestination?"Destination":"Stop "+(i+1))+": "+escapeHtml(stop.display_name));routeStopMarkers.push(m);});if(!mapFollowing)map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});}
   const miles=(data.routes[0].distance/1609.34).toFixed(1),mins=Math.round(data.routes[0].duration/60);
-  $("routeStatus").textContent="Route · "+routeStops.length+" intermediate stops · "+miles+" miles · about "+mins+" min. "+waypoints.map((s,i)=>(i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+s.display_name).join(" → ");
+  $("routeStatus").textContent="Route · "+miles+" miles · about "+mins+" min. From: "+(origin.display_name||"current GPS")+" → "+waypoints.map((s,i)=>(i===waypoints.length-1?"Destination":"Stop "+(i+1))+": "+s.display_name).join(" → ");
   addEvent("Multi-stop route planned",{summary:routeStops.length+" stops · "+miles+" miles · "+mins+" min"});
   scanUpcoming(true);getWeather();return true;
  }catch(e){if(requestVersion===routeRequestVersion){navigationSteps=[];navigationGeometry=[];stateLines.setRoute([]);$("turnInstruction").textContent="Route unavailable. Follow posted signs.";$("routeStatus").textContent="Route unavailable: "+e.message;}return false;}
@@ -503,7 +509,7 @@ async function navigateNearestPlace(query){
  }
  throw Error("Nearest-place routing is not available for that category yet. Ask for a specific address or destination.");
 }
-async function searchDestination(asStop=false,fromVoice=false){const q=$("destination").value.trim();if(!q)return;if(asStop){await addVerbalStop(q);return;}try{$("routeStatus").textContent="Finding destination…";const a=await findDestinations(q);if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map)map.setView([d.lat,d.lon],14);routeStops=[];addEvent("Destination selected",{summary:d.display_name});const result=await drawRouteTo(d);if(fromVoice)voiceReply(result===true?"Route ready to "+d.display_name+".":result===null?"Destination found: "+d.display_name+". Waiting for GPS location or permission.":"Destination found, but routing failed. Check route status.");}catch(e){$("routeStatus").textContent="Destination search failed: "+e.message;if(fromVoice)voiceReply("Destination search failed. "+e.message);}}
+async function searchDestination(asStop=false,fromVoice=false){const q=$("destination").value.trim();if(!q)return;if(asStop){await addVerbalStop(q);return;}try{$("routeStatus").textContent="Finding destination…";const a=await findDestinations(q);if(!a.length)throw Error("No matching place found");const d=a[0];d.lat=Number(d.lat);d.lon=Number(d.lon);if(map&&!mapFollowing)map.setView([d.lat,d.lon],14);routeStops=[];addEvent("Destination selected",{summary:d.display_name});const result=await drawRouteTo(d);if(fromVoice)voiceReply(result===true?"Route ready to "+d.display_name+".":result===null?"Destination found: "+d.display_name+". Waiting for GPS location or permission.":"Destination found, but routing failed. Check route status.");}catch(e){$("routeStatus").textContent="Destination search failed: "+e.message;if(fromVoice)voiceReply("Destination search failed. "+e.message);}}
 async function nearby(kind){if(!current){showAlert("GPS needed","Enable GPS to search nearby places.","warning");return;}const tags={fuel:'node["amenity"="fuel"]',restaurant:'node["amenity"="restaurant"]',cafe:'node["amenity"="cafe"]',toilets:'node["amenity"="toilets"]'};const query='[out:json][timeout:15];('+tags[kind]+'(around:5000,'+current.lat+','+current.lon+'););out center 12;';$("nearbyResults").textContent="Searching OpenStreetMap…";try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:query});const data=await r.json();const items=(data.elements||[]).slice(0,10);$("nearbyResults").innerHTML=items.length?items.map(x=>{const lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon,name=x.tags?.name||kind;return '<div class="result"><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(x.tags?.["addr:street"]||"Nearby mapped place")+'</span>'+(lat?'<br><a target="_blank" rel="noopener" href="https://waze.com/ul?ll='+lat+','+lon+'&amp;navigate=yes">Open in Waze</a>':"")+'</div>';}).join(""):"No mapped places found nearby.";addEvent("Nearby search",{summary:kind+" · "+items.length+" results"});}catch(e){$("nearbyResults").textContent="Nearby search failed: "+e.message;}}
 
 const announcedUpcoming=new Map();let lastUpcomingScan=0,lastUpcomingPosition=null;

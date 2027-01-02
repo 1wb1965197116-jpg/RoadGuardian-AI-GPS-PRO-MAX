@@ -235,8 +235,8 @@ function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI
 let vehicleManuallyMoved=false,vehicleDragging=false;
 const vehicleSizeKey="rg_vehicle_size_v4";
 let vehicleSize=100;
-try{const saved=localStorage.getItem(vehicleSizeKey),n=Number(saved);if(saved!==null&&Number.isInteger(n)&&n>=100&&n<=500&&n%100===0)vehicleSize=n;else localStorage.setItem(vehicleSizeKey,"100");localStorage.removeItem("rg_vehicle_half_size");localStorage.removeItem("rg_vehicle_size_v2");localStorage.removeItem("rg_vehicle_size_v3");}catch(e){}
-function setVehicleSize(n){vehicleSize=Number.isFinite(n)&&n>=100&&n<=500&&n%100===0?n:100;try{localStorage.setItem(vehicleSizeKey,String(vehicleSize));}catch(e){}renderVehicleSize();}
+try{const saved=localStorage.getItem(vehicleSizeKey),n=Number(saved);if(saved!==null&&Number.isInteger(n)&&n>=100&&n<=500)vehicleSize=n;else localStorage.setItem(vehicleSizeKey,"100");localStorage.removeItem("rg_vehicle_half_size");localStorage.removeItem("rg_vehicle_size_v2");localStorage.removeItem("rg_vehicle_size_v3");}catch(e){}
+function setVehicleSize(n){vehicleSize=Number.isFinite(n)&&n>=100&&n<=500?n:100;try{localStorage.setItem(vehicleSizeKey,String(vehicleSize));}catch(e){}renderVehicleSize();}
 function renderVehicleSize(){const input=$("vehicleSizeRange"),value=$("vehicleSizeValue");if(input)input.value=String(vehicleSize);if(value)value.textContent=vehicleSize+"%";const art=marker?.getElement()?.querySelector(".rg-car-marker");if(art){art.style.width=(38*vehicleSize/100)+"px";art.style.height=(38*vehicleSize/100)+"px";art.style.fontSize=(24*vehicleSize/100)+"px";art.style.borderWidth=(2*vehicleSize/100)+"px";}}
 $("vehicleSizeRange")?.addEventListener("input",e=>setVehicleSize(Number(e.target.value)));
 window.addEventListener("rg-restore-all-controls",()=>setVehicleSize(100));

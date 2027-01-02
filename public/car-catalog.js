@@ -127,6 +127,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 17 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 17 L30 8 Q27 2 21 2Z\" fill=\"#795a48\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2a3e4b\"/><path d=\"M11 22 L16 25 L13 31 H10Z M31 22 L26 25 L29 31 H32Z\" fill=\"#272e31\"/><path d=\"M12 36 H30 M15 33 H27\" stroke=\"#e5d3aa\" stroke-width=\"1.5\"/></svg>"
   },
   {
+    "id": "ferrari-sf90-stradale",
+    "name": "Ferrari SF90 Stradale-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 8 Q27 2 21 2Z\" fill=\"#d71e2a\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M11 23 L15 25 L13 31 H10Z M31 23 L27 25 L29 31 H32Z\" fill=\"#222e36\"/><path d=\"M14 33 H28 M16 36 H26\" stroke=\"#f9c6b4\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

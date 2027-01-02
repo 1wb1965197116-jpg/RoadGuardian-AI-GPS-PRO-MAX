@@ -229,6 +229,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#aeb7bb\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 22 H14Z\" fill=\"#263e4b\"/><circle cx=\"21\" cy=\"18\" r=\"2\" fill=\"#8195a0\"/><circle cx=\"21\" cy=\"34\" r=\"4\" fill=\"#27353b\" stroke=\"#edf3f5\" stroke-width=\"1\"/><path d=\"M12 24 L15 27 M30 24 L27 27\" stroke=\"#e57c32\" stroke-width=\"1.5\"/></svg>"
   },
   {
+    "id": "apollo-intensa-emozione",
+    "name": "Apollo Intensa Emozione-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 5 L31 11 L34 21 L32 35 L28 40 H14 L10 35 L8 21 L11 11 L15 5Z\" fill=\"#692e66\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M10 15 L16 19 M32 15 L26 19 M10 34 L15 30 M32 34 L27 30 M10 37 H32\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

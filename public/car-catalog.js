@@ -13,6 +13,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ef2430\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "laferrari",
+    "name": "LaFerrari-style hypercar",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q17 2 13 6 L8 15 L9 33 Q11 39 15 40 H27 Q31 39 33 33 L34 15 L29 6 Q25 2 21 2Z\" fill=\"#d10d20\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M12 9 L17 12 L14 17 L10 15Z M30 9 L25 12 L28 17 L32 15Z\" fill=\"#171c24\"/><path d=\"M15 14 Q21 10 27 14 L28 20 H14Z\" fill=\"#283d4a\" stroke=\"#9ad6e4\" stroke-width=\".7\"/><path d=\"M14 23 L11 31 L15 30 L18 24 M28 23 L31 31 L27 30 L24 24\" fill=\"#7a0b15\"/><path d=\"M15 32 Q21 29 27 32 L26 35 H16Z\" fill=\"#202930\"/><path d=\"M17 6 H25\" stroke=\"#f1c243\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "lamborghini",
     "name": "Lamborghini-style",
     "group": "Sports and luxury",

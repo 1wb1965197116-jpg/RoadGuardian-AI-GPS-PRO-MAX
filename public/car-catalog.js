@@ -79,6 +79,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 11 10 L9 20 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L33 20 L31 10 Q28 2 21 2Z\" fill=\"#55aee0\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#233c4c\"/><path d=\"M15 31 Q21 28 27 31 L27 34 H15Z\" fill=\"#23343c\"/><path d=\"M13 22 L17 24 L14 31 M29 22 L25 24 L28 31\" fill=\"none\" stroke=\"#ddebf5\" stroke-width=\"1.4\"/></svg>"
   },
   {
+    "id": "mercedes-amg-one",
+    "name": "Mercedes-AMG One-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 18 L30 8 Q27 2 21 2Z\" fill=\"#abb3ba\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2b4351\"/><path d=\"M15 30 Q21 27 27 30 L27 34 H15Z\" fill=\"#27343c\"/><path d=\"M21 3 V12 M12 29 L15 24 M30 29 L27 24\" fill=\"none\" stroke=\"#3e5967\" stroke-width=\"1.4\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

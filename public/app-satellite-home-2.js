@@ -233,6 +233,10 @@ function centerOnVehicle(){if(vehicleManuallyMoved){vehicleManuallyMoved=false;v
 function initMap(){if(!window.L){$("routeStatus").textContent="Map library did not load. Check internet access.";return;}map=L.map("map").setView([39.5,-98.35],4);map.createPane("vehiclePane");map.getPane("vehiclePane").style.zIndex="1100";map.getPane("vehiclePane").style.pointerEvents="none";map.on("dragstart",()=>{mapFollowing=false;});const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri and contributors"}).addTo(map);const streets=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});L.control.layers({"Satellite":satellite,"Streets":streets},null,{collapsed:true,position:"topright"}).addTo(map);window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:satellite}));map.on("baselayerchange",e=>window.dispatchEvent(new CustomEvent("roadguardian-map-ready",{detail:e.layer})));renderSavedPins();}
 function bearingBetween(a,b){const toRad=n=>n*Math.PI/180,toDeg=n=>n*180/Math.PI;const p1=toRad(a.lat),p2=toRad(b.lat),dl=toRad(b.lon-a.lon);const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (toDeg(Math.atan2(y,x))+360)%360;}
 let vehicleManuallyMoved=false,vehicleDragging=false;
+let vehicleHalfSize=false;try{vehicleHalfSize=localStorage.getItem("rg_vehicle_half_size")==="true"}catch(e){}
+function renderVehicleSize(){const button=$("vehicleSizeToggle");if(button){button.textContent=vehicleHalfSize?"Full-size car":"Half-size car";button.setAttribute("aria-pressed",String(vehicleHalfSize));}const art=marker?.getElement()?.querySelector(".rg-car-marker");if(art)art.classList.toggle("rg-car-half",vehicleHalfSize);}
+$("vehicleSizeToggle")?.addEventListener("click",()=>{vehicleHalfSize=!vehicleHalfSize;try{localStorage.setItem("rg_vehicle_half_size",String(vehicleHalfSize))}catch(e){}renderVehicleSize();});
+renderVehicleSize();
 function resetVehicleTracking(){vehicleManuallyMoved=false;vehicleDragging=false;const reset=$("resetVehicleTracking");if(reset)reset.hidden=true;if(current){updateVehicleMarker();centerOnVehicle();}else {mapFollowing=true;parkingFinding=false;startGPS();}}
 $("resetVehicleTracking")?.addEventListener("click",resetVehicleTracking);
 const vehicleCatalog=Array.isArray(window.roadGuardianCarCatalog)?window.roadGuardianCarCatalog:[];
@@ -264,6 +268,7 @@ function updateVehicleMarker(){
     marker.on("dragstart",()=>{vehicleDragging=true;vehicleManuallyMoved=true;mapFollowing=false;marker.closePopup();const reset=$("resetVehicleTracking");if(reset)reset.hidden=false;});
     marker.on("dragend",()=>{vehicleDragging=false;});
   }else if(!vehicleManuallyMoved&&!vehicleDragging)marker.setLatLng([current.lat,current.lon]);
+  renderVehicleSize();
   const el=marker.getElement()?.querySelector(".rg-car-marker");
   if(el&&Number.isFinite(current.heading))el.style.transform="rotate("+current.heading+"deg)";
 }

@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const key='rg_home_control_positions_v1',map=document.getElementById('map'),panel=document.getElementById('mapPanel');
- const entries=[['speed','.stats'],['street','#homeStreetView'],['recenter','#homeRecenter'],['position','#resetVehicleTracking'],['sidebar','#sidebarToggle'],['zoom','.leaflet-control-zoom'],['layers','.leaflet-control-layers']];
+ const entries=[['speed','.stats'],['street','#homeStreetView'],['recenter','#homeRecenter'],['position','#resetVehicleTracking'],['size','#vehicleSizeToggle'],['sidebar','#sidebarToggle'],['zoom','.leaflet-control-zoom'],['layers','.leaflet-control-layers']];
  let positions={};try{positions=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  const enabled=()=>!document.body.classList.contains('navigation-view')&&!panel.classList.contains('map-full-page');
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(positions))}catch{}};
@@ -17,7 +17,7 @@
  function end(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){const b=bounds(),r=el.getBoundingClientRect();positions[id]={x:r.left-b.left,y:r.top-b.top};checked.add(id);save();suppress=true;e.preventDefault();e.stopPropagation();setTimeout(()=>{suppress=false},500);}drag=null;}
  el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true);el.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
  }
- const names={speed:'Current speed',street:'Street View',recenter:'Recenter',position:'Back to my position',sidebar:'Open sidebar',zoom:'Zoom controls',layers:'Map layers chevron'};
+ const names={speed:'Current speed',street:'Street View',recenter:'Recenter',position:'Back to my position',size:'Car size',sidebar:'Open sidebar',zoom:'Zoom controls',layers:'Map layers chevron'};
  const menu=document.createElement('details');menu.id='rgControlReset';const summary=document.createElement('summary');summary.textContent='Reset controls';const select=document.createElement('select');select.setAttribute('aria-label','Choose a map control to reset');for(const [id] of entries){const option=document.createElement('option');option.value=id;option.textContent=names[id];select.append(option)}const reset=document.createElement('button');reset.type='button';reset.textContent='Reset selected';reset.onclick=()=>{const id=select.value;delete positions[id];save();const spec=entries.find(x=>x[0]===id);const el=spec&&document.querySelector(spec[1]);if(el)restore(el);};const all=document.createElement('button');all.type='button';all.textContent='Restore all controls';all.onclick=()=>{positions={};save();for(const [,selector] of entries){const el=document.querySelector(selector);if(el)restore(el);}menu.open=false;};menu.append(summary,all,select,reset);document.body.append(menu);
  function scan(){for(const [id,selector] of entries){const el=document.querySelector(selector);if(el)setup(el,id)}update();}
  new MutationObserver(scan).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['class']});new MutationObserver(update).observe(panel,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);window.visualViewport?.addEventListener('scroll',update);scan();

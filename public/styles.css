@@ -212,3 +212,7 @@ body:not(.navigation-view) .rg-moved-control{position:fixed!important;right:auto
 
 .rg-vehicle-icon{display:grid!important;place-items:center;pointer-events:auto;touch-action:none}
 .rg-vehicle-icon,.rg-vehicle-icon *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.rg-car-marker.rg-car-half{width:19px;height:19px;font-size:12px;border-width:1px}
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#vehicleSizeToggle{display:block!important;position:absolute;z-index:702;right:12px;bottom:210px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}
+.map-panel.map-full-page>#vehicleSizeToggle{display:block!important;position:fixed;z-index:702;right:12px;bottom:155px;pointer-events:auto;min-height:44px}

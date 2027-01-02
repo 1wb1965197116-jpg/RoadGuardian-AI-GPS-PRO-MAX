@@ -227,3 +227,4 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#vehicleSizeToggle{disp
 
 #mapPanel>#guidanceMute{position:absolute;z-index:703;left:12px;bottom:80px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}
 .map-panel.map-full-page>#guidanceMute{position:fixed;bottom:80px}
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-panel.map-full-page>#guidanceMute{display:block!important}

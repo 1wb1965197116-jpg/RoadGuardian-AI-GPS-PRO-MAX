@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const script=fs.readFileSync('public/app-satellite-home-2.js','utf8');const catalogSource=fs.readFileSync('public/car-catalog.js','utf8');
 function boot(saved){
- const store={...(saved||{})}; const storage={getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v};
+ const store={...(saved||{})}; const storage={getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};
  function node(){return {value:'',children:[],events:{},appendChild(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this.events[k]=fn}}}
  const select=node(),search=node(),status=node(),settings=node(),settingsPreview=node(),reset=node();reset.hidden=true;settings.open=true;let icon=null,location=null;let inner={style:{},classList:{toggle(k,v){inner[k]=v}}};const marker={closePopup(){this.closed=true},setIcon(x){icon=x},setLatLng(x){location=x},getElement(){return {querySelector(){return inner}}}};
  const ctx={window:{},localStorage:storage,document:{createElement:()=>node()},$:id=>({vehicleStyle:select,vehicleStyleSearch:search,vehicleStyleStatus:status,vehicleSettings:settings,vehicleSettingsPreview:settingsPreview,resetVehicleTracking:reset})[id],L:{divIcon:x=>x},marker,current:{lat:40,lon:-74,heading:90},map:{},mapFollowing:true,parkingFinding:false,centerOnVehicle(){ctx.centered=true},startGPS(){ctx.started=true},Number};vm.createContext(ctx);vm.runInContext(catalogSource,ctx);vm.runInContext(script.slice(script.indexOf('let vehicleManuallyMoved='),script.indexOf('function updateMovementTrail()')),ctx);

@@ -79,6 +79,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#2f9f80\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"8\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "scion",
+    "name": "Scion-style boxy hatchback",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 3 Q21 1 30 3 L32 7 V35 Q31 39 28 40 H14 Q11 39 10 35 V7Z\" fill=\"#c9d5da\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 10 Q21 8 29 10 V17 H13Z M13 28 H29 V34 H13Z\" fill=\"#456979\"/><path d=\"M13 21 H29 M13 26 H29\" stroke=\"#728992\" stroke-width=\"1\"/><path d=\"M13 5 H29\" stroke=\"#eefaff\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
     "id": "suv",
     "name": "SUV",
     "group": "Everyday",

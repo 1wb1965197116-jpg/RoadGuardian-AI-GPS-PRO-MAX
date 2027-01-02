@@ -217,6 +217,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 9 Q28 2 21 2Z\" fill=\"#df821c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 21 Q21 18 28 21 V29 H14Z M16 23 H19 V27 H16Z M23 23 H26 V27 H23Z\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1\"/><path d=\"M14 34 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "ferrari-monza-sp2",
+    "name": "Ferrari Monza SP2-style barchetta",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q16 2 13 9 L10 20 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L32 20 L29 9 Q26 2 21 2Z\" fill=\"#ba2229\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M15 20 H19 V28 H15Z M23 20 H27 V28 H23Z M21 4 V17\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1\"/><path d=\"M14 34 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

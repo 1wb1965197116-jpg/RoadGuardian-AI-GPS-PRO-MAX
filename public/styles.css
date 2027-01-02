@@ -202,3 +202,6 @@ body.navigation-view #homeStreetView,.map-panel.map-full-page #homeStreetView{di
 .rg-car-marker img{width:100%;height:100%;object-fit:contain;display:block}.rg-marker-picker-list button{display:flex;align-items:center;gap:8px}.rg-car-thumb{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center}.rg-car-thumb img,.rg-car-thumb svg{width:36px;height:36px;object-fit:contain}.rg-car-preview:not([hidden]){display:grid;grid-template-columns:80px 1fr;align-items:center;gap:6px}.rg-car-preview-art{grid-row:span 2;width:80px;height:80px;display:grid;place-items:center}.rg-car-preview-art img,.rg-car-preview-art svg{width:80px;height:80px;object-fit:contain}.rg-car-preview button{min-height:44px}
 
 .rg-vehicle-icon.leaflet-marker-draggable{touch-action:none;cursor:grab}
+
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#resetVehicleTracking:not([hidden]){display:block!important;position:absolute;z-index:702;right:12px;bottom:155px;background:#075db5;color:white;border:2px solid white;min-height:44px}
+.map-panel.map-full-page>#resetVehicleTracking:not([hidden]){display:block!important;position:fixed;z-index:702;right:12px;bottom:100px;background:#075db5;color:white;border:2px solid white;min-height:44px;pointer-events:auto}

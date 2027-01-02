@@ -385,6 +385,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 5 L31 11 L34 21 L32 34 L28 40 H14 L10 34 L8 21 L11 11 L15 5Z\" fill=\"#b85e29\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 10 L28 15 L27 21 H15Z\" fill=\"#263c48\"/><path d=\"M10 21 L15 26 M32 21 L27 26 M10 37 H32 M13 33 H29\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.8\"/><path d=\"M14 9 H17 M25 9 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "ruf-ctr-yellowbird",
+    "name": "RUF CTR Yellowbird-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q28 2 21 2Z\" fill=\"#eac923\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z M14 29 H28 V33 H14Z\" fill=\"#263c48\"/><path d=\"M12 9 H15 M27 9 H30 M12 36 H30\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 34 H27\" stroke=\"#e6573d\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

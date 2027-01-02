@@ -3,44 +3,62 @@ window.roadGuardianCarCatalog = [
   {
     "id": "maserati",
     "name": "Maserati-style sports car",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#b51d36\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><path d=\"M21 4 V8 M18.5 5 L21 7 L23.5 5\" fill=\"none\" stroke=\"white\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "ferrari",
     "name": "Ferrari-style",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ef2430\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "lamborghini",
     "name": "Lamborghini-style",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#e5be18\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 L30 9 L33 30 L29 40 H13 L9 30 L12 9Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "porsche",
     "name": "Porsche-style",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#d8dce3\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "corvette",
     "name": "Corvette-style",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ec7b1b\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 L30 9 L33 30 L29 40 H13 L9 30 L12 9Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "mustang",
     "name": "Mustang-style",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#126cd2\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
   },
   {
     "id": "sports",
     "name": "Sports car",
-    "group": "Sports",
+    "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ecad26\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "range-rover",
+    "name": "Range Rover-style luxury SUV",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 3 Q21 1 30 3 L32 9 V34 Q31 39 28 40 H14 Q11 39 10 34 V9Z\" fill=\"#52655c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 11 Q21 8 29 11 L29 17 H13Z M13 28 H29 V34 H13Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29 M13 26 H29\" stroke=\"#24352e\"/><path d=\"M13 5 H29\" stroke=\"#eee\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
+    "id": "aston-martin",
+    "name": "Aston Martin-style luxury GT",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 11 10 L9 21 L11 34 Q12 40 21 40 Q30 40 31 34 L33 21 L31 10 Q28 2 21 2Z\" fill=\"#126a58\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 13 Q21 8 28 13 L28 18 H14Z M15 29 Q21 26 27 29 L28 33 H14Z\" fill=\"#a9dcea\"/><path d=\"M14 6 L21 8 L28 6 M21 3 V8\" fill=\"none\" stroke=\"#d8e6de\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "mercedes-amg",
+    "name": "Mercedes-AMG-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 11 10 L10 31 Q11 39 15 40 H27 Q31 39 32 31 L31 10 Q28 2 21 2Z\" fill=\"#a3abb5\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 13 Q21 9 28 13 L28 18 H14Z M14 29 H28 L27 34 H15Z\" fill=\"#253c4b\"/><path d=\"M18 5 H24 M21 4 V8\" stroke=\"#384c55\"/></svg>"
   },
   {
     "id": "sedan",

@@ -223,3 +223,4 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#vehicleSizeToggle{disp
 
 .rg-control-collapsed{visibility:hidden!important}.rg-collapse-pill{position:fixed;z-index:10009;width:36px;height:36px;min-height:36px;padding:0;border:2px solid white;border-radius:18px;background:#075db5;color:white;font:bold 21px/1 system-ui;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .rg-collapse-pill{min-width:36px!important;max-width:36px!important;box-sizing:border-box}
+.rg-car-marker{background:transparent;border-style:none;box-shadow:none}

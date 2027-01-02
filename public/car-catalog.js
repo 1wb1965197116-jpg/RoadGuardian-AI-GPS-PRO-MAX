@@ -193,6 +193,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q13 2 11 10 L10 32 Q11 39 16 40 H26 Q31 39 32 32 L31 10 Q29 2 21 2Z\" fill=\"#1e548e\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M14 23 Q21 29 28 23 M17 26 H25\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "mercedes-slr-stirling-moss",
+    "name": "Mercedes-Benz SLR McLaren Stirling Moss-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L10 20 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L32 20 L30 9 Q27 2 21 2Z\" fill=\"#c0c9ce\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M16 24 H19 V29 H16Z M23 24 H26 V29 H23Z\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

@@ -289,6 +289,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 19 L32 34 L28 40 H14 L10 34 L8 19 L11 10 L14 5Z\" fill=\"#a7adb1\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M15 20 H19 V27 H15Z M23 20 H27 V27 H23Z M10 36 H32\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "bugatti-bolide",
+    "name": "Bugatti Bolide-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 5 L31 11 L34 20 L32 34 L28 40 H14 L10 34 L8 20 L11 11 L15 5Z\" fill=\"#315da6\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 10 L28 15 L27 21 H15Z M10 35 H32 M12 25 L16 30 M30 25 L26 30\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

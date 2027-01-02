@@ -163,6 +163,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 2 H30 Q33 3 33 8 V34 Q32 40 29 40 H13 Q10 40 9 34 V8 Q9 3 12 2Z\" fill=\"#667079\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 13 Q21 10 29 13 L29 19 H13Z M13 29 H29 V34 H13Z\" fill=\"#324957\"/><path d=\"M14 5 H28 M21 3 V7 M13 23 H29\" stroke=\"#e4eff4\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "lamborghini-diablo-sv",
+    "name": "Lamborghini Diablo SV-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 21 L32 34 L28 40 H14 L10 34 L8 21 L11 10 L14 5Z\" fill=\"#f0cf2b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 11 L28 15 L27 21 H15Z\" fill=\"#273c49\"/><path d=\"M12 10 H17 M25 10 H30 M11 26 L15 29 M31 26 L27 29\" stroke=\"#29333a\" stroke-width=\"1.5\"/><path d=\"M12 36 H30\" stroke=\"#222b30\" stroke-width=\"2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

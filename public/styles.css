@@ -196,3 +196,5 @@ body:not(.navigation-view) #sidebarToggle{pointer-events:auto}
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#homeStreetView{display:block!important;position:absolute;right:12px;bottom:100px;z-index:701;max-width:min(90vw,340px)}
 body.navigation-view #homeStreetView,.map-panel.map-full-page #homeStreetView{display:none!important}
 .nav-options a[aria-disabled=true]{opacity:1}
+
+.rg-marker-picker-popup .leaflet-popup-content{width:min(260px, calc(100vw - 88px))!important;margin:12px}.rg-marker-picker{display:grid;gap:7px}.rg-marker-picker input{width:100%;font-size:16px}.rg-marker-picker-list{max-height:min(180px, 32vh);overflow-y:auto;overscroll-behavior:contain;display:grid;gap:3px}.rg-marker-picker-list button{width:100%;min-height:44px;text-align:left;padding:8px 10px;font-size:13px}.rg-marker-picker-list button[aria-pressed="true"]{border-color:#35c58b}

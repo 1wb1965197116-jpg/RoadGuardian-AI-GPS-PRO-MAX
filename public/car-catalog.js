@@ -97,6 +97,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 4 L30 10 L34 18 L32 35 L28 40 H14 L10 35 L8 18 L12 10 L15 4Z\" fill=\"#135c4e\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#283d4d\" stroke=\"#a6d7e6\" stroke-width=\".7\"/><path d=\"M11 21 L16 23 L13 32 H10Z M31 21 L26 23 L29 32 H32Z\" fill=\"#182a2a\"/><path d=\"M15 33 H27 M12 37 H30\" stroke=\"#dbed6c\" stroke-width=\"1.5\"/><path d=\"M20 3 H22 V10 H20Z\" fill=\"#b3dc66\"/></svg>"
   },
   {
+    "id": "mclaren-senna",
+    "name": "McLaren Senna-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 18 L30 8 Q27 2 21 2Z\" fill=\"#f5801e\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#283e4c\"/><path d=\"M11 21 L16 24 L13 31 H10Z M31 21 L26 24 L29 31 H32Z\" fill=\"#26343b\"/><path d=\"M12 36 H30 M13 33 H29\" stroke=\"#252b2f\" stroke-width=\"2\"/><path d=\"M18 5 H24\" stroke=\"#e1eff5\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

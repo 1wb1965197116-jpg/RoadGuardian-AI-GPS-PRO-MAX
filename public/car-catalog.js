@@ -391,6 +391,24 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q28 2 21 2Z\" fill=\"#eac923\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z M14 29 H28 V33 H14Z\" fill=\"#263c48\"/><path d=\"M12 9 H15 M27 9 H30 M12 36 H30\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 34 H27\" stroke=\"#e6573d\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "toyota-supra-a80",
+    "name": "Toyota Supra A80-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L10 19 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 19 L30 9 Q28 2 21 2Z\" fill=\"#e89b21\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z M14 29 Q21 26 28 29 L27 33 H15Z\" fill=\"#293e49\"/><path d=\"M13 10 L16 12 M29 10 L26 12 M11 36 H31 M14 34 H28\" fill=\"none\" stroke=\"#29343b\" stroke-width=\"1.5\"/><path d=\"M14 34 H28\" stroke=\"#ee6b60\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "nissan-skyline-gt-r-r34",
+    "name": "Nissan Skyline GT-R R34-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M13 3 Q21 1 29 3 L32 9 V34 Q31 39 28 40 H14 Q11 39 10 34 V9Z\" fill=\"#2875bd\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z M14 29 Q21 26 28 29 L27 33 H15Z\" fill=\"#293e49\"/><path d=\"M14 7 H28 M15 9 H27 M12 35 H30 M10 37 H32\" fill=\"none\" stroke=\"#29343b\" stroke-width=\"1.5\"/><path d=\"M14 34 H28\" stroke=\"#ee6b60\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "acura-nsx-na1",
+    "name": "Acura NSX NA1-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 34 Q11 39 15 40 H27 Q31 39 32 34 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#d52832\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z M14 29 Q21 26 28 29 L27 33 H15Z\" fill=\"#293e49\"/><path d=\"M12 9 H16 M26 9 H30 M12 23 L15 25 M30 23 L27 25 M11 36 H31\" fill=\"none\" stroke=\"#29343b\" stroke-width=\"1.5\"/><path d=\"M14 34 H28\" stroke=\"#ee6b60\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

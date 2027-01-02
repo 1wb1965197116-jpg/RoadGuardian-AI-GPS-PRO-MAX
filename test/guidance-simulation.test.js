@@ -1,0 +1,7 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('public/app-satellite-home-2.js','utf8');const code=src.slice(src.indexOf('let navigationSteps='),src.indexOf('let routeRequestVersion='));
+let muted=false;const spoken=[];const el={textContent:''};const ctx={current:null,activeDestination:{},Math,Set,Promise,$:id=>id==='voiceToggle'?{checked:true}:el,speak:x=>spoken.push(x),guidanceMuted:()=>muted,drawRouteTo:()=>{},tripDistanceMeters:(a,b)=>Math.abs(a.lon-b.lon)*111000};vm.createContext(ctx);vm.runInContext(code,ctx);
+function reset(modifier,name){ctx.steps=[{point:{lat:0,lon:200/111000},maneuver:{type:modifier==='straight'?'continue':'turn',modifier},name},{point:{lat:0,lon:1000/111000},maneuver:{type:'arrive'}}];vm.runInContext('navigationSteps=steps;navigationGeometry=[];navigationIndex=0;navigationPrompts=new Set();navigationPreviousDistance=null;navigationFinished=false',ctx);spoken.length=0;}
+function at(n){ctx.current={lat:0,lon:n/111000};vm.runInContext('updateTurnInstruction()',ctx)}
+for(const dir of ['left','right','straight']){reset(dir,'Main Street');at(105);at(110);at(190);at(192);assert.equal(spoken.length,2);assert(spoken[0].includes(dir));assert(spoken[0].includes('Main Street'));assert(spoken[1].includes('now'));}
+reset('left','Main Street');muted=true;at(105);at(190);assert.equal(spoken.length,0);muted=false;at(191);assert.equal(spoken.length,0);console.log('guidance simulations passed');

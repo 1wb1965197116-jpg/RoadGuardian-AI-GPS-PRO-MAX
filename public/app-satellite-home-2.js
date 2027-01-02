@@ -431,6 +431,10 @@ async function addVerbalStop(query){
 }
 function stopNumber(w){return ({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10})[w]||Number(w);}
 async function editStop(from,to){if(!Number.isInteger(from)||from<1||from>routeStops.length||to!==null&&(!Number.isInteger(to)||to<1||to>routeStops.length)){voiceReply("That stop number is not in the list. Say list stops to hear the order.");return;}const item=routeStops.splice(from-1,1)[0];if(to!==null)routeStops.splice(to-1,0,item);renderStops();const ok=await drawRouteTo(activeDestination);voiceReply((to===null?"Removed "+item.display_name:"Moved "+item.display_name+" to stop "+to)+(ok===true?". Route updated.":ok===null?". Waiting for GPS.":". Route could not be updated."));}
+let guidanceMuteState=false;
+function guidanceMuted(){return guidanceMuteState;}
+function initGuidanceControl(){const b=$("guidanceMute");if(!b)return;try{guidanceMuteState=localStorage.getItem("rg_guidance_muted")==="1";}catch(e){}const render=()=>{b.textContent=guidanceMuteState?"🔇 Guidance muted":"🔊 Guidance on";b.setAttribute("aria-pressed",String(guidanceMuteState));b.setAttribute("aria-label",guidanceMuteState?"Unmute turn guidance":"Mute turn guidance");};b.addEventListener("click",()=>{guidanceMuteState=!guidanceMuteState;try{localStorage.setItem("rg_guidance_muted",guidanceMuteState?"1":"0");}catch(e){}render();});render();}
+initGuidanceControl();
 let navigationSteps=[],navigationIndex=0,navigationPrompts=new Set(),navigationPreviousDistance=null,navigationFinished=false,navigationRerouting=false,navigationGeometry=[];
 function turnText(step){const m=step.maneuver||{},type=m.type||"turn",modifier=m.modifier||"",road=step.name?" onto "+step.name:"";if(type==="arrive")return "Arrive at "+(step.name||"your destination");if(type==="roundabout"||type==="rotary")return "Enter the roundabout"+(m.exit?" and take exit "+m.exit:"")+road;if(type==="merge")return "Merge"+(modifier?" "+modifier:"")+road;if(type==="fork")return "At the fork, keep "+(modifier||"along the route")+road;if(type==="continue"||type==="new name"||type==="notification")return "Continue"+(modifier?" "+modifier:"")+road;return "Turn "+(modifier||"as shown")+road;}
 function distanceToRoute(point,vertices){
@@ -441,21 +445,21 @@ function updateTurnInstruction(){
  const el=$("turnInstruction");if(!el||!current||!navigationSteps.length||navigationFinished)return;
  if(navigationGeometry.length&&distanceToRoute(current,navigationGeometry)>200){
   el.textContent="You appear off route. Recalculating. Follow posted signs.";
-  if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
+  if(!navigationRerouting&&activeDestination){navigationRerouting=true;if(!guidanceMuted())speak("You appear off route. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  let step=navigationSteps[navigationIndex],distance=tripDistanceMeters(current,step.point);
- if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();setWazeCoordinates($("routeWazeLink"),routeStops[0]||activeDestination);renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";speak(el.textContent);return;}
+ if(step.maneuver.type==="arrive"&&distance<=12){if(step.intermediate){const stop=routeStops.shift();setWazeCoordinates($("routeWazeLink"),routeStops[0]||activeDestination);renderStops();navigationIndex++;navigationPreviousDistance=null;el.textContent="Arrived at stop: "+(stop?.display_name||step.stopName)+". Continuing to the next location.";if(!guidanceMuted())speak(el.textContent);return;}navigationFinished=true;el.textContent="Arrived at "+(step.stopName||step.name||"your destination")+". Navigation complete.";if(!guidanceMuted())speak(el.textContent);return;}
  if(navigationPreviousDistance!==null&&navigationPreviousDistance>12&&distance>navigationPreviousDistance+20){
   el.textContent="Navigation position uncertain. Recalculating. Follow posted signs.";
-  if(!navigationRerouting&&activeDestination){navigationRerouting=true;speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
+  if(!navigationRerouting&&activeDestination){navigationRerouting=true;if(!guidanceMuted())speak("Navigation position uncertain. Recalculating.");Promise.resolve(drawRouteTo(activeDestination)).finally(()=>{navigationRerouting=false;});}return;
  }
  const passed=navigationPreviousDistance!==null&&navigationPreviousDistance<=12&&distance>navigationPreviousDistance+3;
  if(passed&&navigationIndex<navigationSteps.length-1){navigationIndex++;navigationPreviousDistance=null;step=navigationSteps[navigationIndex];distance=tripDistanceMeters(current,step.point);}
  navigationPreviousDistance=distance;
  const text=turnText(step),rounded=distance<160?Math.max(10,Math.round(distance*3.28084/50)*50)+" feet":(distance/1609.344).toFixed(1)+" miles";
  el.textContent="Next: "+text+" in about "+rounded+". Follow posted signs; GPS and route instructions can be inaccurate.";
- const stage=distance<=150?"near":distance<=800?"ahead":null,key=navigationIndex+":"+stage;
- if(stage&&!navigationPrompts.has(key)){navigationPrompts.add(key);speak("In about "+rounded+", "+text+".");}
+ const stage=distance<=12?"now":distance<=100?"approach":null,key=navigationIndex+":"+stage;
+ if(stage&&!navigationPrompts.has(key)){navigationPrompts.add(key);if(!guidanceMuted()&&$("voiceToggle")?.checked)speak(stage==="now"?(step.maneuver.type==="turn"?"Turn now.":text+" now."):"In about "+rounded+", "+text+".");}
 }
 let routeRequestVersion=0;
 async function drawRouteTo(d){

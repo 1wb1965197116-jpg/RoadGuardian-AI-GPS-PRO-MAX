@@ -169,6 +169,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 21 L32 34 L28 40 H14 L10 34 L8 21 L11 10 L14 5Z\" fill=\"#f0cf2b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 11 L28 15 L27 21 H15Z\" fill=\"#273c49\"/><path d=\"M12 10 H17 M25 10 H30 M11 26 L15 29 M31 26 L27 29\" stroke=\"#29333a\" stroke-width=\"1.5\"/><path d=\"M12 36 H30\" stroke=\"#222b30\" stroke-width=\"2\"/></svg>"
   },
   {
+    "id": "ferrari-f40",
+    "name": "Ferrari F40-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 5 H30 L33 16 V35 L30 39 H12 L9 35 V16Z\" fill=\"#d3242c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M10 36 H32 M13 7 H29\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

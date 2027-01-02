@@ -386,7 +386,7 @@ window.roadGuardianCarCatalog = [
   },
   {
     "id": "ruf-ctr-yellowbird",
-    "name": "RUF CTR Yellowbird-style",
+    "name": "RUF CTR Yellowbird",
     "group": "Sports and luxury",
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q28 2 21 2Z\" fill=\"#eac923\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z M14 29 H28 V33 H14Z\" fill=\"#263c48\"/><path d=\"M12 9 H15 M27 9 H30 M12 36 H30\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 34 H27\" stroke=\"#e6573d\" stroke-width=\"1\"/></svg>"
   },

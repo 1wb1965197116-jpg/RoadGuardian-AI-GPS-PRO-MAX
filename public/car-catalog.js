@@ -379,6 +379,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L9 20 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 20 L30 9 Q27 2 21 2Z\" fill=\"#c1c8ca\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M13 9 L16 12 M29 9 L26 12 M11 25 L15 28 M31 25 L27 28 M13 35 H29\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "gumpert-apollo-s",
+    "name": "Gumpert Apollo S-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 5 L31 11 L34 21 L32 34 L28 40 H14 L10 34 L8 21 L11 11 L15 5Z\" fill=\"#b85e29\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 10 L28 15 L27 21 H15Z\" fill=\"#263c48\"/><path d=\"M10 21 L15 26 M32 21 L27 26 M10 37 H32 M13 33 H29\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.8\"/><path d=\"M14 9 H17 M25 9 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

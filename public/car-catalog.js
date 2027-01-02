@@ -49,6 +49,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L33 15 L32 34 L27 40 H15 L10 34 L9 15 L14 5Z\" fill=\"#b4be3e\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2a4859\"/><path d=\"M14 30 Q21 27 28 30 L27 34 H15Z\" fill=\"#25333d\"/><path d=\"M12 9 L17 12 L13 17 M30 9 L25 12 L29 17\" stroke=\"#b5d8dd\" stroke-width=\"1.4\" fill=\"none\"/></svg>"
   },
   {
+    "id": "ford-gt",
+    "name": "Ford GT-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 18 L30 8 Q27 2 21 2Z\" fill=\"#1762bc\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2a4859\"/><path d=\"M14 30 Q21 27 28 30 L27 34 H15Z\" fill=\"#25333d\"/><path d=\"M19 3 V39 M23 3 V39\" stroke=\"#b5d8dd\" stroke-width=\"1.4\" fill=\"none\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

@@ -1,0 +1,159 @@
+// Add entries with a unique id, name, group, and trusted inline SVG.
+window.roadGuardianCarCatalog = [
+  {
+    "id": "maserati",
+    "name": "Maserati-style sports car",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#b51d36\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><path d=\"M21 4 V8 M18.5 5 L21 7 L23.5 5\" fill=\"none\" stroke=\"white\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "ferrari",
+    "name": "Ferrari-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ef2430\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "lamborghini",
+    "name": "Lamborghini-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#e5be18\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 L30 9 L33 30 L29 40 H13 L9 30 L12 9Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "porsche",
+    "name": "Porsche-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#d8dce3\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "corvette",
+    "name": "Corvette-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ec7b1b\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 L30 9 L33 30 L29 40 H13 L9 30 L12 9Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "mustang",
+    "name": "Mustang-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#126cd2\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "sports",
+    "name": "Sports car",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ecad26\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M21 2 C14 2 11 8 10 16 L11 34 Q12 40 21 40 Q30 40 31 34 L32 16 C31 8 28 2 21 2Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "range-rover",
+    "name": "Range Rover-style luxury SUV",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 3 Q21 1 30 3 L32 9 V34 Q31 39 28 40 H14 Q11 39 10 34 V9Z\" fill=\"#52655c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 11 Q21 8 29 11 L29 17 H13Z M13 28 H29 V34 H13Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29 M13 26 H29\" stroke=\"#24352e\"/><path d=\"M13 5 H29\" stroke=\"#eee\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
+    "id": "aston-martin",
+    "name": "Aston Martin-style luxury GT",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 11 10 L9 21 L11 34 Q12 40 21 40 Q30 40 31 34 L33 21 L31 10 Q28 2 21 2Z\" fill=\"#126a58\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 13 Q21 8 28 13 L28 18 H14Z M15 29 Q21 26 27 29 L28 33 H14Z\" fill=\"#a9dcea\"/><path d=\"M14 6 L21 8 L28 6 M21 3 V8\" fill=\"none\" stroke=\"#d8e6de\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "mercedes-amg",
+    "name": "Mercedes-AMG-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 11 10 L10 31 Q11 39 15 40 H27 Q31 39 32 31 L31 10 Q28 2 21 2Z\" fill=\"#a3abb5\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 13 Q21 9 28 13 L28 18 H14Z M14 29 H28 L27 34 H15Z\" fill=\"#253c4b\"/><path d=\"M18 5 H24 M21 4 V8\" stroke=\"#384c55\"/></svg>"
+  },
+  {
+    "id": "sedan",
+    "name": "Sedan",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#d6dce5\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"8\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "hatchback",
+    "name": "Hatchback",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#2f9f80\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"8\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "suv",
+    "name": "SUV",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#4c8766\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "minivan",
+    "name": "Minivan",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#9e8fc9\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "pickup",
+    "name": "Pickup truck",
+    "group": "Everyday",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#b77a38\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"13\" y=\"24\" width=\"16\" height=\"12\" fill=\"#573c32\"/></svg>"
+  },
+  {
+    "id": "boxtruck",
+    "name": "Box truck",
+    "group": "Work",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#f1f3f5\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"12\" y=\"20\" width=\"18\" height=\"17\" fill=\"#d5dce0\" stroke=\"#435765\"/></svg>"
+  },
+  {
+    "id": "semi",
+    "name": "Semi tractor-trailer",
+    "group": "Work",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#d3d9df\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M13 2 H29 L31 11 V39 H11 V11Z\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"12\" y=\"20\" width=\"18\" height=\"17\" fill=\"#d5dce0\" stroke=\"#435765\"/></svg>"
+  },
+  {
+    "id": "cargo",
+    "name": "Cargo van",
+    "group": "Work",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#aab5bd\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/></svg>"
+  },
+  {
+    "id": "tow",
+    "name": "Tow truck",
+    "group": "Work",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#efbd31\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"13\" y=\"24\" width=\"16\" height=\"12\" fill=\"#573c32\"/></svg>"
+  },
+  {
+    "id": "motorcycle",
+    "name": "Motorcycle",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ed4537\" stroke=\"white\" stroke-width=\"1.3\"><path d=\"M18 2 H24 L26 15 L24 28 L23 40 H19 L18 28 L16 15Z\"/></g><path d=\"M14 16 H28 M16 27 H26\" stroke=\"#fff\" stroke-width=\"2\"/><rect x=\"18\" y=\"10\" width=\"6\" height=\"13\" rx=\"3\" fill=\"#314958\"/></svg>"
+  },
+  {
+    "id": "rv",
+    "name": "RV / camper",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#d7c8a2\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"12\" y=\"20\" width=\"18\" height=\"17\" fill=\"#d5dce0\" stroke=\"#435765\"/></svg>"
+  },
+  {
+    "id": "taxi",
+    "name": "Taxi",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#ffca28\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"8\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"17\" y=\"23\" width=\"8\" height=\"4\" fill=\"#222\"/></svg>"
+  },
+  {
+    "id": "police",
+    "name": "Police car",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#f2f6f9\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"8\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"14\" y=\"22\" width=\"7\" height=\"4\" fill=\"#f33\"/><rect x=\"21\" y=\"22\" width=\"7\" height=\"4\" fill=\"#2688ff\"/></svg>"
+  },
+  {
+    "id": "bus",
+    "name": "Bus",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><g fill=\"#f0ad20\" stroke=\"white\" stroke-width=\"1.3\"><rect x=\"10\" y=\"2\" width=\"22\" height=\"38\" rx=\"4\"/></g><path d=\"M13 13 Q21 8 29 13 L28 18 H14Z\" fill=\"#a9dcea\"/><path d=\"M13 21 H29\" stroke=\"#203344\" stroke-width=\"1\"/><rect x=\"12\" y=\"20\" width=\"18\" height=\"17\" fill=\"#d5dce0\" stroke=\"#435765\"/></svg>"
+  },
+  {
+    "id": "arrow",
+    "name": "Arrow",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 3 L35 36 L21 29 L7 36Z\" fill=\"#2ad7a0\" stroke=\"white\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "dot",
+    "name": "Dot",
+    "group": "Other",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><circle cx=\"21\" cy=\"21\" r=\"10\" fill=\"#2ad7a0\" stroke=\"white\" stroke-width=\"3\"/></svg>"
+  }
+];

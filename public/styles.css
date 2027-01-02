@@ -241,3 +241,9 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-pane
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{display:flex!important}
 
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapAlternative{display:block!important;position:absolute;z-index:703;left:12px;bottom:100px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}
+
+/* Compact trip controls; the −/+ handle moves or collapses the entire form. */
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{top:auto;bottom:max(165px,env(safe-area-inset-bottom));left:12px;transform:none;width:min(230px,calc(100vw - 32px));padding:5px;gap:3px;touch-action:none}
+#mapRouteForm input{min-height:32px;padding:4px 6px;font-size:14px;touch-action:pan-y}
+#mapRouteForm button{min-height:36px;padding:4px 6px;font-size:13px}
+#mapRouteForm #mapRouteMessage{max-height:3em}

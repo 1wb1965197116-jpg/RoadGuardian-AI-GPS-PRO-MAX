@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const key='rg_home_control_positions_v1',map=document.getElementById('map'),panel=document.getElementById('mapPanel');
- const entries=[['traffic','#mapAlternative'],['guidance','#guidanceMute'],['speed','.stats'],['street','#homeStreetView'],['recenter','#homeRecenter'],['position','#resetVehicleTracking'],['size','#vehicleSizeToggle'],['sidebar','#sidebarToggle'],['zoom','.leaflet-control-zoom'],['layers','.leaflet-control-layers']];
+ const entries=[['trip','#mapRouteForm'],['traffic','#mapAlternative'],['guidance','#guidanceMute'],['speed','.stats'],['street','#homeStreetView'],['recenter','#homeRecenter'],['position','#resetVehicleTracking'],['size','#vehicleSizeToggle'],['sidebar','#sidebarToggle'],['zoom','.leaflet-control-zoom'],['layers','.leaflet-control-layers']];
  let positions={};try{positions=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  const collapseKey='rg_control_collapsed_v1', pills={};let collapsed={};try{collapsed=JSON.parse(localStorage.getItem(collapseKey)||'{}')||{}}catch{};
  const saveCollapsed=()=>{try{localStorage.setItem(collapseKey,JSON.stringify(collapsed))}catch{}};
@@ -19,14 +19,14 @@
  function end(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved){const b=bounds(),r=el.getBoundingClientRect();positions[id]={x:r.left-b.left,y:r.top-b.top};checked.add(id);save();suppress=true;e.preventDefault();e.stopPropagation();setTimeout(()=>{suppress=false},500);}drag=null;}
  el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true);el.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
  }
- const names={traffic:'Traffic',guidance:'Turn guidance',speed:'Current speed',street:'Street View',recenter:'Recenter',position:'Back to my position',size:'Car size',sidebar:'Open sidebar',zoom:'Zoom controls',layers:'Map layers chevron'};
+ const names={trip:'Directions',traffic:'Traffic',guidance:'Turn guidance',speed:'Current speed',street:'Street View',recenter:'Recenter',position:'Back to my position',size:'Car size',sidebar:'Open sidebar',zoom:'Zoom controls',layers:'Map layers chevron'};
  const menu=document.createElement('div');menu.id='rgControlReset';
  function restoreControl(id){delete positions[id];delete collapsed[id];checked.delete(id);const spec=entries.find(x=>x[0]===id);const el=spec&&document.querySelector(spec[1]);if(el){el.classList.remove('rg-control-collapsed');restore(el);}const pill=pills[id];if(pill){pill.textContent='−';pill.setAttribute('aria-label','Collapse '+names[id]);}save();saveCollapsed();}
  function restoreAll(){for(const [id] of entries)restoreControl(id);const back=document.getElementById('resetVehicleTracking');if(back)back.hidden=false;window.dispatchEvent(new Event('rg-restore-all-controls'));}
  const all=document.createElement('button');all.type='button';all.textContent='Reset controls';all.onclick=restoreAll;menu.append(all);
  const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Reset one control';const select=document.createElement('select');select.setAttribute('aria-label','Choose a map control to reset');for(const [id] of entries){const option=document.createElement('option');option.value=id;option.textContent=names[id];select.append(option)}const reset=document.createElement('button');reset.type='button';reset.textContent='Reset selected';reset.onclick=()=>{restoreControl(select.value);details.open=false;};details.append(summary,select,reset);menu.append(details);document.body.append(menu);
 
- const collapsible=new Set(['traffic','guidance','speed','street','recenter','position','size']);
+ const collapsible=new Set(['trip','traffic','guidance','speed','street','recenter','position','size']);
  function addPill(el,id){if(!collapsible.has(id)||pills[id])return;const pill=document.createElement('button');pill.type='button';pill.className='rg-collapse-pill';pill.textContent=collapsed[id]?'+':'−';pill.setAttribute('aria-label',(collapsed[id]?'Expand ':'Collapse ')+names[id]);if(collapsed[id])el.classList.add('rg-control-collapsed');document.body.append(pill);pills[id]=pill;let drag=null,suppress=false;
  pill.addEventListener('pointerdown',e=>{if(!enabled()||!e.isPrimary||e.button!==0)return;const r=el.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};pill.setPointerCapture(e.pointerId);e.stopPropagation()});
  pill.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<12)return;drag.moved=true;const b=bounds();apply(el,{x:drag.left+dx-b.left,y:drag.top+dy-b.top});e.preventDefault()});

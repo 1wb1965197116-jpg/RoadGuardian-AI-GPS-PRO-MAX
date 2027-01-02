@@ -325,6 +325,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 19 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L33 19 L30 8 Q27 2 21 2Z\" fill=\"#d22c2b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M11 22 L15 27 M31 22 L27 27 M10 37 H32 M13 34 H29\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M16 8 H26\" stroke=\"#f1d1b8\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "ferrari-599-gto",
+    "name": "Ferrari 599 GTO-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#bd242b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 16 Q21 11 28 16 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M15 8 L17 12 M27 8 L25 12 M11 25 L15 27 M31 25 L27 27 M13 35 H29\" fill=\"none\" stroke=\"#29343b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e8d6cc\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

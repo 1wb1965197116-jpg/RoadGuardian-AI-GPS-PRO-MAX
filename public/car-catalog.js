@@ -109,6 +109,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 18 L32 34 L28 40 H14 L10 34 L8 18 L11 10 L14 5Z\" fill=\"#ef8133\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 L21 10 L28 14 L27 20 H15Z\" fill=\"#283f4d\"/><path d=\"M11 10 L15 13 L11 17 M31 10 L27 13 L31 17 M11 25 L16 28 M31 25 L26 28\" stroke=\"#202d35\" stroke-width=\"2\" fill=\"none\"/><path d=\"M15 33 L21 36 L27 33\" stroke=\"#f7e6ae\" fill=\"none\" stroke-width=\"1.4\"/></svg>"
   },
   {
+    "id": "ferrari-812-competizione",
+    "name": "Ferrari 812 Competizione-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 19 L10 32 Q11 39 15 40 H27 Q31 39 32 32 L32 19 L30 8 Q27 2 21 2Z\" fill=\"#d31d2b\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 16 Q21 12 28 16 L28 21 H14Z\" fill=\"#283e4a\"/><path d=\"M14 29 L28 29 L27 34 H15Z\" fill=\"#303a40\"/><path d=\"M15 9 L21 7 L27 9 M15 25 H27\" stroke=\"#f6baba\" stroke-width=\"1\" fill=\"none\"/><path d=\"M17 31 L25 31\" stroke=\"#d9e6ed\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

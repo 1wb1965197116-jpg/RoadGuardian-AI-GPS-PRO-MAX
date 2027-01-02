@@ -139,6 +139,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 9 Q27 2 21 2Z\" fill=\"#f3791d\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#253f4e\"/><path d=\"M11 21 L16 24 L13 31 H10Z M31 21 L26 24 L29 31 H32Z\" fill=\"#283138\"/><path d=\"M14 34 H28 M14 36 H28\" stroke=\"#30393c\" stroke-width=\"1.5\"/></svg>"
   },
   {
+    "id": "bugatti-chiron",
+    "name": "Bugatti Chiron-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 18 L10 33 Q11 39 16 40 H26 Q31 39 32 33 L33 18 L30 9 Q28 2 21 2Z\" fill=\"#325da3\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#233b49\"/><path d=\"M14 22 Q12 26 14 31 M28 22 Q30 26 28 31\" fill=\"none\" stroke=\"#e5e9f0\" stroke-width=\"1.5\"/><path d=\"M15 33 H27 M16 36 H26\" stroke=\"#111d29\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

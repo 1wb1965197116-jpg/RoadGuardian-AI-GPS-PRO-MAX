@@ -175,6 +175,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 5 H30 L33 16 V35 L30 39 H12 L9 35 V16Z\" fill=\"#d3242c\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M10 36 H32 M13 7 H29\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "mclaren-p1",
+    "name": "McLaren P1-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 9 Q28 2 21 2Z\" fill=\"#eab321\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M11 23 L15 27 M31 23 L27 27\" fill=\"none\" stroke=\"#26353e\" stroke-width=\"1.5\"/><path d=\"M14 32 H28\" stroke=\"#e7edf0\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

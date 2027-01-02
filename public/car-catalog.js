@@ -133,6 +133,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 8 Q27 2 21 2Z\" fill=\"#d71e2a\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#283e4a\"/><path d=\"M11 23 L15 25 L13 31 H10Z M31 23 L27 25 L29 31 H32Z\" fill=\"#222e36\"/><path d=\"M14 33 H28 M16 36 H26\" stroke=\"#f9c6b4\" stroke-width=\"1.5\"/></svg>"
   },
   {
+    "id": "mclaren-765lt",
+    "name": "McLaren 765LT-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L9 19 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 19 L30 9 Q27 2 21 2Z\" fill=\"#f3791d\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z\" fill=\"#253f4e\"/><path d=\"M11 21 L16 24 L13 31 H10Z M31 21 L26 24 L29 31 H32Z\" fill=\"#283138\"/><path d=\"M14 34 H28 M14 36 H28\" stroke=\"#30393c\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

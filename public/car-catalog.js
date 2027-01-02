@@ -61,6 +61,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L9 19 L10 32 Q11 39 15 40 H27 Q31 39 32 32 L33 19 L30 9 Q28 2 21 2Z\" fill=\"#e3e8ec\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2a4859\"/><path d=\"M14 30 Q21 27 28 30 L27 34 H15Z\" fill=\"#25333d\"/><path d=\"M12 9 L15 12 L12 17 M30 9 L27 12 L30 17\" stroke=\"#b5d8dd\" stroke-width=\"1.4\" fill=\"none\"/></svg>"
   },
   {
+    "id": "pagani-zonda-cinque",
+    "name": "Pagani Zonda Cinque-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L9 15 L10 34 Q12 40 16 40 H26 Q30 40 32 34 L33 15 L30 8 Q27 2 21 2Z\" fill=\"#e8e8e1\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M19 3 H23 V38 H19Z\" fill=\"#ba1827\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#283e49\"/><path d=\"M12 23 L15 25 L14 31 H11Z M30 23 L27 25 L28 31 H31Z\" fill=\"#202931\"/><path d=\"M13 34 H29 M12 37 H30\" stroke=\"#252d35\" stroke-width=\"2\"/><path d=\"M15 7 L18 9 M27 7 L24 9\" stroke=\"#dc3340\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

@@ -237,3 +237,5 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-pane
 .route-pin-origin{background:#167644}
 
 #mapTurnMessage{flex:1 1 100%;font-size:13px;font-weight:bold}#mapTurnMessage:empty{display:none}.map-panel.map-full-page>#mapRouteForm{display:flex!important;position:fixed}
+
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{display:flex!important}

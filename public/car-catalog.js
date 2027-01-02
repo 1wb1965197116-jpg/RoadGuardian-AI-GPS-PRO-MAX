@@ -91,6 +91,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q14 2 12 9 L10 17 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L32 17 L30 9 Q28 2 21 2Z\" fill=\"#9aa7ad\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#2b4351\"/><path d=\"M15 30 Q21 27 27 30 L27 34 H15Z\" fill=\"#27343c\"/><path d=\"M15 25 L12 30 M27 25 L30 30 M16 6 H26\" fill=\"none\" stroke=\"#3e5967\" stroke-width=\"1.4\"/></svg>"
   },
   {
+    "id": "aston-martin-valkyrie",
+    "name": "Aston Martin Valkyrie-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L27 4 L30 10 L34 18 L32 35 L28 40 H14 L10 35 L8 18 L12 10 L15 4Z\" fill=\"#135c4e\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 9 28 14 L28 20 H14Z\" fill=\"#283d4d\" stroke=\"#a6d7e6\" stroke-width=\".7\"/><path d=\"M11 21 L16 23 L13 32 H10Z M31 21 L26 23 L29 32 H32Z\" fill=\"#182a2a\"/><path d=\"M15 33 H27 M12 37 H30\" stroke=\"#dbed6c\" stroke-width=\"1.5\"/><path d=\"M20 3 H22 V10 H20Z\" fill=\"#b3dc66\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

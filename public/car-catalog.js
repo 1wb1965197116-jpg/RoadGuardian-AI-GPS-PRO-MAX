@@ -277,6 +277,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q16 2 13 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L29 8 Q26 2 21 2Z\" fill=\"#aab5bc\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 16 Q21 11 28 16 L28 22 H14Z\" fill=\"#273e4c\"/><path d=\"M13 9 H17 M25 9 H29 M12 26 L16 28 M30 26 L26 28 M13 36 H29\" fill=\"none\" stroke=\"#303b41\" stroke-width=\"1.5\"/><path d=\"M15 33 H27\" stroke=\"#e45b48\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "ferrari-daytona-sp3",
+    "name": "Ferrari Daytona SP3-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 9 L9 20 L10 33 Q12 40 16 40 H26 Q30 40 32 33 L33 20 L30 9 Q27 2 21 2Z\" fill=\"#ca2733\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 14 Q21 10 28 14 L28 20 H14Z M12 35 H30 M14 33 H28\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

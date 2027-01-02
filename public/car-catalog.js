@@ -157,6 +157,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M13 2 H29 Q32 3 32 8 V34 Q31 39 28 40 H14 Q11 39 10 34 V8 Q10 3 13 2Z\" fill=\"#aab0b6\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 13 Q21 10 29 13 L29 19 H13Z M13 29 H29 V34 H13Z\" fill=\"#324957\"/><path d=\"M14 5 H28 M21 3 V7 M13 23 H29\" stroke=\"#e4eff4\" stroke-width=\"1\"/></svg>"
   },
   {
+    "id": "rolls-royce-cullinan",
+    "name": "Rolls-Royce Cullinan-style luxury SUV",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M12 2 H30 Q33 3 33 8 V34 Q32 40 29 40 H13 Q10 40 9 34 V8 Q9 3 12 2Z\" fill=\"#667079\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M13 13 Q21 10 29 13 L29 19 H13Z M13 29 H29 V34 H13Z\" fill=\"#324957\"/><path d=\"M14 5 H28 M21 3 V7 M13 23 H29\" stroke=\"#e4eff4\" stroke-width=\"1\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

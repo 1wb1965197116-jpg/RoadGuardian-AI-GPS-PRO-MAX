@@ -205,6 +205,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#426b69\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 11 28 15 L28 20 H14Z\" fill=\"#273f4d\"/><path d=\"M15 8 L17 11 M27 8 L25 11 M11 24 L15 26 M31 24 L27 26\" stroke=\"#d0e2df\" stroke-width=\"1.2\"/><path d=\"M13 34 H29\" stroke=\"#26343a\" stroke-width=\"2\"/></svg>"
   },
   {
+    "id": "lamborghini-centenario",
+    "name": "Lamborghini Centenario-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 20 L32 34 L28 40 H14 L10 34 L8 20 L11 10 L14 5Z\" fill=\"#697176\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 L21 11 L28 15 L27 21 H15Z\" fill=\"#223b4b\"/><path d=\"M11 11 L15 15 M31 11 L27 15 M10 30 L14 33 M32 30 L28 33\" stroke=\"#e9dd31\" stroke-width=\"1.5\"/><path d=\"M12 37 H30 M15 34 H27\" stroke=\"#222b30\" stroke-width=\"2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

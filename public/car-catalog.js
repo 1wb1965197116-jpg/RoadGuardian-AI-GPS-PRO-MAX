@@ -337,6 +337,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q16 2 13 9 L11 19 L11 33 Q12 39 16 40 H26 Q30 39 31 33 L31 19 L29 9 Q26 2 21 2Z\" fill=\"#ba2725\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M15 8 H27 M13 25 L16 28 M29 25 L26 28 M15 35 H27\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "lamborghini-murcielago-lp670-4-sv",
+    "name": "Lamborghini Murcielago LP 670-4 SV-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 L28 5 L31 10 L34 20 L32 34 L28 40 H14 L10 34 L8 20 L11 10 L14 5Z\" fill=\"#efb121\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 21 H14Z\" fill=\"#263c48\"/><path d=\"M11 12 L15 16 M31 12 L27 16 M11 25 L15 29 M31 25 L27 29 M10 37 H32\" fill=\"none\" stroke=\"#27333b\" stroke-width=\"1.5\"/><path d=\"M15 32 H27\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",

@@ -20,7 +20,7 @@
  el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true);el.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
  }
  const names={reset:'Reset controls',trip:'Directions',traffic:'Traffic',guidance:'Turn guidance',speed:'Current speed',street:'Street View',recenter:'Recenter',position:'Back to my position',size:'Car size',sidebar:'Open sidebar',zoom:'Zoom controls',layers:'Map layers chevron'};
- const menu=document.createElement('div');menu.id='rgControlReset';
+ const menu=document.createElement('div');menu.id='rgControlReset';const handle=document.createElement('div');handle.className='rg-reset-grab';handle.textContent='⠿ Drag to move';handle.setAttribute('aria-label','Drag reset controls');menu.append(handle);
  function restoreControl(id){delete positions[id];delete collapsed[id];checked.delete(id);const spec=entries.find(x=>x[0]===id);const el=spec&&document.querySelector(spec[1]);if(el){el.classList.remove('rg-control-collapsed');restore(el);}const pill=pills[id];if(pill){pill.textContent='−';pill.setAttribute('aria-label','Collapse '+names[id]);}save();saveCollapsed();}
  function restoreAll(){for(const [id] of entries)restoreControl(id);const back=document.getElementById('resetVehicleTracking');if(back)back.hidden=false;window.dispatchEvent(new Event('rg-restore-all-controls'));}
  const all=document.createElement('button');all.type='button';all.textContent='Reset controls';all.onclick=restoreAll;menu.append(all);

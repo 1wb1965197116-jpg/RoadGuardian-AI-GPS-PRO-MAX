@@ -255,3 +255,24 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{top:auto;
 #rgControlReset .rg-reset-list button{position:static!important;width:100%;min-height:38px;margin:0;text-align:left;touch-action:manipulation}
 .rg-collapse-pill{z-index:10011}
 #rgControlReset{padding-top:8px;padding-right:8px} #rgControlReset .rg-reset-grab{min-height:36px;display:flex;align-items:center;padding:0 40px 0 4px;font-weight:700;font-size:13px;cursor:grab;touch-action:none;user-select:none} #rgControlReset summary::marker{content:"▸  "} #rgControlReset details[open] summary::marker{content:"▾  "}
+/* Independent second map-control drawer. */
+body:not(.navigation-view) #mapPanel:not(.map-full-page) .rg-sidebar-hidden,body:not(.navigation-view) .rg-sidebar-hidden{display:none!important}
+#sidebarTwoToggle{position:fixed;top:12px;left:166px;z-index:11000;min-height:44px;background:#176fc5;color:white;border:2px solid #8bd8ff;font-weight:800}
+#sidebarTwo{position:fixed;z-index:12000;width:min(250px,80vw);max-height:calc(100vh - 80px);box-sizing:border-box;overflow:hidden;background:#0c1728;border:2px solid #58a6ff;border-radius:10px;color:white;box-shadow:0 4px 20px #0009}
+#sidebarTwo[hidden]{display:none!important}
+.rg-sidebar-head{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:2;background:#0c1728}
+.rg-sidebar-grab{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;padding:4px 8px;font-weight:700;cursor:grab;touch-action:none;user-select:none}
+.rg-sidebar-collapse{min-width:44px;min-height:44px;padding:0;font-size:22px}
+.rg-sidebar-items{display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 150px);overflow:auto;padding:8px;touch-action:pan-y}
+.rg-sidebar-items button{min-height:44px;width:100%;text-align:left}
+.rg-sidebar-items button[aria-pressed=true]{background:#087249;border-color:#76f2ba}
+.rg-sidebar-status{padding:0 8px;font-size:13px}
+#sidebarTwo.rg-sidebar-collapsed{width:220px}
+#sidebarTwo.rg-sidebar-collapsed .rg-sidebar-items,#sidebarTwo.rg-sidebar-collapsed .rg-sidebar-status{display:none}
+#sidebarNav.rg-sidebar-collapsed{width:220px!important;max-height:48px!important;overflow:hidden!important;padding:0!important}
+#sidebarNav.rg-sidebar-collapsed>*:not(.rg-main-head){display:none!important}
+#sidebarNav{max-height:calc(100vh - 68px);box-sizing:border-box}
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>.stats .rg-control-collapsed{visibility:visible!important}
+html body:not(.navigation-view) #mapPanel:not(.map-full-page)>*.rg-sidebar-hidden,html body:not(.navigation-view) #mapPanel:not(.map-full-page) #map .rg-sidebar-hidden,html body:not(.navigation-view)>*.rg-sidebar-hidden{display:none!important}
+
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapAlternative.rg-sidebar-hidden,body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute.rg-sidebar-hidden,body:not(.navigation-view) #mapPanel:not(.map-full-page)>#vehicleSizeToggle.rg-sidebar-hidden,body:not(.navigation-view) #mapPanel:not(.map-full-page)>#resetVehicleTracking.rg-sidebar-hidden,body:not(.navigation-view) #mapPanel:not(.map-full-page)>#homeRecenter.rg-sidebar-hidden,body:not(.navigation-view) #mapPanel:not(.map-full-page)>#homeStreetView.rg-sidebar-hidden{display:none!important}

@@ -240,4 +240,4 @@ body:not(.navigation-view) #mapPanel:not(.map-full-page)>#guidanceMute,.map-pane
 
 body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapRouteForm{display:flex!important}
 
-#mapPanel #mapAlternative{position:absolute;z-index:700;right:12px;bottom:135px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}
+body:not(.navigation-view) #mapPanel:not(.map-full-page)>#mapAlternative{display:block!important;position:absolute;z-index:703;left:12px;bottom:100px;background:#075db5;color:white;border:2px solid white;min-height:44px;touch-action:none}

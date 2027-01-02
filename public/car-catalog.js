@@ -223,6 +223,12 @@ window.roadGuardianCarCatalog = [
     "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q16 2 13 9 L10 20 L11 34 Q12 40 16 40 H26 Q30 40 31 34 L32 20 L29 9 Q26 2 21 2Z\" fill=\"#ba2229\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M15 20 H19 V28 H15Z M23 20 H27 V28 H23Z M21 4 V17\" fill=\"#263c48\" stroke=\"#263c48\" stroke-width=\"1\"/><path d=\"M14 34 H28\" stroke=\"#e4edf0\" stroke-width=\"1.2\"/></svg>"
   },
   {
+    "id": "gordon-murray-t50",
+    "name": "Gordon Murray T.50-style",
+    "group": "Sports and luxury",
+    "svg": "<svg aria-hidden=\"true\" width=\"38\" height=\"38\" viewBox=\"0 0 42 42\"><path d=\"M21 2 Q15 2 12 8 L10 18 L10 33 Q11 39 15 40 H27 Q31 39 32 33 L32 18 L30 8 Q27 2 21 2Z\" fill=\"#aeb7bb\" stroke=\"white\" stroke-width=\"1.3\"/><path d=\"M14 15 Q21 10 28 15 L28 22 H14Z\" fill=\"#263e4b\"/><circle cx=\"21\" cy=\"18\" r=\"2\" fill=\"#8195a0\"/><circle cx=\"21\" cy=\"34\" r=\"4\" fill=\"#27353b\" stroke=\"#edf3f5\" stroke-width=\"1\"/><path d=\"M12 24 L15 27 M30 24 L27 27\" stroke=\"#e57c32\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
     "id": "sports",
     "name": "Sports car",
     "group": "Sports and luxury",
